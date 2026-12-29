@@ -45,7 +45,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: windows-installers
-          path: builds/pc/*
+          path: |
+            builds/pc/*.exe
+            builds/pc/*.msi
 
   build-android:
     name: Android Sideload APK (Capacitor)
@@ -123,6 +125,8 @@ jobs:
     name: Publish GitHub Release & SHA-256 Checksums
     needs: [build-windows, build-android]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -146,16 +150,22 @@ jobs:
           mkdir -p builds/pc builds/android
           cp -v downloaded-artifacts/windows-installers/* builds/pc/ || true
           cp -v downloaded-artifacts/android-apk/* builds/android/ || true
+          ls -lh builds/pc builds/android
           RELEASE_BASE_URL="https://github.com/${{ github.repository }}/releases/download/${RELEASE_TAG}" node scripts/update-checksums.mjs
+          cat builds/SHA256SUMS.txt
 
       - name: Create GitHub Release with Installers & SHA256SUMS.txt
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ inputs.release_tag || github.ref_name }}
-          name: "The Sundered Compass ${{ inputs.release_tag || github.ref_name }}"
-          generate_release_notes: true
-          files: |
-            builds/pc/*
-            builds/android/*.apk
-            builds/SHA256SUMS.txt
-            builds/release-manifest.json
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          shopt -s nullglob
+          ASSETS=(builds/pc/*.exe builds/pc/*.msi builds/android/*.apk builds/SHA256SUMS.txt builds/release-manifest.json)
+          echo "Publishing release $RELEASE_TAG with ${#ASSETS[@]} asset(s): ${ASSETS[*]}"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "${ASSETS[@]}" --clobber
+          else
+            gh release create "$RELEASE_TAG" "${ASSETS[@]}" \
+              --title "The Sundered Compass $RELEASE_TAG" \
+              --generate-notes
+          fi
