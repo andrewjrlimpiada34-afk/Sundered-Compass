@@ -1,0 +1,16 @@
+{
+  "name": "sundered-compass-website",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Official Installer Download Website for The Sundered Compass (Windows PC & Android)",
+  "scripts": {
+    "dev": "node scripts/stage-downloads.mjs && vite",
+    "build": "node scripts/stage-downloads.mjs && vite build",
+    "build:with-demo": "node scripts/stage-downloads.mjs --with-demo && vite build",
+    "preview": "vite preview --port 4173"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}

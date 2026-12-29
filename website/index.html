@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The Sundered Compass — Download for Windows PC &amp; Android</title>
+    <meta
+      name="description"
+      content="Restore the Grand Compass across 5 handcrafted low-poly worlds. Free standalone installers for Windows PC (.exe/.msi) and Android (.apk)."
+    />
+    <meta property="og:title" content="The Sundered Compass — Low-Poly 3D Adventure" />
+    <meta
+      property="og:description"
+      content="Explore five sealed regions of Orelia, master 60 quests, and reassemble the Grand Compass. Download for Windows PC & Android."
+    />
+    <meta property="og:image" content="./og-card.png" />
+    <link rel="icon" type="image/png" href="./favicon.png" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  </head>
+  <body>
+    <!-- Top Sticky Navigation -->
+    <header class="site-nav">
+      <div class="nav-inner">
+        <a href="#top" class="brand">
+          <img src="./favicon.png" alt="Grand Compass Emblem" class="brand-icon" width="34" height="34" />
+          <div class="brand-text">
+            <strong>The Sundered Compass</strong>
+            <span>Orelia · Low-Poly 3D Adventure</span>
+          </div>
+        </a>
+        <nav class="nav-links" aria-label="Primary Navigation">
+          <a href="#downloads">Download</a>
+          <a href="#regions">5 Regions</a>
+          <a href="#wayfarers">Wayfarers</a>
+          <a href="#graphics">Mid vs High</a>
+          <a href="#specs">Specs</a>
+          <a href="#install-guide">Install Guide</a>
+          <button id="btn-open-changelog" class="nav-pill" type="button">Changelog</button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- HERO SECTION WITH SUBTLE PARALLAX LOW-POLY MOUNTAIN & CLOUD SVG -->
+    <section id="top" class="hero">
+      <div class="hero-sky-art" aria-hidden="true">
+        <svg class="parallax-svg" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice">
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3E9CB4" />
+              <stop offset="52%" stop-color="#5BBCCD" />
+              <stop offset="100%" stop-color="#B9D1CA" />
+            </linearGradient>
+          </defs>
+          <rect width="1440" height="520" fill="url(#skyGrad)" />
+
+          <!-- Sunlit low-poly clouds (Layer 1) -->
+          <g class="plx-layer" data-depth="0.18">
+            <polygon points="150,95 190,72 248,78 278,104 244,122 174,120" fill="#FFF3E0" />
+            <polygon points="174,120 244,122 278,104 236,112" fill="#EBD3B8" />
+            <polygon points="560,74 606,54 662,62 688,88 652,102 582,98" fill="#FFF6E8" />
+            <polygon points="990,104 1038,80 1106,86 1134,114 1094,132 1018,128" fill="#FFF2DF" />
+            <polygon points="1240,68 1280,50 1332,58 1350,82 1316,94 1260,90" fill="#FFF7EB" />
+          </g>
+
+          <!-- Distant jagged flat-shaded mountain peaks (Layer 2) -->
+          <g class="plx-layer" data-depth="0.32">
+            <polygon points="-40,520 190,175 190,520" fill="#C7DAC8" />
+            <polygon points="190,175 410,520 190,520" fill="#468A9E" />
+            <polygon points="310,520 620,130 620,520" fill="#CFE0CF" />
+            <polygon points="620,130 920,520 620,520" fill="#3B7D92" />
+            <polygon points="790,520 1070,188 1070,520" fill="#BFD5C4" />
+            <polygon points="1070,188 1340,520 1070,520" fill="#2A657C" />
+            <polygon points="1160,520 1370,220 1490,520" fill="#21526B" />
+          </g>
+
+          <!-- Midground faceted sage hills & indigo shadows (Layer 3) -->
+          <g class="plx-layer" data-depth="0.52">
+            <polygon points="0,520 0,382 320,350 560,440 560,520" fill="#7D9B74" />
+            <polygon points="320,350 560,440 440,520 220,520" fill="#0B5C6F" />
+            <polygon points="510,520 820,368 1190,412 1440,360 1440,520" fill="#0E385D" />
+            <polygon points="820,368 1060,418 1440,360 1440,520 820,520" fill="#07215A" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="hero-kicker">
+            <span class="badge-dot"></span>
+            <span id="os-detect-pill">Detecting your platform...</span>
+            <button id="btn-switch-os" class="os-switch-btn" type="button" title="Preview alternate platform CTA">
+              Switch OS
+            </button>
+          </div>
+
+          <h1 class="hero-title">The Sundered Compass</h1>
+          <p class="hero-lead">
+            <strong>Restore the Grand Compass across 5 worlds.</strong> Journey from sunlit river towns and alpine
+            crags to tropical coral lagoons, bioluminescent trenches, and the bounded open plateau of The Convergent
+            Reach—crafted in crisp flat-shaded low-poly 3D.
+          </p>
+
+          <!-- Smart OS Auto-Detected Primary & Secondary CTAs -->
+          <div class="hero-cta-row">
+            <a id="hero-primary-btn" href="#downloads" class="btn btn-primary btn-lg">
+              <span id="hero-primary-label">Download for Windows PC (.exe)</span>
+              <small id="hero-primary-sub">Tauri v2 Native · v1.0.0</small>
+            </a>
+            <a id="hero-secondary-btn" href="#downloads" class="btn btn-outline btn-lg">
+              <span id="hero-secondary-label">Also for Android (.apk)</span>
+              <small id="hero-secondary-sub">Landscape Touch · v1.0.0</small>
+            </a>
+          </div>
+
+          <div class="hero-stats">
+            <div class="stat-chip"><strong>5</strong><span>Handcrafted Biomes</span></div>
+            <div class="stat-chip"><strong>60</strong><span>Sequential Quests</span></div>
+            <div class="stat-chip"><strong>4</strong><span>Playable Wayfarers</span></div>
+            <div class="stat-chip"><strong>Mid / High</strong><span>Live Presets</span></div>
+          </div>
+        </div>
+
+        <!-- Real Screenshot Gallery Showcase -->
+        <div class="hero-gallery card-faceted">
+          <div class="gallery-stage">
+            <img
+              id="gallery-main-img"
+              src="./screenshots/map1_briarhaven.png"
+              alt="Briarhaven Town — Sunlit flat-shaded river valley"
+              loading="eager"
+            />
+            <div class="gallery-caption">
+              <div>
+                <span id="gallery-region-badge" class="region-tag">Map 1 · Beginner</span>
+                <strong id="gallery-title">Briarhaven Town</strong>
+              </div>
+              <span id="gallery-desc">Winding aqua stream, cedar footbridge, birch groves &amp; Dawnbreak Gate.</span>
+            </div>
+          </div>
+          <div id="gallery-thumbs" class="gallery-thumbs" role="tablist" aria-label="Region screenshots"></div>
+        </div>
+      </div>
+    </section>
+
+    <main>
+      <!-- SECTION 1: DOWNLOAD CARDS & CHECKSUMS -->
+      <section id="downloads" class="section">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Official Standalone Installers</span>
+            <h2>Download The Sundered Compass</h2>
+            <p>
+              Zero launchers, zero DRM, compact ~50 MB installs powered by shared flat-shaded low-poly geometry.
+              Verify integrity anytime via SHA-256 checksums.
+            </p>
+          </div>
+
+          <div class="download-grid">
+            <!-- Windows PC Download Card -->
+            <article id="card-windows" class="download-card card-faceted">
+              <div class="dl-card-top">
+                <div class="dl-os-badge">Windows PC · 64-bit</div>
+                <span id="win-status-badge" class="status-pill">Ready</span>
+              </div>
+              <h3>Windows Desktop Installer</h3>
+              <p class="dl-desc">
+                Native Tauri v2 desktop build using system WebView2—instant launch, F11 borderless fullscreen, full
+                Keyboard + Mouse + Gamepad support, and automatic High graphics preset.
+              </p>
+
+              <dl class="dl-meta">
+                <div><dt>Version</dt><dd id="win-version">v1.0.0</dd></div>
+                <div><dt>Release Date</dt><dd id="win-date">—</dd></div>
+                <div><dt>File Size</dt><dd id="win-size">~48 MB</dd></div>
+                <div><dt>Package</dt><dd id="win-filename">The-Sundered-Compass-Setup-x64.exe</dd></div>
+              </dl>
+
+              <div class="checksum-box">
+                <div class="checksum-label">SHA-256 Checksum</div>
+                <div class="checksum-row">
+                  <code id="win-sha256">Loading checksum...</code>
+                  <button id="btn-copy-win-sha" class="btn-copy" type="button">Copy</button>
+                </div>
+              </div>
+
+              <div class="dl-actions">
+                <a id="btn-dl-win-exe" href="./downloads/pc/The-Sundered-Compass-Setup-x64.exe" class="btn btn-primary" download>
+                  Download Installer (.exe)
+                </a>
+                <a id="btn-dl-win-msi" href="./downloads/pc/The-Sundered-Compass-x64.msi" class="btn btn-ghost" download>
+                  MSI Package (.msi)
+                </a>
+              </div>
+            </article>
+
+            <!-- Android Phone Download Card -->
+            <article id="card-android" class="download-card card-faceted">
+              <div class="dl-card-top">
+                <div class="dl-os-badge aqua">Android Phone · API 29+</div>
+                <span id="and-status-badge" class="status-pill">Ready</span>
+              </div>
+              <h3>Android APK Installer</h3>
+              <p class="dl-desc">
+                Native Capacitor Android package with locked landscape mode, immersive sticky fullscreen, hardware Back
+                button pause handling, adaptive Compass icon, and responsive virtual touch controls.
+              </p>
+
+              <dl class="dl-meta">
+                <div><dt>Version</dt><dd id="and-version">v1.0.0</dd></div>
+                <div><dt>Release Date</dt><dd id="and-date">—</dd></div>
+                <div><dt>File Size</dt><dd id="and-size">~52 MB</dd></div>
+                <div><dt>Package</dt><dd id="and-filename">The-Sundered-Compass-v1.0.0.apk</dd></div>
+              </dl>
+
+              <div class="checksum-box">
+                <div class="checksum-label">SHA-256 Checksum</div>
+                <div class="checksum-row">
+                  <code id="and-sha256">Loading checksum...</code>
+                  <button id="btn-copy-and-sha" class="btn-copy" type="button">Copy</button>
+                </div>
+              </div>
+
+              <div class="dl-actions">
+                <a id="btn-dl-android-apk" href="./downloads/android/The-Sundered-Compass-v1.0.0.apk" class="btn btn-aqua" download>
+                  Download Android (.apk)
+                </a>
+                <a href="./SHA256SUMS.txt" class="btn btn-ghost" target="_blank" rel="noopener">
+                  View SHA256SUMS.txt
+                </a>
+              </div>
+            </article>
+          </div>
+
+          <!-- Optional Play Demo in Browser Toggle -->
+          <div class="demo-bar card-faceted">
+            <div class="demo-bar-copy">
+              <strong>Want to test the 3D engine right now?</strong>
+              <span>Toggle the optional WebGL2 browser preview (supports both PC controls and mobile touch).</span>
+            </div>
+            <label class="toggle-wrap" for="toggle-browser-demo">
+              <input id="toggle-browser-demo" type="checkbox" />
+              <span class="toggle-slider"></span>
+              <span class="toggle-text">Play Demo in Browser</span>
+            </label>
+          </div>
+          <div id="browser-demo-panel" class="demo-panel card-faceted hidden">
+            <div class="demo-panel-head">
+              <div>
+                <strong>WebGL2 Live Browser Preview</strong>
+                <span class="muted">Runs from <code>./demo/</code> when built via <code>npm run build:with-demo</code>, or open local dev server.</span>
+              </div>
+              <div class="demo-panel-links">
+                <a href="./demo/index.html" class="btn btn-primary btn-sm" target="_blank" rel="noopener">Launch Full Tab</a>
+                <a href="http://127.0.0.1:5173/" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">Local Dev (:5173)</a>
+              </div>
+            </div>
+            <div class="demo-frame-wrap">
+              <iframe id="demo-iframe" title="The Sundered Compass Browser Preview" loading="lazy"></iframe>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: 5-MAP SEQUENTIAL PROGRESSION STRIP -->
+      <section id="regions" class="section section-alt">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Strict Sequential Progression · 60 Quests</span>
+            <h2>Five Sealed Regions of Orelia</h2>
+            <p>
+              Every region unlocks only after completing <strong>100% of the previous map’s quests</strong> and claiming
+              its Waygate Seal—ending in the bounded open-world finale of The Convergent Reach.
+            </p>
+          </div>
+
+          <div id="progression-strip" class="progression-strip"></div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: 4 WAYFARER AVATARS SHOWCASE -->
+      <section id="wayfarers" class="section">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Shared Rig · Modular Cosmetics</span>
+            <h2>Choose Your Guild Wayfarer</h2>
+            <p>
+              Switch freely among four specialized Wayfarers with unique traversal perks, outfit swatches, headgear, and
+              unlockable regional backpacks.
+            </p>
+          </div>
+
+          <div id="wayfarer-cards" class="wayfarer-grid"></div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: GRAPHICS QUALITY COMPARISON (MID VS HIGH) & ENVIRONMENTAL AUDIO -->
+      <section id="graphics" class="section section-alt">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Curated Low-Poly Performance</span>
+            <h2>Graphics Presets: Strictly Mid vs. High</h2>
+            <p>
+              Minimal flat-shaded meshes with a shared 16×16 palette atlas keep draw calls ultra-low. Switch live
+              between <strong>Mid</strong> and <strong>High</strong> anytime with zero reload.
+            </p>
+          </div>
+
+          <div class="gfx-switch-wrap">
+            <div class="segmented-bar" role="tablist" aria-label="Graphics Preset Comparison">
+              <button type="button" class="seg-btn" data-gfx-view="mid">Mid Preset (Mobile Default)</button>
+              <button type="button" class="seg-btn active" data-gfx-view="both">Compare Side-by-Side</button>
+              <button type="button" class="seg-btn" data-gfx-view="high">High Preset (Desktop Default)</button>
+            </div>
+          </div>
+
+          <div id="gfx-compare-grid" class="gfx-compare-grid"></div>
+
+          <!-- Environmental Audio Highlight Strip -->
+          <div class="audio-showcase card-faceted">
+            <div class="audio-head">
+              <span class="section-kicker">3D Spatial Web Audio Engine</span>
+              <h3>Living 5-Biome Environmental Soundscapes</h3>
+              <p>
+                Zero broken dependencies—procedural spatial audio with optional `.ogg`/`.mp3` stem layering, 4
+                independent volume sliders (Master, Ambience, SFX, Music), and automatic background focus muting.
+              </p>
+            </div>
+            <div class="audio-grid">
+              <div class="audio-pill">
+                <strong>3D Positional Emitters</strong>
+                <span>Babbling brooks, crackling watchfire braziers, thermal vents, clocktower bells &amp; Waystones pan accurately in 3D.</span>
+              </div>
+              <div class="audio-pill">
+                <strong>Dynamic Biome Acoustics</strong>
+                <span>Elevation-modulated ridge wind, rolling coastal surf &amp; thunder squalls, plus real-time underwater BiquadFilter low-pass &amp; whale echoes.</span>
+              </div>
+              <div class="audio-pill">
+                <strong>7 Surface-Aware Footsteps</strong>
+                <span>Distinct audio feedback across meadow grass, cedar bridges, alpine stone, crunchy snow, beach sand, shallow splashes &amp; underwater kicks.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: SYSTEM REQUIREMENTS TABLE -->
+      <section id="specs" class="section">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Lightweight Footprint · ~50 MB Download</span>
+            <h2>System Requirements</h2>
+            <p>Engineered to run smoothly at 60 FPS across everyday Windows laptops and mid-range Android phones.</p>
+          </div>
+
+          <div class="specs-grid">
+            <div class="spec-card card-faceted">
+              <h3>Windows PC (Tauri v2 Native)</h3>
+              <table class="spec-table">
+                <thead>
+                  <tr>
+                    <th>Spec</th>
+                    <th>Minimum (Mid · 1080p 60 FPS)</th>
+                    <th>Recommended (High · 1080p/1440p)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>OS</td><td>Windows 10 (64-bit, 19041+) + WebView2</td><td>Windows 10 / 11 (64-bit)</td></tr>
+                  <tr><td>CPU</td><td>Intel Core i3-8100 / Ryzen 3 2200G</td><td>Intel Core i5-10400 / Ryzen 5 3600</td></tr>
+                  <tr><td>RAM</td><td>4 GB</td><td>8 GB</td></tr>
+                  <tr><td>GPU</td><td>Intel UHD 630 / Vega 8 / GTX 750 Ti (WebGL2)</td><td>GTX 1050 Ti / RTX 2060 / RX 570 (2+ GB)</td></tr>
+                  <tr><td>Storage</td><td>150 MB free disk space</td><td>250 MB free SSD space</td></tr>
+                  <tr><td>Installer</td><td>~40–54 MB (.exe NSIS / .msi)</td><td>~90–115 MB installed</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="spec-card card-faceted">
+              <h3>Android Phones (Capacitor APK)</h3>
+              <table class="spec-table">
+                <thead>
+                  <tr>
+                    <th>Spec</th>
+                    <th>Minimum (Mid · 30–60 FPS)</th>
+                    <th>Recommended (High · 60 FPS)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>OS</td><td>Android 10 (API 29) + WebView 110+</td><td>Android 12+ (API 31+)</td></tr>
+                  <tr><td>SoC / CPU</td><td>Snapdragon 680 / 732G / Helio G99</td><td>Snapdragon 870 / 8 Gen 1+ / Dimensity 8100+</td></tr>
+                  <tr><td>RAM</td><td>4 GB</td><td>6–8 GB</td></tr>
+                  <tr><td>GPU</td><td>Adreno 610 / Mali-G57 MC2 (GLES 3.0)</td><td>Adreno 650+ / Mali-G78+</td></tr>
+                  <tr><td>Storage</td><td>150 MB free internal storage</td><td>250 MB free internal storage</td></tr>
+                  <tr><td>Installer</td><td>~44–60 MB Universal ARM64 (.apk)</td><td>~95–125 MB installed</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 6: STEP-BY-STEP INSTALL GUIDE, CONTROLS, SAVE BACKUP & FAQ -->
+      <section id="install-guide" class="section section-alt">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Quick Setup &amp; Safety</span>
+            <h2>Step-by-Step Install Guide &amp; FAQ</h2>
+            <p>Safe, transparent installation for direct indie Windows and Android releases.</p>
+          </div>
+
+          <div class="guide-grid">
+            <div class="guide-card card-faceted">
+              <h3>Windows PC — 3 Easy Steps</h3>
+              <ol class="step-list">
+                <li>
+                  <strong>Download the Installer</strong>
+                  <span>Click <em>Download Installer (.exe)</em> above and optionally verify its SHA-256 hash using <code>certutil -hashfile The-Sundered-Compass-Setup-x64.exe SHA256</code>.</span>
+                </li>
+                <li>
+                  <strong>Run &amp; Handle SmartScreen Notice</strong>
+                  <span>Because independent builds may not carry a paid EV code-signing certificate yet, Windows Defender SmartScreen may display <em>"Windows protected your PC"</em>. Click <strong>More info → Run anyway</strong> after confirming the SHA-256 checksum matches this page.</span>
+                </li>
+                <li>
+                  <strong>Launch &amp; Play</strong>
+                  <span>Open <strong>The Sundered Compass</strong> from your Start Menu or Desktop shortcut. Press <strong>F11</strong> anytime for borderless fullscreen.</span>
+                </li>
+              </ol>
+            </div>
+
+            <div class="guide-card card-faceted">
+              <h3>Android Phone — 3 Easy Steps</h3>
+              <ol class="step-list">
+                <li>
+                  <strong>Download the APK</strong>
+                  <span>Tap <em>Download Android (.apk)</em> on your phone. Verify the SHA-256 checksum against <code>SHA256SUMS.txt</code> before installing for maximum safety.</span>
+                </li>
+                <li>
+                  <strong>Allow "Install unknown apps"</strong>
+                  <span>Tap the downloaded file in your browser or Files app. When Android prompts for permission, open <strong>Settings → Allow from this source</strong> for your browser, then return and tap <strong>Install</strong>.</span>
+                </li>
+                <li>
+                  <strong>Launch in Landscape</strong>
+                  <span>Tap the faceted Compass launcher icon! The game automatically enters immersive fullscreen landscape mode with virtual touch controls and Mid graphics preset.</span>
+                </li>
+              </ol>
+            </div>
+          </div>
+
+          <!-- Controls Summary & Save Backup Note -->
+          <div class="extras-grid">
+            <div class="extra-card card-faceted">
+              <h3>Controls Summary</h3>
+              <div class="controls-split">
+                <div>
+                  <h4>PC Keyboard &amp; Mouse</h4>
+                  <ul>
+                    <li><code>WASD / Arrows</code> — Move &amp; steer skiff</li>
+                    <li><code>Mouse Drag / Dbl-Click</code> — Orbit camera</li>
+                    <li><code>Shift</code> — Sprint / Swim fast</li>
+                    <li><code>Space</code> — Jump / Climb / Swim Up</li>
+                    <li><code>C / Ctrl</code> — Crouch stealth / Dive Down</li>
+                    <li><code>E / F</code> — Interact, Repair, Talk, Board</li>
+                    <li><code>Q</code> Compass Pulse · <code>L</code> Headlamp · <code>T</code> Waystones</li>
+                    <li><code>Tab</code> Journal · <code>M</code> World Map · <code>F11</code> Fullscreen · <code>Esc</code> Pause</li>
+                  </ul>
+                </div>
+                <div>
+                  <h4>Android Touch UI</h4>
+                  <ul>
+                    <li><strong>Left Thumbstick</strong> — 360° move (outer ring auto-sprints)</li>
+                    <li><strong>Right Screen Drag</strong> — Smooth camera orbit</li>
+                    <li><strong>USE Button</strong> — Smart context Interact / Talk / Repair</li>
+                    <li><strong>JUMP / UP ↑</strong> — Jump, ledge climb, or underwater ascend</li>
+                    <li><strong>DIVE ↓ &amp; LAMP</strong> — Shown automatically in underwater zones</li>
+                    <li><strong>Hardware Back</strong> — Opens Pause Menu cleanly (never force-quits)</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <div class="extra-card card-faceted">
+              <h3>Save Data, Backups &amp; FAQ</h3>
+              <div class="faq-list">
+                <details open>
+                  <summary>Where is my save progress stored and how do I back it up?</summary>
+                  <p>
+                    Progress auto-saves on every quest update, Waystone activation, and cosmetic change under
+                    <code>sundered_compass_save_v1</code> inside your app’s local WebView storage (on Windows:
+                    <code>%LOCALAPPDATA%\com.wayfarerstudio.sunderedcompass\</code>). Back up that folder before
+                    reinstalling Windows, or keep your local save intact when updating installers in-place.
+                  </p>
+                </details>
+                <details>
+                  <summary>Can I skip straight to the Abyssal Shelf or Convergent Reach?</summary>
+                  <p>
+                    No—by design, Orelia enforces a strict 100% sequential Waygate Seal rule (Map 1 → 2 → 3 → 4 → 5).
+                    Once you finish Quest 14 on Map 5, endless Free-Roam Epilogue unlocks all cosmetics and lets you
+                    replay any quest from the Journal.
+                  </p>
+                </details>
+                <details>
+                  <summary>Why should I verify the SHA-256 checksum?</summary>
+                  <p>
+                    Verifying SHA-256 guarantees your downloaded `.exe` or `.apk` was not corrupted in transit or
+                    tampered with. Click <strong>Copy</strong> on any Download Card above and compare against your
+                    file hash.
+                  </p>
+                </details>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <img src="./favicon.png" alt="" width="28" height="28" />
+          <span><strong>The Sundered Compass</strong> · v1.0.0 · Built with Three.js, Tauri v2 &amp; Capacitor</span>
+        </div>
+        <div class="footer-links">
+          <a href="#downloads">Installers</a>
+          <a href="./SHA256SUMS.txt" target="_blank" rel="noopener">SHA256SUMS.txt</a>
+          <button id="btn-footer-changelog" class="link-btn" type="button">Changelog</button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- CHANGELOG MODAL -->
+    <div id="changelog-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="changelog-title">
+      <div class="modal-card card-faceted">
+        <div class="modal-head">
+          <h3 id="changelog-title">Release Changelog</h3>
+          <button id="btn-close-changelog" class="btn btn-ghost btn-sm" type="button">Close</button>
+        </div>
+        <div class="changelog-body">
+          <div class="cl-entry">
+            <div class="cl-ver"><strong>v1.0.0</strong><span>Complete 5-Region Campaign &amp; Native Installers</span></div>
+            <ul>
+              <li>Full 60-quest sequential adventure across Briarhaven Town, Ironpeak Ridge, Solis Cay, The Abyssal Shelf, and The Convergent Reach.</li>
+              <li>94 flat-shaded low-poly Blender 5.2 `.glb` assets sharing one 16×16 palette atlas.</li>
+              <li>Live Mid / High graphics switcher with zero reload and 5-biome 3D spatial Web Audio engine.</li>
+              <li>Grand Sanctum 3D Shard-Assembly Finale, Drift Mist lift, Credits, Waystone Fast Travel, and endless Free-Roam Epilogue with quest replay.</li>
+              <li>Packaged for Windows PC (Tauri v2 `.exe`/`.msi` with F11 fullscreen) and Android (Capacitor `.apk` with landscape lock, immersive sticky bars, Back button pause &amp; audio focus).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="copy-toast" class="copy-toast hidden" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

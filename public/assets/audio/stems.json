@@ -1,0 +1,5 @@
+{
+  "schemaVersion": "1.0.0",
+  "description": "Optional compressed .ogg/.mp3 ambience & music stems. Leave empty to use seamless built-in procedural Web Audio soundscapes.",
+  "stems": {}
+}

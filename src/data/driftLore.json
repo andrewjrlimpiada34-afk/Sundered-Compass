@@ -1,0 +1,44 @@
+{
+  "entries": [
+    {
+      "id": "lore_01",
+      "order": 1,
+      "title": "Entry I — The Five-Point Star",
+      "location": "Grand Sanctum Arch",
+      "author": "First Archivist Halen",
+      "excerpt": "Before The Drift, all five realms of Orelia turned around one brass heart: the Grand Compass atop this Sanctum. Town hearth, mountain iron, island tide, and deep-sea trench shared a single steady horizon."
+    },
+    {
+      "id": "lore_02",
+      "order": 2,
+      "title": "Entry II — The Night the Needle Split",
+      "location": "Market Village Clocktower",
+      "author": "First Archivist Halen",
+      "excerpt": "When the Compass core fractured in a storm of unmapped greed, its four cardinal shards fled back to the realms that forged them. Without True North to bind them, distances stretched and paths unspooled."
+    },
+    {
+      "id": "lore_03",
+      "order": 3,
+      "title": "Entry III — When the Mists Rose",
+      "location": "Mountain Crag Watch-Hut",
+      "author": "Warden Kestrel",
+      "excerpt": "The Drift Mist is not malice—it is Orelia's own memory trying to hold shattered edges together. Stand at the rim and listen: the wind does not cast travelers away, it whispers them homeward."
+    },
+    {
+      "id": "lore_04",
+      "order": 4,
+      "title": "Entry IV — Echoes Across the Reef",
+      "location": "Lagoon Lighthouse Bluff",
+      "author": "Navigator Selene",
+      "excerpt": "We raised five Waystones across this convergent basin so future Wayfarers could mend all four shards in one place—meadow, crag, lagoon, and abyssal shelf folded like petals around Crosswind Outpost."
+    },
+    {
+      "id": "lore_05",
+      "order": 5,
+      "title": "Entry V — True North Within",
+      "location": "Sunken Trench Shelf",
+      "author": "Grand Archivist Vance",
+      "excerpt": "The Fifth Seal was never lost to sea or snow. It awaits any Wayfarer patient enough to mend a village bridge, warm a ridge fire, steer a storm skiff, and swim the dark trench—True North is the path you walk for others."
+    }
+  ]
+}

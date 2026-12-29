@@ -1,0 +1,188 @@
+import * as THREE from 'three';
+import { assets } from '../core/assets.js';
+
+/**
+ * Live Rotating 3D Preview Renderer for the Avatar Selector Screen.
+ * Renders the actual rigged avatar_base.glb on a Briarhaven flat-shaded stone plinth
+ * and immediately updates outfit color swatches, hats, and backpacks on selection.
+ */
+export class AvatarPreviewRenderer {
+  constructor(canvas, state) {
+    this.canvas = canvas;
+    this.state = state;
+    this.active = false;
+    this._rafId = null;
+    this._lastTime = 0;
+
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true,
+    });
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(36, 1, 0.1, 40);
+    this.camera.position.set(0, 1.38, 3.35);
+    this.camera.lookAt(0, 1.0, 0);
+
+    // Warm sun + cool indigo bounce matching docs/art-bible.md
+    const sun = new THREE.DirectionalLight('#FFE8C2', 2.4);
+    sun.position.set(3.2, 4.5, 3.8);
+    this.scene.add(sun);
+    this.scene.add(new THREE.HemisphereLight('#6CC7D1', '#0B5C6F', 1.0));
+    this.scene.add(new THREE.AmbientLight('#07215A', 0.38));
+
+    // Rotating diorama turntable group
+    this.turntable = new THREE.Group();
+    this.scene.add(this.turntable);
+
+    // Low-poly faceted Briarhaven stone & meadow plinth
+    const stone = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.78, 0.92, 0.22, 8),
+      new THREE.MeshStandardMaterial({ color: '#B7B09C', flatShading: true, roughness: 0.92 })
+    );
+    stone.position.y = -0.11;
+    this.turntable.add(stone);
+
+    const turf = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.74, 0.78, 0.06, 8),
+      new THREE.MeshStandardMaterial({ color: '#A2AB74', flatShading: true, roughness: 0.92 })
+    );
+    turf.position.y = 0.02;
+    this.turntable.add(turf);
+
+    this.modelRoot = null;
+    this.mixer = null;
+    this._hatSlot = null;
+    this._packSlot = null;
+    this._mountedHat = null;
+    this._mountedPack = null;
+
+    // Interactive drag-to-spin
+    this._dragging = false;
+    this._lastX = 0;
+    this._bindDrag();
+  }
+
+  _bindDrag() {
+    this.canvas.addEventListener('pointerdown', (e) => {
+      this._dragging = true;
+      this._lastX = e.clientX;
+      this.canvas.setPointerCapture(e.pointerId);
+    });
+    this.canvas.addEventListener('pointermove', (e) => {
+      if (!this._dragging) return;
+      const dx = e.clientX - this._lastX;
+      this._lastX = e.clientX;
+      this.turntable.rotation.y += dx * 0.012;
+    });
+    const end = () => {
+      this._dragging = false;
+    };
+    this.canvas.addEventListener('pointerup', end);
+    this.canvas.addEventListener('pointercancel', end);
+  }
+
+  async ensureLoaded() {
+    if (this.modelRoot) return;
+    const { scene: model, animations } = await assets.cloneRiggedModel(
+      '/assets/models/characters/avatar_base.glb',
+      { castShadow: false, receiveShadow: false }
+    );
+    model.position.y = 0.05;
+    this.modelRoot = model;
+    this.turntable.add(model);
+
+    this._hatSlot = model.getObjectByName('socket_head');
+    this._packSlot = model.getObjectByName('socket_back');
+
+    this.mixer = new THREE.AnimationMixer(model);
+    const idleClip = animations.find((a) => a.name.toLowerCase().includes('idle')) || animations[0];
+    if (idleClip) this.mixer.clipAction(idleClip).play();
+  }
+
+  async syncAppearance() {
+    await this.ensureLoaded();
+    const cosmetics = this.state.data.cosmetics;
+    const tints = this.state.avatarsData.cosmetics.tints;
+    const hats = this.state.avatarsData.cosmetics.hats;
+    const packs = this.state.avatarsData.cosmetics.backpacks;
+
+    const tint = tints.find((t) => t.id === cosmetics.tintId) || tints[0];
+    const tintedMat = await assets.getTintedAvatarMaterial(tint);
+    this.modelRoot.traverse((node) => {
+      if (node.isMesh) node.material = tintedMat;
+    });
+
+    if (this._hatSlot) {
+      if (this._mountedHat) {
+        this._hatSlot.remove(this._mountedHat);
+        this._mountedHat = null;
+      }
+      const hatDef = hats.find((h) => h.id === cosmetics.hatId);
+      if (hatDef?.modelPath) {
+        this._mountedHat = await assets.cloneStaticModel(hatDef.modelPath, {
+          castShadow: false,
+          receiveShadow: false,
+        });
+        this._hatSlot.add(this._mountedHat);
+      }
+    }
+
+    if (this._packSlot) {
+      if (this._mountedPack) {
+        this._packSlot.remove(this._mountedPack);
+        this._mountedPack = null;
+      }
+      const packDef = packs.find((p) => p.id === cosmetics.backpackId);
+      if (packDef?.modelPath) {
+        this._mountedPack = await assets.cloneStaticModel(packDef.modelPath, {
+          castShadow: false,
+          receiveShadow: false,
+        });
+        this._packSlot.add(this._mountedPack);
+      }
+    }
+  }
+
+  resize() {
+    const rect = this.canvas.getBoundingClientRect();
+    const w = Math.max(Math.floor(rect.width), 160);
+    const h = Math.max(Math.floor(rect.height), 160);
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  start() {
+    if (this.active) return;
+    this.active = true;
+    this.resize();
+    this._lastTime = performance.now();
+    this._tick(this._lastTime);
+  }
+
+  stop() {
+    this.active = false;
+    if (this._rafId !== null) {
+      cancelAnimationFrame(this._rafId);
+      this._rafId = null;
+    }
+  }
+
+  _tick = (now) => {
+    if (!this.active) return;
+    this._rafId = requestAnimationFrame(this._tick);
+    const dt = Math.min((now - this._lastTime) * 0.001, 0.05);
+    this._lastTime = now;
+
+    if (this.mixer) this.mixer.update(dt);
+    if (!this._dragging) {
+      this.turntable.rotation.y += dt * 0.55;
+    }
+    this.renderer.render(this.scene, this.camera);
+  };
+}

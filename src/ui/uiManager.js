@@ -1,0 +1,1151 @@
+import { GRAPHICS_PRESETS } from '../rendering/graphics.js';
+import { AvatarPreviewRenderer } from './avatarPreview.js';
+import driftLoreData from '../data/driftLore.json' with { type: 'json' };
+
+const CARDINAL_LABELS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+
+/**
+ * Low-Poly Stylized UI Manager for The Sundered Compass.
+ * Renders & manages:
+ *   - Title Screen (with live Mid/High graphics toggle)
+ *   - Avatar Selector (with live rotating 3D Wayfarer preview, swatches, hats, backpacks & perk card)
+ *   - World Map Progression Screen (5 regions, strict 100% sequential Seal locks)
+ *   - Minimal Playable HUD (quest badge, mini-compass, interaction prompt, conditional gauges, FPS pill)
+ *   - Pause / Settings Modal (Mid/High live switch, audio sliders, touch toggle, FPS toggle, save/reset)
+ *   - Android / Mobile Touch Controls Overlay
+ */
+export class UIManager {
+  constructor(
+    rootEl,
+    state,
+    input,
+    { onEmbark, onSelectMap, onInteractClick, onOpenWaystones, onTravelWaystone, onReplayFinale, sfx } = {}
+  ) {
+    this.root = rootEl;
+    this.state = state;
+    this.input = input;
+    this.onEmbark = onEmbark;
+    this.onSelectMap = onSelectMap;
+    this.onInteractClick = onInteractClick;
+    this.onOpenWaystones = onOpenWaystones;
+    this.onTravelWaystone = onTravelWaystone;
+    this.onReplayFinale = onReplayFinale;
+    this.sfx = sfx || null;
+
+    this._journalTab = 'quests'; // 'quests' | 'lore' | 'epilogue'
+    this._journalRegionId = null;
+
+    this.avatarPreview = null;
+    this._buildDom();
+    this._bindState();
+    this.refreshAll();
+  }
+
+  _buildDom() {
+    this.root.innerHTML = `
+      <!-- 1. TITLE SCREEN -->
+      <section id="screen-title" class="screen-title">
+        <div class="title-top">
+          <div class="title-brand">
+            <span class="title-kicker">Orelia · Low-Poly 3D Adventure</span>
+            <h1 class="title-heading">The Sundered Compass</h1>
+            <p class="title-subtitle">
+              Mend the five Waygate Seals of Orelia and calm The Drift.
+            </p>
+          </div>
+          <div class="panel title-quick-quality">
+            <span>Graphics</span>
+            <div class="segmented" data-quality-group="title">
+              <button type="button" data-quality="mid">Mid</button>
+              <button type="button" data-quality="high">High</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="title-bottom">
+          <div class="title-actions">
+            <button id="btn-title-play" class="btn btn-primary" type="button">Play Adventure</button>
+            <button id="btn-title-avatar" class="btn" type="button">Wayfarer &amp; Cosmetics</button>
+            <button id="btn-title-worldmap" class="btn" type="button">World Map</button>
+            <button id="btn-title-settings" class="btn btn-ghost" type="button">Settings</button>
+          </div>
+          <div id="title-wayfarer-chip" class="panel title-wayfarer-chip"></div>
+        </div>
+      </section>
+
+      <!-- 2. AVATAR SELECTOR -->
+      <section id="screen-avatar" class="screen-modal hidden">
+        <div class="panel avatar-shell">
+          <div class="avatar-preview-col">
+            <div class="avatar-canvas-wrap">
+              <canvas id="avatar-preview-canvas"></canvas>
+              <span class="avatar-canvas-hint">Drag to rotate Wayfarer</span>
+            </div>
+            <div id="avatar-perk-card" class="perk-card"></div>
+          </div>
+
+          <div class="avatar-config-col">
+            <div class="modal-header">
+              <h2>Choose Your Wayfarer</h2>
+              <button id="btn-avatar-back" class="btn btn-ghost btn-sm" type="button">Back</button>
+            </div>
+
+            <div id="wayfarer-grid" class="wayfarer-grid"></div>
+
+            <div class="cosmetic-section">
+              <h3>Outfit Color Swatch</h3>
+              <div id="tint-swatches" class="swatch-row"></div>
+            </div>
+
+            <div class="cosmetic-section">
+              <h3>Headgear</h3>
+              <div id="hat-chips" class="chip-row"></div>
+            </div>
+
+            <div class="cosmetic-section">
+              <h3>Backpack</h3>
+              <div id="pack-chips" class="chip-row"></div>
+            </div>
+
+            <div class="avatar-footer">
+              <button id="btn-avatar-embark" class="btn btn-primary" type="button">Confirm &amp; Enter Briarhaven</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. WORLD MAP PROGRESSION -->
+      <section id="screen-worldmap" class="screen-modal hidden">
+        <div class="panel worldmap-shell">
+          <div class="modal-header">
+            <h2>World Map &amp; Waygate Seals</h2>
+            <button id="btn-worldmap-close" class="btn btn-ghost btn-sm" type="button">Close</button>
+          </div>
+          <div class="worldmap-rule">
+            Strict Progression Rule: Complete <strong>100% of quests</strong> in a region and claim its
+            <strong>Waygate Seal</strong> to lift the Drift Mist locking the next region.
+          </div>
+          <div id="region-list" class="region-list"></div>
+        </div>
+      </section>
+
+      <!-- 4. PLAYABLE HUD -->
+      <section id="hud-layer" class="hud-layer hidden">
+        <div class="hud-top">
+          <div id="hud-quest-badge" class="panel hud-quest-badge" title="Click or press Tab for Quest Log">
+            <div class="q-kicker">Active Quest · Tab</div>
+            <div id="hud-quest-title" class="q-title">First Bearing</div>
+            <div id="hud-quest-sub" class="q-sub">0 / 3 · Briarhaven Town</div>
+          </div>
+
+          <div class="panel hud-compass">
+            <div class="compass-strip">
+              <span id="compass-left">NW</span>
+              <span id="compass-center" class="compass-heading-pill">N · 0°</span>
+              <span id="compass-right">NE</span>
+            </div>
+            <div id="compass-obj-tag" class="compass-obj-tag hidden">★ Objective</div>
+          </div>
+
+          <div class="hud-top-right">
+            <div id="hud-fps-pill" class="panel fps-pill hidden">60 FPS</div>
+            <button id="btn-hud-waystones" class="panel quality-chip hidden" type="button" title="Waystone Fast Travel (T)">
+              ✦ Waystones
+            </button>
+            <button id="btn-hud-quality" class="panel quality-chip" type="button" title="Toggle Mid / High Graphics">
+              GFX: High
+            </button>
+            <button id="btn-hud-map" class="btn btn-ghost btn-sm" type="button">Map</button>
+            <button id="btn-hud-pause" class="btn btn-sm" type="button">Menu</button>
+          </div>
+        </div>
+
+        <aside id="quest-drawer" class="panel quest-drawer hidden">
+          <div class="modal-header">
+            <h3 style="font-size:0.95rem;">Wayfarer Journal</h3>
+            <button id="btn-quest-close" class="btn btn-ghost btn-sm" type="button">× </button>
+          </div>
+          <div id="journal-tabs" class="segmented journal-tabs">
+            <button type="button" data-jtab="quests" class="active">Quests</button>
+            <button type="button" data-jtab="lore">Drift Lore</button>
+            <button type="button" data-jtab="epilogue">Epilogue</button>
+          </div>
+          <div id="journal-region-bar" class="journal-region-bar"></div>
+          <div id="quest-drawer-list"></div>
+        </aside>
+
+        <div class="hud-bottom-center">
+          <div id="hud-interact-prompt" class="panel interact-prompt hidden">
+            <span class="interact-key">E</span>
+            <div class="interact-text">
+              <strong id="hud-interact-label">Interact</strong>
+              <span id="hud-interact-sub">Press E or Tap</span>
+            </div>
+          </div>
+
+          <div class="gauge-stack">
+            <div id="gauge-stamina" class="gauge-pill">
+              <span class="gauge-label">STM</span>
+              <div class="gauge-track"><div id="gauge-stamina-fill" class="gauge-fill" style="width:100%"></div></div>
+            </div>
+            <div id="gauge-warmth" class="gauge-pill hidden">
+              <span class="gauge-label">WRM</span>
+              <div class="gauge-track"><div id="gauge-warmth-fill" class="gauge-fill warmth" style="width:100%"></div></div>
+            </div>
+            <div id="gauge-tide" class="gauge-pill tide-pill hidden">
+              <span id="gauge-tide-text" class="gauge-label" style="width:100%;text-align:center;color:var(--aqua-bright);">LOW TIDE</span>
+            </div>
+            <div id="gauge-oxygen" class="gauge-pill hidden">
+              <span class="gauge-label">O2</span>
+              <div class="gauge-track"><div id="gauge-oxygen-fill" class="gauge-fill oxygen" style="width:100%"></div></div>
+            </div>
+            <button id="btn-hud-lamp" class="gauge-pill lamp-pill hidden" type="button" title="Toggle Headlamp (L)">
+              <span id="hud-lamp-text" class="gauge-label" style="width:100%;text-align:center;color:var(--gold);">☀ LAMP: BRIGHT</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. ANDROID / TOUCH CONTROLS OVERLAY -->
+      <section id="touch-overlay" class="touch-overlay hidden">
+        <div id="touch-orbit-zone" class="touch-orbit-zone" aria-label="Camera Orbit Drag Zone"></div>
+
+        <div id="touch-stick-zone" class="touch-stick-zone" aria-label="Movement Thumbstick">
+          <div id="touch-stick-base" class="touch-stick-base">
+            <div id="touch-stick-knob" class="touch-stick-knob"></div>
+          </div>
+        </div>
+
+        <div class="touch-action-cluster">
+          <button id="touch-btn-quest" class="touch-btn" type="button">QUEST</button>
+          <button id="touch-btn-sprint" class="touch-btn" type="button">SPRINT</button>
+          <button id="touch-btn-interact" class="touch-btn primary" type="button">USE</button>
+          <button id="touch-btn-jump" class="touch-btn" type="button">JUMP</button>
+          <button id="touch-btn-dive" class="touch-btn hidden" type="button">DIVE ↓</button>
+          <button id="touch-btn-lamp" class="touch-btn hidden" type="button">LAMP</button>
+        </div>
+      </section>
+
+      <!-- 6. NPC DIALOGUE -->
+      <div id="dialogue-box" class="panel dialogue-box hidden">
+        <div>
+          <span id="dialogue-speaker" class="dialogue-speaker"></span>
+          <span id="dialogue-role" class="dialogue-role"></span>
+        </div>
+        <p id="dialogue-text" class="dialogue-text"></p>
+        <div class="dialogue-footer">
+          <button id="btn-dialogue-close" class="btn btn-gold btn-sm" type="button">Continue</button>
+        </div>
+      </div>
+
+      <!-- 7. TOAST NOTIFICATION -->
+      <div id="toast-banner" class="panel toast-banner hidden"></div>
+
+      <!-- 7b. DAWNBREAK SEAL UNLOCKED CEREMONY -->
+      <section id="modal-seal-ceremony" class="screen-modal hidden">
+        <div class="panel ceremony-shell">
+          <span class="ceremony-badge">★ Waygate Seal Awakened</span>
+          <h2 id="ceremony-title" style="font-family:var(--font-display);font-size:1.5rem;color:var(--gold);">
+            Dawnbreak Seal Restored!
+          </h2>
+          <p id="ceremony-body" class="chime-desc">
+            You recovered the Town Shard and lifted the Drift Mist guarding Ironpeak Ridge. Progress saved!
+          </p>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px;">
+            <button id="btn-ceremony-worldmap" class="btn btn-primary" type="button">Open World Map</button>
+            <button id="btn-ceremony-stay" class="btn btn-ghost" type="button">Keep Exploring</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7c. WAYSTONE FAST TRAVEL MODAL (Map 5) -->
+      <section id="modal-waystones" class="screen-modal hidden">
+        <div class="panel waystone-shell">
+          <div class="modal-header">
+            <h2>✦ Waystone Fast Travel</h2>
+            <button id="btn-waystones-close" class="btn btn-ghost btn-sm" type="button">Close</button>
+          </div>
+          <p class="chime-desc" style="text-align:left;">
+            Warp instantaneously between activated Waystone beacons across The Convergent Reach.
+          </p>
+          <div id="waystone-list" class="waystone-list"></div>
+        </div>
+      </section>
+
+      <!-- 7d. GRAND SANCTUM FINALE, CREDITS & FREE-ROAM EPILOGUE -->
+      <section id="modal-finale-credits" class="screen-modal hidden">
+        <div class="panel finale-shell">
+          <span class="ceremony-badge">★ Fifth Seal Restored · True North Awakened</span>
+          <h2 class="finale-title">The Sundered Compass Reassembled</h2>
+          <p id="finale-summary" class="chime-desc"></p>
+
+          <div class="finale-credits-box">
+            <div class="credits-head">The Sundered Compass — Credits</div>
+            <div class="credits-row"><span>Game Design &amp; World of Orelia</span><strong>Antigravity &amp; Wayfarer Studio</strong></div>
+            <div class="credits-row"><span>Flat-Shaded Low-Poly 3D Assets</span><strong>Headless Blender 5.2 Pipeline (94 GLBs)</strong></div>
+            <div class="credits-row"><span>Real-Time WebGL2 Engine</span><strong>Vite + Three.js (Mid &amp; High Presets)</strong></div>
+            <div class="credits-row"><span>Spatial Environmental Audio</span><strong>Web Audio API 5-Biome Soundscape</strong></div>
+            <div class="credits-row"><span>Free-Roam Epilogue Unlocked</span><strong>All Avatars, Cosmetics &amp; 60 Quests</strong></div>
+          </div>
+
+          <div class="finale-actions">
+            <button id="btn-finale-freeroam" class="btn btn-primary" type="button">Enter Free-Roam Epilogue</button>
+            <button id="btn-finale-journal" class="btn" type="button">Open Journal &amp; Lore</button>
+            <button id="btn-finale-avatar" class="btn btn-ghost" type="button">Wayfarer &amp; Cosmetics</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. PAUSE / SETTINGS MODAL -->
+      <section id="screen-pause" class="screen-modal hidden">
+        <div class="panel settings-shell">
+          <div class="modal-header">
+            <h2 id="pause-modal-title">Pause &amp; Settings</h2>
+            <button id="btn-pause-resume" class="btn btn-primary btn-sm" type="button">Resume</button>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <span class="setting-label">Graphics Preset</span>
+              <span id="settings-gfx-desc" class="setting-sub"></span>
+            </div>
+            <div class="segmented" data-quality-group="pause">
+              <button type="button" data-quality="mid">Mid</button>
+              <button type="button" data-quality="high">High</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label">Master Volume <span id="val-master" class="setting-sub">85%</span></span>
+            <input id="slider-master" type="range" min="0" max="100" value="85" />
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label">Environment / Ambience <span id="val-ambience" class="setting-sub">75%</span></span>
+            <input id="slider-ambience" type="range" min="0" max="100" value="75" />
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label">SFX Volume <span id="val-sfx" class="setting-sub">85%</span></span>
+            <input id="slider-sfx" type="range" min="0" max="100" value="85" />
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label">Music Volume <span id="val-music" class="setting-sub">65%</span></span>
+            <input id="slider-music" type="range" min="0" max="100" value="65" />
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <span class="setting-label">Touch Controls</span>
+              <span class="setting-sub">Auto-shows on Android / touch screens</span>
+            </div>
+            <div class="segmented" id="touch-mode-group">
+              <button type="button" data-touch="auto">Auto</button>
+              <button type="button" data-touch="on">On</button>
+              <button type="button" data-touch="off">Off</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <span class="setting-label">FPS Readout</span>
+              <span class="setting-sub">Lightweight HUD framerate counter</span>
+            </div>
+            <div class="segmented" id="fps-mode-group">
+              <button type="button" data-fps="off">Off</button>
+              <button type="button" data-fps="on">On</button>
+            </div>
+          </div>
+
+          <div class="settings-actions">
+            <button id="btn-save-now" class="btn btn-sm" type="button">Save</button>
+            <button id="btn-export-save" class="btn btn-sm" type="button">Export JSON</button>
+            <button id="btn-import-save" class="btn btn-sm" type="button">Import JSON</button>
+            <input id="input-import-save" type="file" accept=".json,application/json" class="hidden" />
+            <button id="btn-open-avatar-pause" class="btn btn-sm" type="button">Wayfarer</button>
+            <button id="btn-reset-save" class="btn btn-ghost btn-sm" type="button">Reset Save</button>
+            <button id="btn-return-title" class="btn btn-ghost btn-sm" type="button">Title Screen</button>
+          </div>
+        </div>
+      </section>
+    `;
+
+    // Wire elements
+    this.el = {
+      title: this.root.querySelector('#screen-title'),
+      avatar: this.root.querySelector('#screen-avatar'),
+      worldmap: this.root.querySelector('#screen-worldmap'),
+      hud: this.root.querySelector('#hud-layer'),
+      touchOverlay: this.root.querySelector('#touch-overlay'),
+      pause: this.root.querySelector('#screen-pause'),
+      questDrawer: this.root.querySelector('#quest-drawer'),
+      dialogueBox: this.root.querySelector('#dialogue-box'),
+      toast: this.root.querySelector('#toast-banner'),
+    };
+
+    // Bind live 3D preview canvas for Avatar Selector
+    const previewCanvas = this.root.querySelector('#avatar-preview-canvas');
+    this.avatarPreview = new AvatarPreviewRenderer(previewCanvas, this.state);
+
+    // Bind Touch Overlay to InputManager
+    this.input.bindTouchOverlay({
+      stickZone: this.root.querySelector('#touch-stick-zone'),
+      stickBase: this.root.querySelector('#touch-stick-base'),
+      stickKnob: this.root.querySelector('#touch-stick-knob'),
+      orbitZone: this.root.querySelector('#touch-orbit-zone'),
+      btnInteract: this.root.querySelector('#touch-btn-interact'),
+      btnJump: this.root.querySelector('#touch-btn-jump'),
+      btnSprint: this.root.querySelector('#touch-btn-sprint'),
+      btnQuest: this.root.querySelector('#touch-btn-quest'),
+      btnDive: this.root.querySelector('#touch-btn-dive'),
+      btnLamp: this.root.querySelector('#touch-btn-lamp'),
+    });
+
+    this._bindDomEvents();
+  }
+
+  _bindDomEvents() {
+    // Title screen buttons
+    this.root.querySelector('#btn-title-play').addEventListener('click', () => {
+      this.state.setScreen('playing');
+      this.onEmbark?.();
+    });
+    this.root.querySelector('#btn-title-avatar').addEventListener('click', () => {
+      this.state.setScreen('avatar');
+    });
+    this.root.querySelector('#btn-title-worldmap').addEventListener('click', () => {
+      this.state.setScreen('worldmap');
+    });
+    this.root.querySelector('#btn-title-settings').addEventListener('click', () => {
+      this._pauseReturnScreen = 'title';
+      this.state.setScreen('paused');
+    });
+
+    // Avatar selector buttons
+    this.root.querySelector('#btn-avatar-back').addEventListener('click', () => {
+      this.state.setScreen(this._avatarReturnScreen || 'title');
+    });
+    this.root.querySelector('#btn-avatar-embark').addEventListener('click', () => {
+      this.state.setScreen('playing');
+      this.onEmbark?.();
+    });
+
+    // World map close
+    this.root.querySelector('#btn-worldmap-close').addEventListener('click', () => {
+      this.state.setScreen(this._mapReturnScreen || 'title');
+    });
+
+    // HUD buttons
+    this.root.querySelector('#hud-quest-badge').addEventListener('click', () => {
+      this.state.toggleQuestLog();
+    });
+    this.root.querySelector('#btn-quest-close').addEventListener('click', () => {
+      this.state.toggleQuestLog(false);
+    });
+    this.root.querySelector('#btn-hud-map').addEventListener('click', () => {
+      this._mapReturnScreen = 'playing';
+      this.state.setScreen('worldmap');
+    });
+    this.root.querySelector('#btn-hud-waystones').addEventListener('click', () => {
+      this.onOpenWaystones?.();
+    });
+    this.root.querySelector('#btn-waystones-close').addEventListener('click', () => {
+      this.root.querySelector('#modal-waystones').classList.add('hidden');
+    });
+    this.root.querySelector('#btn-finale-freeroam').addEventListener('click', () => {
+      this.root.querySelector('#modal-finale-credits').classList.add('hidden');
+      this.state.showToast('Free-Roam Epilogue active! The Drift Mists have lifted brighter across Orelia.');
+    });
+    this.root.querySelector('#btn-finale-journal').addEventListener('click', () => {
+      this.root.querySelector('#modal-finale-credits').classList.add('hidden');
+      this._journalTab = 'lore';
+      this.renderQuestHud();
+      this.state.toggleQuestLog(true);
+    });
+    this.root.querySelector('#btn-finale-avatar').addEventListener('click', () => {
+      this.root.querySelector('#modal-finale-credits').classList.add('hidden');
+      this._avatarReturnScreen = 'playing';
+      this.state.setScreen('avatar');
+    });
+    this.root.querySelectorAll('#journal-tabs [data-jtab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this._journalTab = btn.getAttribute('data-jtab');
+        this.renderQuestHud();
+      });
+    });
+    this.root.querySelector('#btn-hud-pause').addEventListener('click', () => {
+      this._pauseReturnScreen = 'playing';
+      this.state.setScreen('paused');
+    });
+    this.root.querySelector('#btn-hud-quality').addEventListener('click', () => {
+      const next = this.state.data.settings.graphicsQuality === 'high' ? 'mid' : 'high';
+      this.state.setGraphicsQuality(next);
+      this.state.showToast(`Graphics Quality switched to ${GRAPHICS_PRESETS[next].label}`);
+    });
+    this.root.querySelector('#hud-interact-prompt').addEventListener('click', () => {
+      this.onInteractClick?.();
+    });
+    this.root.querySelector('#btn-hud-lamp').addEventListener('click', () => {
+      this.input.triggerAction('headlamp');
+    });
+    this.root.querySelector('#btn-dialogue-close').addEventListener('click', () => {
+      this.state.setDialogue(null);
+    });
+    this.root.querySelector('#btn-ceremony-worldmap').addEventListener('click', () => {
+      this.root.querySelector('#modal-seal-ceremony').classList.add('hidden');
+      this._mapReturnScreen = 'playing';
+      this.state.setScreen('worldmap');
+    });
+    this.root.querySelector('#btn-ceremony-stay').addEventListener('click', () => {
+      this.root.querySelector('#modal-seal-ceremony').classList.add('hidden');
+    });
+
+    // All Mid/High graphics toggles (Title + Pause Settings)
+    this.root.querySelectorAll('[data-quality]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = btn.getAttribute('data-quality');
+        this.state.setGraphicsQuality(preset);
+      });
+    });
+
+    // Subtle UI click sound on interactive buttons
+    this.root.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn || btn.disabled) return;
+      const isBack = btn.id.includes('back') || btn.id.includes('close') || btn.id.includes('return');
+      this.sfx?.playUiClick(isBack ? 'back' : 'click');
+    });
+
+    // Pause / Settings controls
+    this.root.querySelector('#btn-pause-resume').addEventListener('click', () => {
+      this.state.setScreen(this._pauseReturnScreen || 'playing');
+    });
+    this.root.querySelector('#slider-master').addEventListener('input', (e) => {
+      this.state.updateSettings({ masterVolume: Number(e.target.value) / 100 });
+    });
+    this.root.querySelector('#slider-ambience').addEventListener('input', (e) => {
+      this.state.updateSettings({ ambienceVolume: Number(e.target.value) / 100 });
+    });
+    this.root.querySelector('#slider-sfx').addEventListener('input', (e) => {
+      this.state.updateSettings({ sfxVolume: Number(e.target.value) / 100 });
+    });
+    this.root.querySelector('#slider-music').addEventListener('input', (e) => {
+      this.state.updateSettings({ musicVolume: Number(e.target.value) / 100 });
+    });
+
+    this.root.querySelectorAll('#touch-mode-group [data-touch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.state.updateSettings({ touchControlsMode: btn.getAttribute('data-touch') });
+      });
+    });
+    this.root.querySelectorAll('#fps-mode-group [data-fps]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.state.updateSettings({ showFps: btn.getAttribute('data-fps') === 'on' });
+      });
+    });
+
+    this.root.querySelector('#btn-save-now').addEventListener('click', () => {
+      this.state.save();
+      this.state.showToast('Progress saved to local storage.');
+    });
+    this.root.querySelector('#btn-export-save').addEventListener('click', () => {
+      const json = this.state.exportSaveJson();
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sundered-compass-save-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      this.state.showToast('Save backup exported as JSON.');
+    });
+    const importInput = this.root.querySelector('#input-import-save');
+    this.root.querySelector('#btn-import-save').addEventListener('click', () => {
+      importInput.value = '';
+      importInput.click();
+    });
+    importInput.addEventListener('change', async () => {
+      const file = importInput.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      const res = this.state.importSaveJson(text);
+      if (res.ok) {
+        this.state.showToast('Save backup imported successfully!');
+        this.refreshAll();
+      } else {
+        this.state.showToast(res.error || 'Import failed.');
+      }
+    });
+    this.root.querySelector('#btn-open-avatar-pause').addEventListener('click', () => {
+      this._avatarReturnScreen = 'playing';
+      this.state.setScreen('avatar');
+    });
+    this.root.querySelector('#btn-reset-save').addEventListener('click', () => {
+      this.state.resetSave();
+      this.state.showToast('Save data reset.');
+    });
+    this.root.querySelector('#btn-return-title').addEventListener('click', () => {
+      this.state.setScreen('title');
+    });
+
+    // Update touch controls visibility cleanly on viewport resize/orientation change
+    window.addEventListener('resize', () => {
+      this._syncTouchOverlayVisibility();
+      if (this.state.runtime.screen === 'avatar') this.avatarPreview.resize();
+    });
+  }
+
+  _bindState() {
+    this.state.on('screen', () => this.refreshScreenVisibility());
+    this.state.on('avatar', () => {
+      this.renderTitleSummary();
+      this.renderAvatarSelector();
+      this.avatarPreview.syncAppearance();
+    });
+    this.state.on('cosmetics', () => {
+      this.renderAvatarSelector();
+      this.avatarPreview.syncAppearance();
+    });
+    this.state.on('settings', () => this.renderSettingsControls());
+    this.state.on('graphics', () => this.renderSettingsControls());
+    this.state.on('quests', () => {
+      this.renderQuestHud();
+      this.renderWorldMap();
+      this.renderTitleSummary();
+    });
+    this.state.on('map', () => {
+      this._journalRegionId = null;
+      this.renderQuestHud();
+    });
+    this.state.on('lore', () => this.renderQuestHud());
+    this.state.on('epilogue', () => {
+      this.renderQuestHud();
+      this.renderTitleSummary();
+      this.renderAvatarSelector();
+    });
+    this.state.on('questLog', (open) => {
+      this.el.questDrawer.classList.toggle('hidden', !open);
+    });
+    this.state.on('dialogue', (dlg) => {
+      if (!dlg) {
+        this.el.dialogueBox.classList.add('hidden');
+      } else {
+        this.root.querySelector('#dialogue-speaker').textContent = dlg.speaker;
+        this.root.querySelector('#dialogue-role').textContent = dlg.role || '';
+        this.root.querySelector('#dialogue-text').textContent = dlg.text;
+        this.el.dialogueBox.classList.remove('hidden');
+      }
+    });
+    this.state.on('toast', (t) => {
+      if (!t) {
+        this.el.toast.classList.add('hidden');
+      } else {
+        this.el.toast.textContent = t.message;
+        this.el.toast.classList.remove('hidden');
+      }
+    });
+    this.state.on('hud', () => this.renderLiveHud());
+  }
+
+  refreshAll() {
+    this.renderTitleSummary();
+    this.renderAvatarSelector();
+    this.renderWorldMap();
+    this.renderSettingsControls();
+    this.renderQuestHud();
+    this.refreshScreenVisibility();
+  }
+
+  refreshScreenVisibility() {
+    const screen = this.state.runtime.screen;
+    this.el.title.classList.toggle('hidden', screen !== 'title');
+    this.el.avatar.classList.toggle('hidden', screen !== 'avatar');
+    this.el.worldmap.classList.toggle('hidden', screen !== 'worldmap');
+    this.el.hud.classList.toggle('hidden', screen !== 'playing');
+    this.el.pause.classList.toggle('hidden', screen !== 'paused');
+
+    if (screen === 'avatar') {
+      this.avatarPreview.syncAppearance().then(() => this.avatarPreview.start());
+    } else {
+      this.avatarPreview.stop();
+    }
+
+    if (screen === 'worldmap') {
+      this.renderWorldMap();
+    }
+
+    if (screen === 'paused') {
+      const titleEl = this.root.querySelector('#pause-modal-title');
+      titleEl.textContent = this._pauseReturnScreen === 'title' ? 'Settings' : 'Paused & Settings';
+    }
+
+    this._syncTouchOverlayVisibility();
+  }
+
+  _syncTouchOverlayVisibility() {
+    const show =
+      this.state.runtime.screen === 'playing' && this.state.shouldShowTouchControls();
+    this.el.touchOverlay.classList.toggle('hidden', !show);
+  }
+
+  renderTitleSummary() {
+    const av = this.state.getAvatar();
+    const map = this.state.getMap();
+    const prog = this.state.getMapProgress(map.id);
+    const playBtn = this.root.querySelector('#btn-title-play');
+    playBtn.textContent = this.state.hasExistingSave ? 'Continue Adventure' : 'Play Adventure';
+    const epilogueBadge = this.state.data.epilogueUnlocked ? ' · ★ Free-Roam Epilogue' : '';
+    this.root.querySelector('#title-wayfarer-chip').innerHTML = `
+      <div>Wayfarer: <strong>${av.name} (${av.classTitle})</strong>${epilogueBadge}</div>
+      <div>Region: <strong>${map.name}</strong> · ${prog.completed}/${prog.total} Quests · ${this.state.data.unlockedSealIds.length}/5 Seals</div>
+    `;
+  }
+
+  renderAvatarSelector() {
+    const selectedAvatar = this.state.getAvatar();
+    const cosmetics = this.state.data.cosmetics;
+
+    // Perk Card
+    const epTag = this.state.data.epilogueUnlocked
+      ? '<div style="margin-top:6px;font-size:0.74rem;color:var(--gold);font-weight:800;">★ Free-Roam Epilogue: All 4 Wayfarers &amp; Regional Cosmetics Unlocked!</div>'
+      : '';
+    this.root.querySelector('#avatar-perk-card').innerHTML = `
+      <h4>${selectedAvatar.name} · ${selectedAvatar.classTitle} — ${selectedAvatar.perk.name}</h4>
+      <p>${selectedAvatar.perk.summary}</p>
+      ${epTag}
+    `;
+
+    // 4 Wayfarer cards
+    const grid = this.root.querySelector('#wayfarer-grid');
+    grid.innerHTML = '';
+    for (const av of this.state.avatarsData.avatars) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `wayfarer-card${av.id === selectedAvatar.id ? ' selected' : ''}`;
+      card.innerHTML = `
+        <div class="wf-name">
+          <span>${av.name}</span>
+          <span class="wf-badge">${av.classTitle}</span>
+        </div>
+        <div class="wf-tag">${av.tagline}</div>
+      `;
+      card.addEventListener('click', () => this.state.setAvatar(av.id, true));
+      grid.appendChild(card);
+    }
+
+    // Outfit Tint Swatches (enforcing quest/seal unlock progression from avatars.json)
+    const swatchBox = this.root.querySelector('#tint-swatches');
+    swatchBox.innerHTML = '';
+    for (const tint of this.state.avatarsData.cosmetics.tints) {
+      const unlocked = this.state.isCosmeticUnlocked('tintId', tint.id);
+      const req = this.state.getCosmeticUnlockRequirement('tintId', tint.id);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.title = unlocked ? tint.name : `${tint.name} — Locked (${req})`;
+      btn.className = `swatch-btn${cosmetics.tintId === tint.id ? ' selected' : ''}${unlocked ? '' : ' locked'}`;
+      btn.style.background = `linear-gradient(135deg, ${tint.primaryHex} 55%, ${tint.secondaryHex} 55%)`;
+      if (!unlocked) btn.textContent = '🔒';
+      btn.addEventListener('click', () => this.state.setCosmetic('tintId', tint.id));
+      swatchBox.appendChild(btn);
+    }
+
+    // Hats
+    const hatBox = this.root.querySelector('#hat-chips');
+    hatBox.innerHTML = '';
+    for (const hat of this.state.avatarsData.cosmetics.hats) {
+      const unlocked = this.state.isCosmeticUnlocked('hatId', hat.id);
+      const req = this.state.getCosmeticUnlockRequirement('hatId', hat.id);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.title = unlocked ? hat.name : `Locked — ${req}`;
+      btn.className = `chip-btn${cosmetics.hatId === hat.id ? ' selected' : ''}${unlocked ? '' : ' locked'}`;
+      btn.textContent = unlocked ? hat.name : `🔒 ${hat.name}`;
+      btn.addEventListener('click', () => this.state.setCosmetic('hatId', hat.id));
+      hatBox.appendChild(btn);
+    }
+
+    // Backpacks
+    const packBox = this.root.querySelector('#pack-chips');
+    packBox.innerHTML = '';
+    for (const pack of this.state.avatarsData.cosmetics.backpacks) {
+      const unlocked = this.state.isCosmeticUnlocked('backpackId', pack.id);
+      const req = this.state.getCosmeticUnlockRequirement('backpackId', pack.id);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.title = unlocked ? pack.name : `Locked — ${req}`;
+      btn.className = `chip-btn${cosmetics.backpackId === pack.id ? ' selected' : ''}${unlocked ? '' : ' locked'}`;
+      btn.textContent = unlocked ? pack.name : `🔒 ${pack.name}`;
+      btn.addEventListener('click', () => this.state.setCosmetic('backpackId', pack.id));
+      packBox.appendChild(btn);
+    }
+  }
+
+  renderWorldMap() {
+    const list = this.root.querySelector('#region-list');
+    list.innerHTML = '';
+    for (const map of this.state.mapsData.maps) {
+      const unlocked = this.state.isMapUnlocked(map.id);
+      const isCurrent = this.state.data.activeMapId === map.id;
+      const prog = this.state.getMapProgress(map.id);
+      const hasSeal = this.state.data.unlockedSealIds.includes(map.rewardSeal.id);
+
+      const card = document.createElement('div');
+      card.className = `region-card${isCurrent ? ' active-map' : ''}${unlocked ? '' : ' locked'}`;
+      card.innerHTML = `
+        <div class="region-top">
+          <span class="region-title">${map.order}. ${map.name}</span>
+          <span class="region-diff">${map.difficulty}</span>
+        </div>
+        <div style="font-size:0.78rem;color:var(--cream-muted);">${map.subtitle}</div>
+        <div class="region-progress-bar">
+          <div class="region-progress-fill" style="width:${prog.percent}%"></div>
+        </div>
+        <div class="region-meta">
+          <span>Quests: ${prog.completed}/${prog.total} (${prog.percent}%)</span>
+          <span>${hasSeal ? '★ ' + map.rewardSeal.name : unlocked ? 'Seal Unclaimed' : '🔒 Locked'}</span>
+        </div>
+      `;
+
+      const actionBtn = document.createElement('button');
+      actionBtn.type = 'button';
+      actionBtn.className = `btn btn-sm ${unlocked ? 'btn-primary' : 'btn-ghost'}`;
+      actionBtn.disabled = !unlocked;
+      actionBtn.textContent = isCurrent
+        ? 'Currently Exploring'
+        : unlocked
+        ? `Travel to ${map.name}`
+        : `Requires 100% Map ${map.order - 1}`;
+      if (unlocked && !isCurrent) {
+        actionBtn.addEventListener('click', () => {
+          this.state.setActiveMap(map.id);
+          this.onSelectMap?.(map);
+          this.state.setScreen('playing');
+        });
+      }
+      card.appendChild(actionBtn);
+      list.appendChild(card);
+    }
+  }
+
+  renderSettingsControls() {
+    const s = this.state.data.settings;
+    const presetCfg = GRAPHICS_PRESETS[s.graphicsQuality] || GRAPHICS_PRESETS.high;
+
+    // Sync all Mid/High segmented buttons
+    this.root.querySelectorAll('[data-quality]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-quality') === s.graphicsQuality);
+    });
+    this.root.querySelector('#settings-gfx-desc').textContent = presetCfg.description;
+    this.root.querySelector('#btn-hud-quality').textContent = `GFX: ${presetCfg.label}`;
+
+    // Audio sliders (Master, Environment/Ambience, SFX, Music)
+    const masterPct = Math.round((s.masterVolume ?? 0.85) * 100);
+    const ambPct = Math.round((s.ambienceVolume ?? 0.75) * 100);
+    const sPct = Math.round((s.sfxVolume ?? 0.85) * 100);
+    const mPct = Math.round((s.musicVolume ?? 0.65) * 100);
+    this.root.querySelector('#slider-master').value = String(masterPct);
+    this.root.querySelector('#val-master').textContent = `${masterPct}%`;
+    this.root.querySelector('#slider-ambience').value = String(ambPct);
+    this.root.querySelector('#val-ambience').textContent = `${ambPct}%`;
+    this.root.querySelector('#slider-sfx').value = String(sPct);
+    this.root.querySelector('#val-sfx').textContent = `${sPct}%`;
+    this.root.querySelector('#slider-music').value = String(mPct);
+    this.root.querySelector('#val-music').textContent = `${mPct}%`;
+
+    // Touch controls toggle
+    this.root.querySelectorAll('#touch-mode-group [data-touch]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-touch') === s.touchControlsMode);
+    });
+
+    // FPS toggle
+    this.root.querySelectorAll('#fps-mode-group [data-fps]').forEach((btn) => {
+      const on = btn.getAttribute('data-fps') === 'on';
+      btn.classList.toggle('active', on === Boolean(s.showFps));
+    });
+    this.root.querySelector('#hud-fps-pill').classList.toggle('hidden', !s.showFps);
+
+    this._syncTouchOverlayVisibility();
+  }
+
+  renderQuestHud() {
+    const map = this.state.getMap();
+    const active = this.state.getActiveQuest();
+    if (active) {
+      const done = this.state.data.completedQuestIds.includes(active.id);
+      const count = done ? active.targetCount : this.state.data.activeQuestProgress[active.id] || 0;
+      this.root.querySelector('#hud-quest-title').textContent =
+        this.state.data.epilogueUnlocked && done ? '★ Free-Roam Epilogue' : active.title;
+      this.root.querySelector('#hud-quest-sub').textContent =
+        this.state.data.epilogueUnlocked && done
+          ? `All Seals Restored · ${map.name}`
+          : `${count}/${active.targetCount} · ${map.name}`;
+    }
+
+    // Populate Wayfarer Journal tabs (Quests | Drift Lore | Epilogue)
+    const loreCount = this.state.data.discoveredLoreIds.length;
+    this.root.querySelectorAll('#journal-tabs [data-jtab]').forEach((btn) => {
+      const tab = btn.getAttribute('data-jtab');
+      btn.classList.toggle('active', tab === this._journalTab);
+      if (tab === 'lore') btn.textContent = `Lore (${loreCount}/5)`;
+      if (tab === 'epilogue') btn.textContent = this.state.data.epilogueUnlocked ? '★ Epilogue' : 'Journey';
+    });
+
+    const regionBar = this.root.querySelector('#journal-region-bar');
+    const list = this.root.querySelector('#quest-drawer-list');
+    list.innerHTML = '';
+
+    if (this._journalTab === 'lore') {
+      regionBar.innerHTML = '';
+      for (const entry of driftLoreData.entries) {
+        const found = this.state.data.discoveredLoreIds.includes(entry.id) || this.state.data.epilogueUnlocked;
+        const card = document.createElement('div');
+        card.className = `quest-item${found ? '' : ' done'}`;
+        card.innerHTML = `
+          <div class="quest-item-head">
+            <span>${found ? '✦ ' : '🔒 '}${entry.title}</span>
+            <span style="color:var(--aqua-bright);font-size:0.72rem;">${entry.location}</span>
+          </div>
+          <div class="quest-item-hint">${
+            found
+              ? `"${entry.excerpt}" — ${entry.author}`
+              : `Hidden page near ${entry.location}. Recover in Map 5 to unlock.`
+          }</div>
+        `;
+        list.appendChild(card);
+      }
+      return;
+    }
+
+    if (this._journalTab === 'epilogue') {
+      regionBar.innerHTML = '';
+      const totalDone = this.state.data.completedQuestIds.length;
+      const totalQ = this.state.questsData.quests.length;
+      const seals = this.state.data.unlockedSealIds.length;
+      const unlocked = this.state.data.epilogueUnlocked;
+      const panel = document.createElement('div');
+      panel.className = 'epilogue-card';
+      panel.innerHTML = `
+        <div class="quest-item-head" style="margin-bottom:6px;">
+          <span style="color:var(--gold);">${unlocked ? '★ Free-Roam Epilogue Active' : 'Campaign Progress'}</span>
+          <span>${seals}/5 Seals</span>
+        </div>
+        <div class="quest-item-hint" style="margin-bottom:10px;">
+          Quests Completed: <strong>${totalDone}/${totalQ}</strong> · Compass Shards: <strong>${this.state.data.inventory.compassShards}</strong><br/>
+          ${
+            unlocked
+              ? 'The Drift Mists have lifted across Orelia! All 4 Wayfarers, all cosmetics, and all 60 quests are open to explore or replay from the Quests tab.'
+              : 'Restore all five Waygate Seals across Orelia to reassemble the Grand Compass and unlock Free-Roam Epilogue.'
+          }
+        </div>
+      `;
+      if (unlocked) {
+        const btnWrap = document.createElement('div');
+        btnWrap.style.cssText = 'display:flex;flex-direction:column;gap:7px;';
+
+        const bCredits = document.createElement('button');
+        bCredits.type = 'button';
+        bCredits.className = 'btn btn-primary btn-sm';
+        bCredits.textContent = 'View Credits & Summary';
+        bCredits.addEventListener('click', () => {
+          this.state.toggleQuestLog(false);
+          this.showFinaleCredits({
+            isReplay: true,
+            totalCompleted: totalDone,
+            totalQuests: totalQ,
+            totalShards: this.state.data.inventory.compassShards,
+            wayfarer: this.state.getAvatar(),
+          });
+        });
+
+        const bReplay = document.createElement('button');
+        bReplay.type = 'button';
+        bReplay.className = 'btn btn-sm';
+        bReplay.textContent = 'Replay Grand Sanctum Finale';
+        bReplay.addEventListener('click', () => {
+          this.state.toggleQuestLog(false);
+          this.onReplayFinale?.();
+        });
+
+        btnWrap.append(bCredits, bReplay);
+        panel.appendChild(btnWrap);
+      }
+      list.appendChild(panel);
+      return;
+    }
+
+    // Quests Tab: region filter pills so players can inspect all 60 quests across Orelia
+    const viewedMapId = this._journalRegionId || map.id;
+    regionBar.innerHTML = '';
+    for (const m of this.state.mapsData.maps) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `region-mini-pill${viewedMapId === m.id ? ' active' : ''}`;
+      btn.textContent = `M${m.order}`;
+      btn.title = m.name;
+      btn.addEventListener('click', () => {
+        this._journalRegionId = m.id;
+        this.renderQuestHud();
+      });
+      regionBar.appendChild(btn);
+    }
+
+    const viewedQuests = this.state.getQuestsForMap(viewedMapId);
+    for (const q of viewedQuests) {
+      const done = this.state.data.completedQuestIds.includes(q.id);
+      const count = done ? q.targetCount : this.state.data.activeQuestProgress[q.id] || 0;
+      const item = document.createElement('div');
+      item.className = `quest-item${active?.id === q.id ? ' tracked' : ''}${done ? ' done' : ''}`;
+      item.innerHTML = `
+        <div class="quest-item-head">
+          <span>${done ? '✓ ' : ''}${q.order}. ${q.title}</span>
+          <span style="color:var(--gold)">${count}/${q.targetCount}</span>
+        </div>
+        <div class="quest-item-hint">${q.hint}</div>
+      `;
+      item.addEventListener('click', () => {
+        if (viewedMapId === map.id) this.state.setActiveQuest(q.id);
+      });
+      if (done && this.state.data.epilogueUnlocked && viewedMapId === map.id) {
+        const repBtn = document.createElement('button');
+        repBtn.type = 'button';
+        repBtn.className = 'btn btn-ghost btn-sm';
+        repBtn.style.cssText = 'margin-top:6px;padding:3px 9px;font-size:0.7rem;';
+        repBtn.textContent = '↻ Replay Quest';
+        repBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          this.state.replayQuest(q.id);
+        });
+        item.appendChild(repBtn);
+      }
+      list.appendChild(item);
+    }
+  }
+
+  renderLiveHud() {
+    const rt = this.state.runtime;
+    const mapId = this.state.data.activeMapId;
+
+    // Compass heading ribbon + active objective directional chevron
+    const deg = Math.round(rt.compassHeadingDeg || 0);
+    const idx = Math.round(deg / 45) % 8;
+    this.root.querySelector('#compass-left').textContent = CARDINAL_LABELS[(idx + 7) % 8];
+    this.root.querySelector('#compass-center').textContent = `${CARDINAL_LABELS[idx]} · ${deg}°`;
+    this.root.querySelector('#compass-right').textContent = CARDINAL_LABELS[(idx + 1) % 8];
+
+    const objEl = this.root.querySelector('#compass-obj-tag');
+    if (rt.objectiveBearing) {
+      const { relDeg, distMeters } = rt.objectiveBearing;
+      const arrow = relDeg < -22 ? '◄' : relDeg > 22 ? '►' : '▲';
+      objEl.textContent = `${arrow} ★ ${Math.round(distMeters)}m`;
+      objEl.classList.remove('hidden');
+    } else {
+      objEl.classList.add('hidden');
+    }
+
+    // Stamina gauge (always relevant for sprint/climb)
+    const stmPct = Math.round(((rt.stamina || 0) / Math.max(rt.maxStamina || 100, 1)) * 100);
+    this.root.querySelector('#gauge-stamina-fill').style.width = `${stmPct}%`;
+
+    // Map-conditional gauges & Waystone shortcut
+    this.root.querySelector('#btn-hud-waystones').classList.toggle('hidden', mapId !== 'map_05_convergent_reach');
+
+    this.root.querySelector('#gauge-warmth').classList.toggle('hidden', mapId !== 'map_02_ironpeak');
+    this.root.querySelector('#gauge-warmth-fill').style.width = `${Math.round(rt.warmth ?? 100)}%`;
+
+    const showTideOrSkiff = mapId === 'map_03_solis_cay' || Boolean(rt.isSailing);
+    const tideEl = this.root.querySelector('#gauge-tide');
+    tideEl.classList.toggle('hidden', !showTideOrSkiff);
+    if (mapId === 'map_03_solis_cay') {
+      const sailTag = rt.isSailing ? '⛵ SKIFF · ' : '';
+      this.root.querySelector('#gauge-tide-text').textContent = `${sailTag}${rt.tideLabel || 'MID TIDE'}`;
+    } else if (rt.isSailing) {
+      this.root.querySelector('#gauge-tide-text').textContent = '⛵ REACH SKIFF · SPACE TO LAND';
+    }
+
+    const isUnderwater = Boolean(rt.isUnderwater || mapId === 'map_04_abyssal_shelf');
+    this.root.querySelector('#gauge-oxygen').classList.toggle('hidden', !isUnderwater);
+    const o2Pct = Math.round(((rt.oxygen ?? 45) / Math.max(rt.maxOxygen || 45, 1)) * 100);
+    this.root.querySelector('#gauge-oxygen-fill').style.width = `${o2Pct}%`;
+
+    const lampBtn = this.root.querySelector('#btn-hud-lamp');
+    lampBtn.classList.toggle('hidden', !isUnderwater);
+    if (isUnderwater) {
+      const bright = rt.headlampBright !== false;
+      this.root.querySelector('#hud-lamp-text').textContent = bright ? '☀ LAMP: BRIGHT' : '☾ LAMP: DIM';
+    }
+
+    // Dynamic underwater Android touch controls (UP / DIVE / LAMP)
+    this.root.querySelector('#touch-btn-jump').textContent = isUnderwater ? 'UP ↑' : 'JUMP';
+    this.root.querySelector('#touch-btn-dive').classList.toggle('hidden', !isUnderwater);
+    this.root.querySelector('#touch-btn-lamp').classList.toggle('hidden', !isUnderwater);
+
+    // Contextual interaction prompt
+    const promptEl = this.root.querySelector('#hud-interact-prompt');
+    if (rt.interactionPrompt && !rt.dialogue) {
+      this.root.querySelector('#hud-interact-label').textContent = rt.interactionPrompt.label;
+      this.root.querySelector('#hud-interact-sub').textContent = rt.interactionPrompt.sublabel || '';
+      promptEl.classList.remove('hidden');
+    } else {
+      promptEl.classList.add('hidden');
+    }
+  }
+
+  showWaystoneModal(waystoneList = []) {
+    const list = this.root.querySelector('#waystone-list');
+    list.innerHTML = '';
+    for (const ws of waystoneList) {
+      const row = document.createElement('div');
+      row.className = `waystone-row${ws.activated ? '' : ' locked'}`;
+      row.innerHTML = `
+        <div>
+          <strong style="display:block;font-size:0.9rem;">${ws.activated ? '✦ ' : '🔒 '}${ws.name}</strong>
+          <span style="font-size:0.74rem;color:var(--cream-muted);">${ws.zone}</span>
+        </div>
+      `;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `btn btn-sm ${ws.activated ? 'btn-primary' : 'btn-ghost'}`;
+      btn.disabled = !ws.activated;
+      btn.textContent = ws.activated ? 'Fast Travel' : 'Unawakened';
+      if (ws.activated) {
+        btn.addEventListener('click', () => {
+          this.root.querySelector('#modal-waystones').classList.add('hidden');
+          this.onTravelWaystone?.(ws.id);
+        });
+      }
+      row.appendChild(btn);
+      list.appendChild(row);
+    }
+    this.root.querySelector('#modal-waystones').classList.remove('hidden');
+  }
+
+  showFinaleCredits({ totalCompleted, totalQuests, totalShards, wayfarer } = {}) {
+    this.root.querySelector('#finale-summary').textContent =
+      `Wayfarer ${wayfarer?.name || 'Scout'} (${wayfarer?.classTitle || 'Path-Scout'}) united all five Seals of Orelia, completing ${totalCompleted}/${totalQuests} quests and gathering ${totalShards} Compass Shards. The Drift Mists have lifted brighter—welcome to endless Free-Roam Epilogue!`;
+    this.root.querySelector('#modal-finale-credits').classList.remove('hidden');
+    this.renderWorldMap();
+    this.renderTitleSummary();
+    this.renderQuestHud();
+  }
+
+  showSealCeremony({ sealName, shardName, unlockedMapName }) {
+    const mapName = this.state.getMap()?.name || 'Orelia';
+    this.root.querySelector('#ceremony-title').textContent = `${sealName} Awakened!`;
+    this.root.querySelector(
+      '#ceremony-body'
+    ).textContent = `You earned the ${shardName}! ${mapName}'s Waygate shines bright, and ${unlockedMapName} is now unlocked. Progress saved.`;
+    this.root.querySelector('#modal-seal-ceremony').classList.remove('hidden');
+    this.renderWorldMap();
+    this.renderTitleSummary();
+  }
+
+  updateFpsReadout(fps, frameTimeMs) {
+    if (!this.state.data.settings.showFps) return;
+    const pill = this.root.querySelector('#hud-fps-pill');
+    const q = this.state.data.settings.graphicsQuality.toUpperCase();
+    pill.textContent = `${fps} FPS · ${frameTimeMs}ms · ${q}`;
+  }
+}

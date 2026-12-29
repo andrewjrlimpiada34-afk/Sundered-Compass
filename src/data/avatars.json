@@ -1,0 +1,371 @@
+{
+  "schemaVersion": "1.0.0",
+  "sharedRig": {
+    "rigId": "wayfarer_rig_v1",
+    "modelPath": "/assets/models/characters/avatar_base.glb",
+    "heightMeters": 1.81,
+    "boneCount": 22,
+    "maxTriBudget": 1400,
+    "baseMeshTriTarget": 648,
+    "sockets": {
+      "head": "socket_head",
+      "back": "socket_back",
+      "rightHand": "socket_hand_r"
+    },
+    "sharedAnimations": [
+      "idle",
+      "walk",
+      "run",
+      "climb",
+      "swim",
+      "interact"
+    ]
+  },
+  "avatars": [
+    {
+      "id": "scout",
+      "name": "Kael",
+      "classTitle": "Path-Scout",
+      "tagline": "Swift across ridges, tireless on steep ledges.",
+      "bio": "Trained as a Briarhaven trailblazer, Kael reads ridge lines at a glance and scales sheer stone with ease.",
+      "rigId": "wayfarer_rig_v1",
+      "meshVariant": "wayfarer_scout_torso",
+      "defaultCosmetics": {
+        "tintId": "tint_briarhaven_crimson",
+        "hatId": "hat_wayfarer_brim",
+        "backpackId": "pack_canvas_trail"
+      },
+      "accentColorHex": "#F4606C",
+      "perk": {
+        "id": "perk_windstride",
+        "name": "Windstride",
+        "summary": "Faster sprint speed and climb pace with reduced sprint and climbing stamina drain.",
+        "modifiers": {
+          "sprintSpeedMult": 1.18,
+          "sprintStaminaDrainMult": 0.75,
+          "climbSpeedMult": 1.25,
+          "climbStaminaDrainMult": 0.7
+        }
+      },
+      "baseStats": {
+        "walkSpeed": 4.8,
+        "sprintSpeed": 8.2,
+        "maxStamina": 120,
+        "maxOxygenSeconds": 45
+      }
+    },
+    {
+      "id": "tinker",
+      "name": "Bram",
+      "classTitle": "Guild Tinker",
+      "tagline": "Quick hands for broken machinery and keen eyes for hidden conduits.",
+      "bio": "An apprentice clockmaker from the Old Foundry, Bram spots loose relays, buried gears, and puzzle paths before anyone else.",
+      "rigId": "wayfarer_rig_v1",
+      "meshVariant": "wayfarer_tinker_torso",
+      "defaultCosmetics": {
+        "tintId": "tint_birch_cream",
+        "hatId": "hat_tinker_goggles",
+        "backpackId": "pack_tinker_satchel"
+      },
+      "accentColorHex": "#E8B858",
+      "perk": {
+        "id": "perk_clockwork_eye",
+        "name": "Clockwork Eye",
+        "summary": "Repairs structures and mechanisms 35% faster and highlights interactive puzzle nodes within 18m.",
+        "modifiers": {
+          "repairSpeedMult": 1.35,
+          "puzzleHighlightEnabled": true,
+          "puzzleHighlightRadiusMeters": 18,
+          "puzzleHighlightColorHex": "#FFD15C"
+        }
+      },
+      "baseStats": {
+        "walkSpeed": 4.6,
+        "sprintSpeed": 7.0,
+        "maxStamina": 100,
+        "maxOxygenSeconds": 45
+      }
+    },
+    {
+      "id": "mariner",
+      "name": "Sera",
+      "classTitle": "Tide-Mariner",
+      "tagline": "Born for turquoise swells and deep sunken trenches.",
+      "bio": "Once a Solis Cay chart-runner, Sera keeps a steady hand on any skiff rudder and holds her breath far longer than landlubbers.",
+      "rigId": "wayfarer_rig_v1",
+      "meshVariant": "wayfarer_mariner_torso",
+      "defaultCosmetics": {
+        "tintId": "tint_meadow_sage",
+        "hatId": "hat_mariner_cap",
+        "backpackId": "pack_kelp_drybag"
+      },
+      "accentColorHex": "#4CD1C8",
+      "perk": {
+        "id": "perk_deep_lung_and_keel",
+        "name": "Deep Lung & Keel",
+        "summary": "45% longer underwater O2 capacity, faster vent refill, and steadier, faster wooden skiff handling.",
+        "modifiers": {
+          "underwaterO2CapacityMult": 1.45,
+          "ventO2RefillSpeedMult": 1.25,
+          "skiffWaveSwayMult": 0.6,
+          "skiffSpeedMult": 1.15,
+          "skiffTurnRateMult": 1.2
+        }
+      },
+      "baseStats": {
+        "walkSpeed": 4.6,
+        "sprintSpeed": 7.0,
+        "maxStamina": 105,
+        "maxOxygenSeconds": 65
+      }
+    },
+    {
+      "id": "naturalist",
+      "name": "Lyra",
+      "classTitle": "Wild-Naturalist",
+      "tagline": "Quiet footsteps that calm wildlife and reveal hidden spoor.",
+      "bio": "A gentle field-sketcher of Orelia's flora and fauna, Lyra approaches shy creatures closely and reads faint tracks across grass, snow, and seabed.",
+      "rigId": "wayfarer_rig_v1",
+      "meshVariant": "wayfarer_naturalist_torso",
+      "defaultCosmetics": {
+        "tintId": "tint_meadow_sage",
+        "hatId": "hat_leaf_hood",
+        "backpackId": "pack_herb_basket"
+      },
+      "accentColorHex": "#A2AB74",
+      "perk": {
+        "id": "perk_softstep_and_spoor",
+        "name": "Softstep & Spoor",
+        "summary": "45% smaller wildlife aggro/spook radius and reveals glowing footprint and herb tracking trails within 22m.",
+        "modifiers": {
+          "wildlifeAggroRadiusMult": 0.55,
+          "wildlifeCalmRecoveryMult": 1.4,
+          "trackingTrailEnabled": true,
+          "trackingTrailRadiusMeters": 22,
+          "trackingTrailColorHex": "#B2B97A"
+        }
+      },
+      "baseStats": {
+        "walkSpeed": 4.7,
+        "sprintSpeed": 7.2,
+        "maxStamina": 105,
+        "maxOxygenSeconds": 45
+      }
+    }
+  ],
+  "cosmetics": {
+    "tints": [
+      {
+        "id": "tint_briarhaven_crimson",
+        "name": "Briarhaven Flannel",
+        "primaryHex": "#F4606C",
+        "secondaryHex": "#0E2366",
+        "trimHex": "#C6A577",
+        "unlockedByDefault": true,
+        "unlockSource": null
+      },
+      {
+        "id": "tint_meadow_sage",
+        "name": "Valley Sage",
+        "primaryHex": "#749374",
+        "secondaryHex": "#0B5C6F",
+        "trimHex": "#DFCE9A",
+        "unlockedByDefault": true,
+        "unlockSource": null
+      },
+      {
+        "id": "tint_birch_cream",
+        "name": "Birch & Cedar",
+        "primaryHex": "#E8C9AC",
+        "secondaryHex": "#956A59",
+        "trimHex": "#07215A",
+        "unlockedByDefault": true,
+        "unlockSource": null
+      },
+      {
+        "id": "tint_hearth_ochre",
+        "name": "Sandstone Ochre",
+        "primaryHex": "#F8B07E",
+        "secondaryHex": "#6C745D",
+        "trimHex": "#FFEF9A",
+        "unlockedByDefault": false,
+        "unlockSource": "q01_07"
+      },
+      {
+        "id": "tint_ironpeak_slate",
+        "name": "Ironpeak Frost",
+        "primaryHex": "#7B8996",
+        "secondaryHex": "#122B5C",
+        "trimHex": "#E8B858",
+        "unlockedByDefault": false,
+        "unlockSource": "seal_02_ironcrest"
+      },
+      {
+        "id": "tint_solis_coral",
+        "name": "Solis Reef Coral",
+        "primaryHex": "#F2666B",
+        "secondaryHex": "#249BB3",
+        "trimHex": "#F7D7A0",
+        "unlockedByDefault": false,
+        "unlockSource": "seal_03_sunwake"
+      },
+      {
+        "id": "tint_abyssal_biolum",
+        "name": "Abyssal Lantern",
+        "primaryHex": "#176B87",
+        "secondaryHex": "#061B3A",
+        "trimHex": "#66FFF0",
+        "unlockedByDefault": false,
+        "unlockSource": "seal_04_tidebound"
+      },
+      {
+        "id": "tint_compass_gold",
+        "name": "Grand Compass Regalia",
+        "primaryHex": "#E5DEC9",
+        "secondaryHex": "#251C5E",
+        "trimHex": "#FFD15C",
+        "unlockedByDefault": false,
+        "unlockSource": "seal_05_true_north"
+      }
+    ],
+    "hats": [
+      {
+        "id": "hat_none",
+        "name": "Bareheaded",
+        "socket": "socket_head",
+        "modelPath": null,
+        "triCount": 0,
+        "unlockedByDefault": true,
+        "unlockSource": null
+      },
+      {
+        "id": "hat_wayfarer_brim",
+        "name": "Wayfarer Wide-Brim",
+        "socket": "socket_head",
+        "modelPath": "/assets/models/characters/hat_scout_brim.glb",
+        "triCount": 100,
+        "unlockedByDefault": true,
+        "unlockSource": null
+      },
+      {
+        "id": "hat_tinker_goggles",
+        "name": "Brass Clockwork Goggles",
+        "socket": "socket_head",
+        "modelPath": "/assets/models/characters/hat_tinker_goggles.glb",
+        "triCount": 160,
+        "unlockedByDefault": true,
+        "unlockSource": null
+      },
+      {
+        "id": "hat_mariner_cap",
+        "name": "Solis Mariner Cap",
+        "socket": "socket_head",
+        "modelPath": "/assets/models/characters/hat_mariner_cap.glb",
+        "triCount": 88,
+        "unlockedByDefault": true,
+        "unlockSource": null
+      },
+      {
+        "id": "hat_leaf_hood",
+        "name": "Woven Sage Hood",
+        "socket": "socket_head",
+        "modelPath": "/assets/models/characters/hat_naturalist_hood.glb",
+        "triCount": 72,
+        "unlockedByDefault": true,
+        "unlockSource": null
+      },
+      {
+        "id": "hat_alpine_beanie",
+        "name": "Ironpeak Knit Cap",
+        "socket": "socket_head",
+        "modelPath": "/assets/models/characters/hat_alpine_beanie.glb",
+        "triCount": 72,
+        "unlockedByDefault": false,
+        "unlockSource": "q02_06"
+      },
+      {
+        "id": "hat_abyssal_brass_crown",
+        "name": "Diver's Brass Visor",
+        "socket": "socket_head",
+        "modelPath": "/assets/models/characters/hat_abyssal_brass_crown.glb",
+        "triCount": 64,
+        "unlockedByDefault": false,
+        "unlockSource": "q04_08"
+      },
+      {
+        "id": "hat_convergence_circlet",
+        "name": "True-North Circlet",
+        "socket": "socket_head",
+        "modelPath": "/assets/models/characters/hat_convergence_circlet.glb",
+        "triCount": 76,
+        "unlockedByDefault": false,
+        "unlockSource": "q05_14"
+      }
+    ],
+    "backpacks": [
+      {
+        "id": "pack_canvas_trail",
+        "name": "Canvas Trail Pack",
+        "socket": "socket_back",
+        "modelPath": "/assets/models/characters/backpack_scout_trail.glb",
+        "triCount": 100,
+        "unlockedByDefault": true,
+        "unlockSource": null
+      },
+      {
+        "id": "pack_tinker_satchel",
+        "name": "Clockwork Tool Satchel",
+        "socket": "socket_back",
+        "modelPath": "/assets/models/characters/backpack_tinker_satchel.glb",
+        "triCount": 80,
+        "unlockedByDefault": true,
+        "unlockSource": null
+      },
+      {
+        "id": "pack_kelp_drybag",
+        "name": "Waterproof Kelp Drybag",
+        "socket": "socket_back",
+        "modelPath": "/assets/models/characters/backpack_mariner_drybag.glb",
+        "triCount": 92,
+        "unlockedByDefault": true,
+        "unlockSource": null
+      },
+      {
+        "id": "pack_herb_basket",
+        "name": "Field Sketch & Herb Basket",
+        "socket": "socket_back",
+        "modelPath": "/assets/models/characters/backpack_naturalist_basket.glb",
+        "triCount": 128,
+        "unlockedByDefault": true,
+        "unlockSource": null
+      },
+      {
+        "id": "pack_alpine_pick_pack",
+        "name": "Rope & Ice-Pick Pack",
+        "socket": "socket_back",
+        "modelPath": "/assets/models/characters/backpack_alpine_pick.glb",
+        "triCount": 68,
+        "unlockedByDefault": false,
+        "unlockSource": "q02_09"
+      },
+      {
+        "id": "pack_o2_twin_tank",
+        "name": "Brass Twin-Tank Rebreather",
+        "socket": "socket_back",
+        "modelPath": "/assets/models/characters/backpack_o2_twin_tank.glb",
+        "triCount": 140,
+        "unlockedByDefault": false,
+        "unlockSource": "q03_10"
+      },
+      {
+        "id": "pack_compass_frame",
+        "name": "Harmonic Compass Frame",
+        "socket": "socket_back",
+        "modelPath": "/assets/models/characters/backpack_compass_frame.glb",
+        "triCount": 64,
+        "unlockedByDefault": false,
+        "unlockSource": "q05_10"
+      }
+    ]
+  }
+}

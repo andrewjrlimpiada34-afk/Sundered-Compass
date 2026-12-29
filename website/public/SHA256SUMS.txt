@@ -1,0 +1,4 @@
+# The Sundered Compass v1.0.0 — SHA-256 Checksums (2026-12-29)
+RUN_RELEASE_WORKFLOW_OR_NPM_RUN_CHECKSUMS  The-Sundered-Compass-Setup-x64.exe
+RUN_RELEASE_WORKFLOW_OR_NPM_RUN_CHECKSUMS  The-Sundered-Compass-x64.msi
+RUN_RELEASE_WORKFLOW_OR_NPM_RUN_CHECKSUMS  The-Sundered-Compass-v1.0.0.apk

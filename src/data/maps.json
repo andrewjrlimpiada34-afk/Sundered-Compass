@@ -1,0 +1,315 @@
+{
+  "schemaVersion": "1.0.0",
+  "progressionPolicy": {
+    "strictSequentialUnlock": true,
+    "requiredPreviousMapCompletionPercent": 100,
+    "requirePreviousMapSeal": true,
+    "totalMaps": 5,
+    "totalQuests": 60
+  },
+  "maps": [
+    {
+      "id": "map_01_briarhaven",
+      "order": 1,
+      "name": "Briarhaven Town",
+      "subtitle": "Sunlit Valley of Cedar & Brook",
+      "biome": "river_meadow_village",
+      "difficulty": "Beginner",
+      "questCount": 10,
+      "unlockRule": {
+        "unlockedByDefault": true,
+        "requiredMapId": null,
+        "requiredCompletionPercent": 0,
+        "requiredSealId": null
+      },
+      "rewardSeal": {
+        "id": "seal_01_hearthstone",
+        "name": "Dawnbreak Seal",
+        "cardinalFragment": "Town Shard",
+        "colorHex": "#F8B07E",
+        "unlocksMapId": "map_02_ironpeak",
+        "description": "Unseals Briarhaven's Dawnbreak Gate, awards the Town Shard, and clears the Drift Mist leading up to Ironpeak Ridge."
+      },
+      "bounds": {
+        "type": "enclosed_valley",
+        "widthMeters": 160,
+        "depthMeters": 160,
+        "boundaryFeatures": ["rolling_foothills", "cedar_fencelines", "distant_jagged_peaks"],
+        "spawnPoint": [-3.0, 2.1, 13.5],
+        "waygatePoint": [10.0, 4.6, -44.0]
+      },
+      "environment": {
+        "paletteKey": "briarhaven",
+        "skyZenithHex": "#53ACBE",
+        "skyHorizonHex": "#5BBCCD",
+        "fogHex": "#AEC3BE",
+        "sunLightHex": "#FFE8C2",
+        "shadowAmbientHex": "#07215A",
+        "waterLevelY": 0.0,
+        "underwaterMode": false,
+        "skiffEnabled": false,
+        "ambientAudio": "amb_briarhaven_brook"
+      },
+      "landmarks": [
+        { "id": "lm_clocktower_square", "name": "Clocktower Square", "position": [-12, 2.1, 12] },
+        { "id": "lm_cedar_bridge", "name": "Arched Wooden Bridge", "position": [8.5, 1.4, -4] },
+        { "id": "lm_bakery_mill", "name": "Tomas's Bakery", "position": [-16, 2.2, 4] },
+        { "id": "lm_market_lane", "name": "Briarhaven Market Lane", "position": [-3, 2.1, 10] },
+        { "id": "lm_chicken_coop", "name": "Fenced Coop & Pasture", "position": [22, 2.2, -14] },
+        { "id": "lm_briar_dock", "name": "Brookside Dock", "position": [2.5, 0.8, 22] },
+        { "id": "lm_dawnbreak_gate", "name": "Dawnbreak Gate", "position": [10, 4.6, -44] }
+      ],
+      "npcs": [
+        { "id": "npc_maren", "name": "Archivist Maren", "role": "Briarhaven Archivist", "landmarkId": "lm_clocktower_square" },
+        { "id": "npc_tomas", "name": "Baker Tomas", "role": "Village Baker", "landmarkId": "lm_bakery_mill" },
+        { "id": "npc_clara", "name": "Clara", "role": "Market Vendor", "landmarkId": "lm_market_lane" },
+        { "id": "npc_pip", "name": "Pip", "role": "Bridge Carpenter", "landmarkId": "lm_cedar_bridge" },
+        { "id": "npc_rowan", "name": "Rowan", "role": "Coop Keeper", "landmarkId": "lm_chicken_coop" },
+        { "id": "npc_torin", "name": "Torin", "role": "Dock Woodsman", "landmarkId": "lm_briar_dock" }
+      ]
+    },
+    {
+      "id": "map_02_ironpeak",
+      "order": 2,
+      "name": "Ironpeak Ridge",
+      "subtitle": "Granite Crags & Larch Timberline",
+      "biome": "alpine_mountains",
+      "difficulty": "Easy-Medium",
+      "questCount": 12,
+      "unlockRule": {
+        "unlockedByDefault": false,
+        "requiredMapId": "map_01_briarhaven",
+        "requiredCompletionPercent": 100,
+        "requiredSealId": "seal_01_hearthstone"
+      },
+      "rewardSeal": {
+        "id": "seal_02_ironcrest",
+        "name": "Summit Spire Seal",
+        "cardinalFragment": "Mountain Shard",
+        "colorHex": "#E8B858",
+        "unlocksMapId": "map_03_solis_cay",
+        "description": "Reignites Ironpeak's Summit Spire Waygate, awards the Mountain Shard, and opens the sunlit coastal passage to Solis Cay."
+      },
+      "bounds": {
+        "type": "vertical_ridge",
+        "widthMeters": 170,
+        "depthMeters": 170,
+        "boundaryFeatures": ["sheer_granite_peaks", "alpine_gorge_dropoffs"],
+        "spawnPoint": [-10, 4.0, 48],
+        "waygatePoint": [4, 28.5, -50]
+      },
+      "environment": {
+        "paletteKey": "ironpeak",
+        "skyZenithHex": "#4B96B8",
+        "skyHorizonHex": "#8DC0D4",
+        "fogHex": "#BDD1D9",
+        "sunLightHex": "#FFF0D4",
+        "shadowAmbientHex": "#122B5C",
+        "waterLevelY": -12.0,
+        "underwaterMode": false,
+        "skiffEnabled": false,
+        "ambientAudio": "amb_ironpeak_wind"
+      },
+      "landmarks": [
+        { "id": "lm_iron_basecamp", "name": "Ironpeak Basecamp", "position": [-12, 4.0, 102] },
+        { "id": "lm_old_foundry", "name": "Old Ore Foundry", "position": [-64, 16.0, 44] },
+        { "id": "lm_cable_station", "name": "Cable Station Alpha", "position": [38, 22.0, 36] },
+        { "id": "lm_larch_pass", "name": "Golden Larch Pass", "position": [-28, 30.0, -18] },
+        { "id": "lm_windcut_ledges", "name": "Windcut Ledges", "position": [56, 40.0, -34] },
+        { "id": "lm_summit_beacon", "name": "North Signal Beacon", "position": [-10, 54.0, -82] },
+        { "id": "lm_iron_waygate", "name": "Ironcrest Waygate", "position": [24, 58.0, -112] }
+      ],
+      "npcs": [
+        { "id": "npc_hilda", "name": "Foreman Hilda", "role": "Expedition Lead", "landmarkId": "lm_iron_basecamp" },
+        { "id": "npc_kest", "name": "Kest", "role": "Ridge Mountaineer", "landmarkId": "lm_windcut_ledges" },
+        { "id": "npc_doran", "name": "Doran", "role": "Ironpeak Blacksmith", "landmarkId": "lm_old_foundry" },
+        { "id": "npc_nora", "name": "Nora", "role": "Signal-Keeper", "landmarkId": "lm_summit_beacon" },
+        { "id": "npc_orik", "name": "Orik", "role": "Cable Gondolier", "landmarkId": "lm_cable_station" },
+        { "id": "npc_yara", "name": "Yara", "role": "Alpine Naturalist", "landmarkId": "lm_larch_pass" }
+      ]
+    },
+    {
+      "id": "map_03_solis_cay",
+      "order": 3,
+      "name": "Solis Cay",
+      "subtitle": "Turquoise Lagoon & Beacon Cliffs",
+      "biome": "tropical_island_archipelago",
+      "difficulty": "Medium",
+      "questCount": 12,
+      "unlockRule": {
+        "unlockedByDefault": false,
+        "requiredMapId": "map_02_ironpeak",
+        "requiredCompletionPercent": 100,
+        "requiredSealId": "seal_02_ironcrest"
+      },
+      "rewardSeal": {
+        "id": "seal_03_sunwake",
+        "name": "Tidegate Arch Seal",
+        "cardinalFragment": "Island Shard",
+        "colorHex": "#4CD1C8",
+        "unlocksMapId": "map_04_abyssal_shelf",
+        "description": "Awakens Solis Cay's Tidegate Arch, awards the Island Shard, and opens the diving descent to The Abyssal Shelf."
+      },
+      "bounds": {
+        "type": "island_ring_sea",
+        "widthMeters": 180,
+        "depthMeters": 180,
+        "boundaryFeatures": ["outer_reef_breakers", "open_ocean_current_turnback"],
+        "spawnPoint": [0, 2.2, 16],
+        "waygatePoint": [36, 5.5, -42]
+      },
+      "environment": {
+        "paletteKey": "solis_cay",
+        "skyZenithHex": "#38A9C7",
+        "skyHorizonHex": "#7CD5DC",
+        "fogHex": "#A8DEE0",
+        "sunLightHex": "#FFF3D1",
+        "shadowAmbientHex": "#153363",
+        "waterLevelY": 0.0,
+        "underwaterMode": false,
+        "skiffEnabled": true,
+        "ambientAudio": "amb_solis_surf"
+      },
+      "landmarks": [
+        { "id": "lm_driftwood_pier", "name": "Driftwood Pier", "position": [0, 1.5, 86] },
+        { "id": "lm_cove_boathouse", "name": "Cove Boathouse", "position": [-52, 1.5, 58] },
+        { "id": "lm_palm_lagoon", "name": "Palm Lagoon", "position": [-88, 2.0, -24] },
+        { "id": "lm_solis_lighthouse", "name": "Solis Lighthouse", "position": [44, 24.0, -18] },
+        { "id": "lm_tidal_causeway", "name": "Tidal Causeway", "position": [94, 0.8, 36] },
+        { "id": "lm_coral_sea_arch", "name": "Coral Sea-Arch", "position": [-20, 0.5, -108] },
+        { "id": "lm_sunwake_waygate", "name": "Sunwake Waygate & Diving Shoal", "position": [68, 12.0, -92] }
+      ],
+      "npcs": [
+        { "id": "npc_maris", "name": "Captain Maris", "role": "Harbor Chart-Runner", "landmarkId": "lm_driftwood_pier" },
+        { "id": "npc_sol", "name": "Keeper Sol", "role": "Lighthouse Tender", "landmarkId": "lm_solis_lighthouse" },
+        { "id": "npc_talia", "name": "Talia", "role": "Reef Botanist", "landmarkId": "lm_palm_lagoon" },
+        { "id": "npc_bren", "name": "Bren", "role": "Island Shipwright", "landmarkId": "lm_cove_boathouse" },
+        { "id": "npc_cora", "name": "Cora", "role": "Tide-Reader", "landmarkId": "lm_tidal_causeway" },
+        { "id": "npc_finn", "name": "Diver Finn", "role": "Bell Tender", "landmarkId": "lm_sunwake_waygate" }
+      ]
+    },
+    {
+      "id": "map_04_abyssal_shelf",
+      "order": 4,
+      "name": "The Abyssal Shelf",
+      "subtitle": "Sunken Colonnades & Bioluminescent Kelp",
+      "biome": "underwater_ruins_trench",
+      "difficulty": "Hard",
+      "questCount": 12,
+      "unlockRule": {
+        "unlockedByDefault": false,
+        "requiredMapId": "map_03_solis_cay",
+        "requiredCompletionPercent": 100,
+        "requiredSealId": "seal_03_sunwake"
+      },
+      "rewardSeal": {
+        "id": "seal_04_tidebound",
+        "name": "Trench Vault Seal",
+        "cardinalFragment": "Abyss Shard",
+        "colorHex": "#66FFF0",
+        "unlocksMapId": "map_05_convergent_reach",
+        "description": "Unlocks the Abyssal Trench Vault, awards the Abyss Shard, and lifts the final Drift lock guarding The Convergent Reach."
+      },
+      "bounds": {
+        "type": "submerged_basin",
+        "widthMeters": 170,
+        "depthMeters": 170,
+        "verticalRangeMeters": [-34, -2],
+        "boundaryFeatures": ["abyssal_trench_walls", "surface_pressure_canopy"],
+        "spawnPoint": [0, -10.5, 42],
+        "waygatePoint": [0, -24.0, -48]
+      },
+      "environment": {
+        "paletteKey": "abyssal_shelf",
+        "skyZenithHex": "#5FD4CF",
+        "skyHorizonHex": "#176B87",
+        "fogHex": "#176B87",
+        "sunLightHex": "#9FF2EC",
+        "shadowAmbientHex": "#061B3A",
+        "waterLevelY": 0.0,
+        "underwaterMode": true,
+        "skiffEnabled": false,
+        "ambientAudio": "amb_abyssal_depths"
+      },
+      "landmarks": [
+        { "id": "lm_diving_bell_haven", "name": "Diving Bell Haven", "position": [0, -14.0, 88] },
+        { "id": "lm_sunken_colonnade", "name": "Sunken Colonnade", "position": [-56, -24.0, 18] },
+        { "id": "lm_kelp_forest", "name": "Bioluminescent Kelp Forest", "position": [68, -22.0, 26] },
+        { "id": "lm_halcyon_wreck", "name": "Wreck of the Halcyon", "position": [-78, -32.0, -46] },
+        { "id": "lm_thermal_trench", "name": "Thermal Trench Works", "position": [72, -42.0, -52] },
+        { "id": "lm_abyssal_sanctum", "name": "Abyssal Sanctum", "position": [0, -44.0, -76] },
+        { "id": "lm_tidebound_waygate", "name": "Tidebound Waygate", "position": [0, -48.0, -108] }
+      ],
+      "npcs": [
+        { "id": "npc_vesper", "name": "Chief Vesper", "role": "Bathysphere Captain", "landmarkId": "lm_diving_bell_haven" },
+        { "id": "npc_neris", "name": "Archivist Neris", "role": "Sunken Ruins Historian", "landmarkId": "lm_sunken_colonnade" },
+        { "id": "npc_kora", "name": "Kora", "role": "Kelp-Watcher", "landmarkId": "lm_kelp_forest" },
+        { "id": "npc_joren", "name": "Joren", "role": "Thermal Valve Engineer", "landmarkId": "lm_thermal_trench" },
+        { "id": "npc_sable", "name": "Sable", "role": "Deep-Sea Salvager", "landmarkId": "lm_halcyon_wreck" },
+        { "id": "npc_alara", "name": "Alara", "role": "Tide-Scribe", "landmarkId": "lm_abyssal_sanctum" }
+      ]
+    },
+    {
+      "id": "map_05_convergent_reach",
+      "order": 5,
+      "name": "The Convergent Reach",
+      "subtitle": "Shattered Plateau of the Grand Compass",
+      "biome": "convergent_limited_open_world",
+      "difficulty": "Master",
+      "questCount": 14,
+      "unlockRule": {
+        "unlockedByDefault": false,
+        "requiredMapId": "map_04_abyssal_shelf",
+        "requiredCompletionPercent": 100,
+        "requiredSealId": "seal_04_tidebound"
+      },
+      "rewardSeal": {
+        "id": "seal_05_true_north",
+        "name": "True-North Seal",
+        "cardinalFragment": "True-Center Fragment",
+        "colorHex": "#FFD15C",
+        "unlocksMapId": null,
+        "description": "Reassembles the Grand Compass atop the Convergence Spire, calming the Drift across all five regions of Orelia."
+      },
+      "bounds": {
+        "type": "limited_open_world",
+        "widthMeters": 224,
+        "depthMeters": 224,
+        "boundaryFeatures": ["sheer_basalt_cliffs", "impassable_drift_mist_wall"],
+        "driftMistPushbackMeters": 10.0,
+        "spawnPoint": [0, 6.6, 42],
+        "waygatePoint": [0, 14.0, -14]
+      },
+      "environment": {
+        "paletteKey": "convergent_reach",
+        "skyZenithHex": "#2D7D9A",
+        "skyHorizonHex": "#DFC4A4",
+        "fogHex": "#C8B8B0",
+        "sunLightHex": "#FFD9A6",
+        "shadowAmbientHex": "#0A1230",
+        "waterLevelY": 0.0,
+        "underwaterMode": false,
+        "hasDiveZone": true,
+        "skiffEnabled": true,
+        "ambientAudio": "amb_reach_harmonic"
+      },
+      "landmarks": [
+        { "id": "lm_crosswind_outpost", "name": "Crosswind Outpost", "position": [0, 10.0, 6] },
+        { "id": "lm_grand_sanctum", "name": "Grand Sanctum Pedestal", "position": [0, 13.5, -14] },
+        { "id": "lm_market_village", "name": "Market Village Terrace", "position": [0, 6.5, 58] },
+        { "id": "lm_mountain_crag", "name": "Eastern Mountain Crag", "position": [60, 21.0, 2] },
+        { "id": "lm_coastal_lagoon", "name": "Western Coastal Lagoon", "position": [-58, 1.4, 6] },
+        { "id": "lm_sunken_trench", "name": "Sunken Trench Pier & Shelf", "position": [0, 2.0, -56] }
+      ],
+      "npcs": [
+        { "id": "npc_archon", "name": "Grand Archivist Vance", "role": "Keeper of the Grand Sanctum", "landmarkId": "lm_crosswind_outpost" },
+        { "id": "npc_elara", "name": "Captain Elara", "role": "Crosswind Vanguard", "landmarkId": "lm_market_village" },
+        { "id": "npc_thorne", "name": "Crag-Master Thorne", "role": "Sky-Bridge Forgemaster", "landmarkId": "lm_mountain_crag" },
+        { "id": "npc_lyssa", "name": "Wave-Seer Lyssa", "role": "Lagoon Navigator", "landmarkId": "lm_coastal_lagoon" },
+        { "id": "npc_caspian", "name": "Scholar Caspian", "role": "Trench Diving Bell Master", "landmarkId": "lm_sunken_trench" },
+        { "id": "npc_echo", "name": "Automaton Orin", "role": "Grand Sanctum Steward", "landmarkId": "lm_grand_sanctum" },
+        { "id": "npc_pip", "name": "Merchant Pip", "role": "Wandering Reach Peddler", "landmarkId": "lm_crosswind_outpost" }
+      ]
+    }
+  ]
+}

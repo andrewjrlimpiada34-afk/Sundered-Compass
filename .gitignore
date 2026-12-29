@@ -1,0 +1,37 @@
+node_modules/
+website/node_modules/
+dist/
+website/dist/
+website/public/demo/
+website/public/downloads/pc/*.exe
+website/public/downloads/pc/*.msi
+website/public/downloads/android/*.apk
+website/public/downloads/android/*.aab
+.vite/
+*.local
+.DS_Store
+
+# Blender backup files
+*.blend1
+*.blend2
+
+# Tauri v2 Rust build artifacts
+src-tauri/target/
+
+# Capacitor Android build artifacts & release signing secrets
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/keystore.properties
+android/*.jks
+android/*.keystore
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+
+# Heavy release binaries (built via npm run build:pc / build:android or GitHub Actions Releases)
+builds/pc/*.exe
+builds/pc/*.msi
+builds/android/*.apk
+builds/android/*.aab

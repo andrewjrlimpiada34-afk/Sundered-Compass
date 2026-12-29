@@ -1,0 +1,25 @@
+[package]
+name = "the-sundered-compass"
+version = "1.0.0"
+description = "The Sundered Compass — Flat-Shaded Low-Poly 3D Adventure"
+authors = ["Wayfarer Studio"]
+edition = "2021"
+
+[lib]
+name = "sundered_compass_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

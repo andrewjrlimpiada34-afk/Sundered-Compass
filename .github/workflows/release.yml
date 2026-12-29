@@ -1,0 +1,172 @@
+name: Release Installers (Windows PC & Android APK)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release version tag (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  build-windows:
+    name: Windows PC Installer (Tauri v2 .exe & .msi)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install dependencies & build Windows installers
+        run: |
+          npm ci
+          npm run build:pc
+
+      - name: Upload Windows installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installers
+          path: builds/pc/*
+
+  build-android:
+    name: Android Sideload APK (Capacitor)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies & sync Capacitor
+        run: |
+          npm ci
+          chmod +x android/gradlew
+
+      - name: Configure optional release signing keystore
+        id: sign
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/release-key.jks
+            cat <<EOF > android/keystore.properties
+          storeFile=../release-key.jks
+          storePassword=$KEYSTORE_PASS
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASS
+          EOF
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build Android APK
+        run: |
+          if [ "${{ steps.sign.outputs.signed }}" = "true" ]; then
+            npm run build:android
+          else
+            npm run build:android:debug
+          fi
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: builds/android/*.apk
+
+  publish-release-and-pages:
+    name: Publish GitHub Release & Update Download Website
+    needs: [build-windows, build-android]
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Download Windows & Android artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: '*'
+          path: downloaded-artifacts
+
+      - name: Stage artifacts & generate real SHA-256 checksums
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          mkdir -p builds/pc builds/android
+          cp -v downloaded-artifacts/windows-installers/* builds/pc/ || true
+          cp -v downloaded-artifacts/android-apk/* builds/android/ || true
+          npm ci
+          RELEASE_BASE_URL="https://github.com/${{ github.repository }}/releases/download/${RELEASE_TAG}" npm run checksums
+
+      - name: Create GitHub Release with signed binaries & SHA256SUMS.txt
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          name: "The Sundered Compass ${{ inputs.release_tag || github.ref_name }}"
+          generate_release_notes: true
+          files: |
+            builds/pc/*
+            builds/android/*.apk
+            builds/SHA256SUMS.txt
+            builds/release-manifest.json
+
+      - name: Build Website + Playable Browser Demo for GitHub Pages
+        run: |
+          npm run build
+          rm -rf builds/pc/* builds/android/*
+          cd website && npm ci && npm run build:with-demo
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: website/dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
