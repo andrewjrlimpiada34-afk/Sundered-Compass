@@ -31,6 +31,9 @@ jobs:
           node-version: 20
           cache: npm
 
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
       - name: Build game bundle & website with embedded browser demo
         run: |
           npm ci

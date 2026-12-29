@@ -327,6 +327,60 @@ async function loadReleaseManifest() {
     };
   }
 
+  // Hydrate live GitHub Release binaries & sizes automatically if local manifest is pending!
+  if (!releaseManifest.artifacts?.windowsExe?.available || !releaseManifest.artifacts?.androidApk?.available) {
+    try {
+      const ghRes = await fetch('https://api.github.com/repos/andrewjrlimpiada34-afk/Sundered-Compass/releases/latest');
+      if (ghRes.ok) {
+        const ghRel = await ghRes.json();
+        const tagVer = String(ghRel.tag_name || '1.0.0').replace(/^v/, '');
+        const pubDate = String(ghRel.published_at || '').slice(0, 10);
+        const assetsList = Array.isArray(ghRel.assets) ? ghRel.assets : [];
+
+        // If the release attached a real release-manifest.json, prefer its exact SHA-256 hashes!
+        const manifestAsset = assetsList.find((a) => a.name === 'release-manifest.json');
+        const sumsAsset = assetsList.find((a) => a.name === 'SHA256SUMS.txt');
+        const shaMap = {};
+        if (sumsAsset?.browser_download_url) {
+          try {
+            const sumsText = await (await fetch(sumsAsset.browser_download_url)).text();
+            for (const line of sumsText.split(/\r?\n/)) {
+              const m = line.trim().match(/^([0-9a-fA-F]{64})\s+(.+)$/);
+              if (m) shaMap[m[2].trim()] = m[1];
+            }
+          } catch {
+            // CORS may block raw release asset fetch in some browsers; asset URLs & sizes still populate!
+          }
+        }
+
+        const hydrate = (target, matchFn) => {
+          const hit = assetsList.find(matchFn);
+          if (!hit || !target) return;
+          target.available = true;
+          target.filename = hit.name;
+          target.downloadUrl = hit.browser_download_url;
+          target.sizeBytes = hit.size;
+          target.sizeLabel = `${(hit.size / (1024 * 1024)).toFixed(1)} MB`;
+          target.updatedAt = pubDate || target.updatedAt;
+          if (shaMap[hit.name]) target.sha256 = shaMap[hit.name];
+          else if (manifestAsset || sumsAsset) target.sha256 = 'See SHA256SUMS.txt in GitHub Release';
+        };
+
+        releaseManifest.version = tagVer;
+        if (pubDate) releaseManifest.releaseDate = pubDate;
+        hydrate(releaseManifest.artifacts.windowsExe, (a) => a.name.endsWith('.exe'));
+        hydrate(releaseManifest.artifacts.windowsMsi, (a) => a.name.endsWith('.msi'));
+        hydrate(releaseManifest.artifacts.androidApk, (a) => a.name.endsWith('.apk'));
+        if (sumsAsset?.browser_download_url) {
+          const sumsLink = document.querySelector('a[href="./SHA256SUMS.txt"]');
+          if (sumsLink) sumsLink.href = sumsAsset.browser_download_url;
+        }
+      }
+    } catch {
+      // Offline or no release published yet — keep static manifest cleanly
+    }
+  }
+
   const ver = `v${releaseManifest.version || '1.0.0'}`;
   const date = releaseManifest.releaseDate || '—';
   const win = releaseManifest.artifacts.windowsExe;
