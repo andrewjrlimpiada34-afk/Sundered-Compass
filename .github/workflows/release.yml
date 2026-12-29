@@ -164,8 +164,10 @@ jobs:
           echo "Publishing release $RELEASE_TAG with ${#ASSETS[@]} asset(s): ${ASSETS[*]}"
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "${ASSETS[@]}" --clobber
+            gh release edit "$RELEASE_TAG" --draft=false --latest --title "The Sundered Compass $RELEASE_TAG"
           else
             gh release create "$RELEASE_TAG" "${ASSETS[@]}" \
               --title "The Sundered Compass $RELEASE_TAG" \
+              --latest \
               --generate-notes
           fi
