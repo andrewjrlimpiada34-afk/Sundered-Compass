@@ -1,6 +1,6 @@
 {
   "appName": "The Sundered Compass",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "releaseDate": "2026-12-29",
   "releasesPage": "https://github.com/andrewjrlimpiada34-afk/Sundered-Compass/releases",
   "artifacts": {
@@ -26,11 +26,11 @@
     },
     "androidApk": {
       "available": false,
-      "filename": "The-Sundered-Compass-v1.0.0.apk",
-      "relativePath": "downloads/android/The-Sundered-Compass-v1.0.0.apk",
+      "filename": "The-Sundered-Compass-v1.0.1.apk",
+      "relativePath": "downloads/android/The-Sundered-Compass-v1.0.1.apk",
       "downloadUrl": "https://github.com/andrewjrlimpiada34-afk/Sundered-Compass/releases",
       "sizeBytes": 0,
-      "sizeLabel": "~52 MB (Android Sideload APK)",
+      "sizeLabel": "~6 MB (Android Sideload APK)",
       "sha256": "RUN_RELEASE_WORKFLOW_OR_NPM_RUN_CHECKSUMS",
       "updatedAt": "2026-12-29"
     }

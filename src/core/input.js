@@ -273,14 +273,14 @@ export class InputManager {
     let stickPointerId = null;
     let stickOriginX = 0;
     let stickOriginY = 0;
-    const maxRadius = 46;
+    let maxRadius = 46;
 
     const resetStick = () => {
       stickPointerId = null;
       this.touchStickX = 0;
       this.touchStickY = 0;
       this.touchStickSprinting = false;
-      stickKnob.style.transform = 'translate(-50%, -50%)';
+      stickKnob.style.transform = 'translate3d(-50%, -50%, 0)';
       stickBase.classList.remove('active', 'sprinting');
     };
 
@@ -292,6 +292,7 @@ export class InputManager {
       const rect = stickBase.getBoundingClientRect();
       stickOriginX = rect.left + rect.width * 0.5;
       stickOriginY = rect.top + rect.height * 0.5;
+      maxRadius = Math.max(28, rect.width * 0.42);
       stickBase.classList.add('active');
       updateStick(e.clientX, e.clientY);
     });
@@ -305,7 +306,7 @@ export class InputManager {
       const ox = Math.cos(angle) * clamped;
       const oy = Math.sin(angle) * clamped;
 
-      stickKnob.style.transform = `translate(calc(-50% + ${ox}px), calc(-50% + ${oy}px))`;
+      stickKnob.style.transform = `translate3d(calc(-50% + ${ox}px), calc(-50% + ${oy}px), 0)`;
 
       const norm = clamped / maxRadius;
       if (norm < 0.14) {

@@ -17,8 +17,10 @@ export class ThirdPersonCamera {
 
     this.pivotOffset = new THREE.Vector3(0, 1.48, 0);
     this._currentPivot = new THREE.Vector3(0, 3.0, 14);
+    this._desiredPivot = new THREE.Vector3();
     this._desiredPos = new THREE.Vector3();
     this._currentPos = new THREE.Vector3(6, 6, 22);
+    this._titlePos = new THREE.Vector3();
     this._titleAngle = 0.25;
   }
 
@@ -63,7 +65,8 @@ export class ThirdPersonCamera {
       const cx = 4 + Math.sin(this._titleAngle) * radius;
       const cz = 14 + Math.cos(this._titleAngle) * radius * 0.72;
       const groundY = getGroundHeight ? getGroundHeight(cx, cz) : 1.0;
-      this.camera.position.lerp(new THREE.Vector3(cx, Math.max(groundY + 5.2, 7.6), cz), Math.min(1, dt * 3));
+      this._titlePos.set(cx, Math.max(groundY + 5.2, 7.6), cz);
+      this.camera.position.lerp(this._titlePos, Math.min(1, dt * 3));
       this.camera.lookAt(5, 2.4, -6);
       return;
     }
@@ -87,8 +90,8 @@ export class ThirdPersonCamera {
       this.camera.updateProjectionMatrix();
     }
 
-    const desiredPivot = new THREE.Vector3().copy(targetPos).add(this.pivotOffset);
-    this._currentPivot.lerp(desiredPivot, 1 - Math.exp(-14 * dt));
+    this._desiredPivot.copy(targetPos).add(this.pivotOffset);
+    this._currentPivot.lerp(this._desiredPivot, 1 - Math.exp(-14 * dt));
 
     const horiz = Math.cos(this.pitch) * this.distance;
     const vert = Math.sin(this.pitch) * this.distance;

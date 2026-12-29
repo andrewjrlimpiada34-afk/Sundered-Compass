@@ -7,6 +7,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_DIR = path.resolve(__dirname, '..');
 const ANDROID_DIR = path.join(PROJECT_DIR, 'android');
 const OUT_ANDROID_DIR = path.join(PROJECT_DIR, 'builds', 'android');
+const pkg = JSON.parse(fs.readFileSync(path.join(PROJECT_DIR, 'package.json'), 'utf8'));
+const APP_VER = pkg.version || '1.0.1';
 
 const args = new Set(process.argv.slice(2));
 const isDebug = args.has('--debug');
@@ -40,14 +42,14 @@ let destName = null;
 
 if (isDebug) {
   srcArtifact = path.join(ANDROID_DIR, 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk');
-  destName = 'The-Sundered-Compass-v1.0.0.apk';
+  destName = `The-Sundered-Compass-v${APP_VER}.apk`;
 } else {
   const signed = path.join(ANDROID_DIR, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
   const unsigned = path.join(ANDROID_DIR, 'app', 'build', 'outputs', 'apk', 'release', 'app-release-unsigned.apk');
   srcArtifact = fs.existsSync(signed) ? signed : unsigned;
   destName = fs.existsSync(signed)
-    ? 'The-Sundered-Compass-v1.0.0.apk'
-    : 'The-Sundered-Compass-v1.0.0-unsigned.apk';
+    ? `The-Sundered-Compass-v${APP_VER}.apk`
+    : `The-Sundered-Compass-v${APP_VER}-unsigned.apk`;
 }
 
 if (!srcArtifact || !fs.existsSync(srcArtifact)) {

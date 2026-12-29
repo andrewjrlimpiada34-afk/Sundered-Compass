@@ -4,6 +4,63 @@ import questsData from '../data/quests.json' with { type: 'json' };
 
 const SAVE_KEY = 'sundered_compass_save_v1';
 
+export const DEFAULT_TOUCH_LAYOUT = {
+  opacity: 0.9,
+  controls: {
+    stick: { xPct: 12, yPct: 79, scale: 1.0 },
+    interact: { xPct: 91, yPct: 71, scale: 1.08 },
+    jump: { xPct: 81, yPct: 86, scale: 1.0 },
+    sprint: { xPct: 81, yPct: 68, scale: 0.96 },
+    quest: { xPct: 71, yPct: 75, scale: 0.94 },
+    dive: { xPct: 91, yPct: 87, scale: 0.94 },
+    lamp: { xPct: 71, yPct: 88, scale: 0.94 },
+  },
+};
+
+export const TOUCH_LAYOUT_PRESETS = {
+  default: DEFAULT_TOUCH_LAYOUT,
+  compact: {
+    opacity: 0.88,
+    controls: {
+      stick: { xPct: 11, yPct: 80, scale: 0.92 },
+      interact: { xPct: 91, yPct: 76, scale: 1.04 },
+      jump: { xPct: 83, yPct: 87, scale: 0.94 },
+      sprint: { xPct: 83, yPct: 69, scale: 0.88 },
+      quest: { xPct: 75, yPct: 79, scale: 0.88 },
+      dive: { xPct: 91, yPct: 89, scale: 0.88 },
+      lamp: { xPct: 75, yPct: 90, scale: 0.88 },
+    },
+  },
+  claw: {
+    opacity: 0.88,
+    controls: {
+      stick: { xPct: 13, yPct: 79, scale: 1.02 },
+      interact: { xPct: 90, yPct: 76, scale: 1.1 },
+      jump: { xPct: 88, yPct: 30, scale: 1.02 },
+      sprint: { xPct: 12, yPct: 30, scale: 0.96 },
+      quest: { xPct: 78, yPct: 85, scale: 0.92 },
+      dive: { xPct: 78, yPct: 30, scale: 0.94 },
+      lamp: { xPct: 78, yPct: 68, scale: 0.94 },
+    },
+  },
+};
+
+export function cloneTouchLayout(src = DEFAULT_TOUCH_LAYOUT) {
+  const base = DEFAULT_TOUCH_LAYOUT;
+  const incoming = src && typeof src === 'object' ? src : base;
+  const controls = {};
+  for (const key of Object.keys(base.controls)) {
+    const c = incoming.controls?.[key] || base.controls[key];
+    controls[key] = {
+      xPct: Math.min(95, Math.max(5, Number(c.xPct ?? base.controls[key].xPct))),
+      yPct: Math.min(93, Math.max(12, Number(c.yPct ?? base.controls[key].yPct))),
+      scale: Math.min(1.45, Math.max(0.75, Number(c.scale ?? base.controls[key].scale))),
+    };
+  }
+  const opacity = Math.min(1.0, Math.max(0.35, Number(incoming.opacity ?? base.opacity)));
+  return { opacity, controls };
+}
+
 /**
  * Detect whether the current runtime is a touch/mobile device (Android/iOS/tablet)
  * so we default graphics quality to 'mid' on mobile and 'high' on desktop GPUs.
@@ -57,6 +114,7 @@ function createDefaultSave() {
       sfxVolume: 0.85,
       musicVolume: 0.65,
       touchControlsMode: 'auto', // 'auto' | 'on' | 'off'
+      touchLayout: cloneTouchLayout(DEFAULT_TOUCH_LAYOUT),
       showFps: false,
       cameraSensitivity: 1.0,
       invertY: false,
@@ -126,6 +184,7 @@ class GameStateStore {
           ...fallback.settings,
           ...(parsed.settings || {}),
           graphicsQuality: quality,
+          touchLayout: cloneTouchLayout(parsed.settings?.touchLayout),
         },
       };
     } catch {
@@ -152,10 +211,12 @@ class GameStateStore {
     }
     const prevQuality = this.data.settings.graphicsQuality;
     const prevTouch = this.data.settings.touchControlsMode;
+    const prevLayout = cloneTouchLayout(this.data.settings.touchLayout);
     const prevFps = this.data.settings.showFps;
     this.data = createDefaultSave();
     this.data.settings.graphicsQuality = prevQuality;
     this.data.settings.touchControlsMode = prevTouch;
+    this.data.settings.touchLayout = prevLayout;
     this.data.settings.showFps = prevFps;
     this.hasExistingSave = false;
     this.save();
@@ -356,6 +417,7 @@ class GameStateStore {
           ...fallback.settings,
           ...(incoming.settings || {}),
           graphicsQuality: quality,
+          touchLayout: cloneTouchLayout(incoming.settings?.touchLayout || this.data.settings.touchLayout),
         },
       };
 
@@ -377,6 +439,22 @@ class GameStateStore {
     } catch {
       return { ok: false, error: 'Could not parse save JSON file.' };
     }
+  }
+
+  getTouchLayout() {
+    return cloneTouchLayout(this.data.settings.touchLayout);
+  }
+
+  updateTouchLayout(layout) {
+    this.data.settings.touchLayout = cloneTouchLayout(layout);
+    this.save();
+    this.emit('touchLayout', this.data.settings.touchLayout);
+    this.emit('settings', this.data.settings);
+  }
+
+  resetTouchLayout(presetName = 'default') {
+    const preset = TOUCH_LAYOUT_PRESETS[presetName] || DEFAULT_TOUCH_LAYOUT;
+    this.updateTouchLayout(preset);
   }
 
   setGraphicsQuality(preset) {

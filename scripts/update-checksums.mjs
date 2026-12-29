@@ -73,9 +73,14 @@ const manifest = {
     ),
     androidApk: inspectArtifact(
       'android',
-      ['The-Sundered-Compass-v1.0.0.apk', 'The-Sundered-Compass-debug.apk', 'The-Sundered-Compass.apk'],
-      'The-Sundered-Compass-v1.0.0.apk',
-      '~52 MB (Android Sideload APK)'
+      [
+        `The-Sundered-Compass-v${pkg.version || '1.0.1'}.apk`,
+        'The-Sundered-Compass-v1.0.0.apk',
+        'The-Sundered-Compass-debug.apk',
+        'The-Sundered-Compass.apk',
+      ],
+      `The-Sundered-Compass-v${pkg.version || '1.0.1'}.apk`,
+      '~6 MB (Android Sideload APK)'
     ),
   },
 };

@@ -1,5 +1,7 @@
 import { GRAPHICS_PRESETS } from '../rendering/graphics.js';
 import { AvatarPreviewRenderer } from './avatarPreview.js';
+import { TouchLayoutEditor } from './touchLayoutEditor.js';
+import { resolveContextualVerb, stripMobileKeyHints } from './interactVerbs.js';
 import driftLoreData from '../data/driftLore.json' with { type: 'json' };
 
 const CARDINAL_LABELS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -63,13 +65,13 @@ export class UIManager {
         </div>
 
         <div class="title-bottom">
+          <div id="title-wayfarer-chip" class="panel title-wayfarer-chip"></div>
           <div class="title-actions">
             <button id="btn-title-play" class="btn btn-primary" type="button">Play Adventure</button>
             <button id="btn-title-avatar" class="btn" type="button">Wayfarer &amp; Cosmetics</button>
             <button id="btn-title-worldmap" class="btn" type="button">World Map</button>
             <button id="btn-title-settings" class="btn btn-ghost" type="button">Settings</button>
           </div>
-          <div id="title-wayfarer-chip" class="panel title-wayfarer-chip"></div>
         </div>
       </section>
 
@@ -133,7 +135,7 @@ export class UIManager {
       <section id="hud-layer" class="hud-layer hidden">
         <div class="hud-top">
           <div id="hud-quest-badge" class="panel hud-quest-badge" title="Click or press Tab for Quest Log">
-            <div class="q-kicker">Active Quest · Tab</div>
+            <div id="hud-quest-kicker" class="q-kicker">Active Quest · Tab</div>
             <div id="hud-quest-title" class="q-title">First Bearing</div>
             <div id="hud-quest-sub" class="q-sub">0 / 3 · Briarhaven Town</div>
           </div>
@@ -160,23 +162,26 @@ export class UIManager {
           </div>
         </div>
 
-        <aside id="quest-drawer" class="panel quest-drawer hidden">
-          <div class="modal-header">
-            <h3 style="font-size:0.95rem;">Wayfarer Journal</h3>
-            <button id="btn-quest-close" class="btn btn-ghost btn-sm" type="button">× </button>
+        <!-- Centered Smooth Popup Quest / Journal Modal (Backdrop, Zero Controller Overlap) -->
+        <section id="quest-drawer" class="screen-modal modal-animated hidden" role="dialog" aria-modal="true" aria-label="Wayfarer Journal">
+          <div class="panel quest-modal-shell">
+            <div class="modal-header">
+              <h2 style="font-size:1.15rem;">Wayfarer Journal</h2>
+              <button id="btn-quest-close" class="btn btn-ghost btn-sm" type="button">Close</button>
+            </div>
+            <div id="journal-tabs" class="segmented journal-tabs">
+              <button type="button" data-jtab="quests" class="active">Quests</button>
+              <button type="button" data-jtab="lore">Drift Lore</button>
+              <button type="button" data-jtab="epilogue">Epilogue</button>
+            </div>
+            <div id="journal-region-bar" class="journal-region-bar"></div>
+            <div id="quest-drawer-list" class="quest-modal-list"></div>
           </div>
-          <div id="journal-tabs" class="segmented journal-tabs">
-            <button type="button" data-jtab="quests" class="active">Quests</button>
-            <button type="button" data-jtab="lore">Drift Lore</button>
-            <button type="button" data-jtab="epilogue">Epilogue</button>
-          </div>
-          <div id="journal-region-bar" class="journal-region-bar"></div>
-          <div id="quest-drawer-list"></div>
-        </aside>
+        </section>
 
         <div class="hud-bottom-center">
           <div id="hud-interact-prompt" class="panel interact-prompt hidden">
-            <span class="interact-key">E</span>
+            <span id="hud-interact-key" class="interact-key">E</span>
             <div class="interact-text">
               <strong id="hud-interact-label">Interact</strong>
               <span id="hud-interact-sub">Press E or Tap</span>
@@ -206,24 +211,22 @@ export class UIManager {
         </div>
       </section>
 
-      <!-- 5. ANDROID / TOUCH CONTROLS OVERLAY -->
+      <!-- 5. ANDROID / TOUCH CONTROLS OVERLAY (Customizable Positions & Scale) -->
       <section id="touch-overlay" class="touch-overlay hidden">
         <div id="touch-orbit-zone" class="touch-orbit-zone" aria-label="Camera Orbit Drag Zone"></div>
 
-        <div id="touch-stick-zone" class="touch-stick-zone" aria-label="Movement Thumbstick">
+        <div id="touch-stick-zone" class="touch-stick-zone custom-touch-ctrl" data-cid="stick" aria-label="Movement Thumbstick">
           <div id="touch-stick-base" class="touch-stick-base">
             <div id="touch-stick-knob" class="touch-stick-knob"></div>
           </div>
         </div>
 
-        <div class="touch-action-cluster">
-          <button id="touch-btn-quest" class="touch-btn" type="button">QUEST</button>
-          <button id="touch-btn-sprint" class="touch-btn" type="button">SPRINT</button>
-          <button id="touch-btn-interact" class="touch-btn primary" type="button">USE</button>
-          <button id="touch-btn-jump" class="touch-btn" type="button">JUMP</button>
-          <button id="touch-btn-dive" class="touch-btn hidden" type="button">DIVE ↓</button>
-          <button id="touch-btn-lamp" class="touch-btn hidden" type="button">LAMP</button>
-        </div>
+        <button id="touch-btn-quest" class="touch-btn custom-touch-ctrl" data-cid="quest" type="button">QUEST</button>
+        <button id="touch-btn-sprint" class="touch-btn custom-touch-ctrl" data-cid="sprint" type="button">SPRINT</button>
+        <button id="touch-btn-interact" class="touch-btn primary custom-touch-ctrl tone-idle" data-cid="interact" type="button">USE</button>
+        <button id="touch-btn-jump" class="touch-btn custom-touch-ctrl" data-cid="jump" type="button">JUMP</button>
+        <button id="touch-btn-dive" class="touch-btn custom-touch-ctrl hidden" data-cid="dive" type="button">DIVE ↓</button>
+        <button id="touch-btn-lamp" class="touch-btn custom-touch-ctrl hidden" data-cid="lamp" type="button">LAMP</button>
       </section>
 
       <!-- 6. NPC DIALOGUE -->
@@ -297,75 +300,118 @@ export class UIManager {
       </section>
 
       <!-- 8. PAUSE / SETTINGS MODAL -->
-      <section id="screen-pause" class="screen-modal hidden">
+      <section id="screen-pause" class="screen-modal modal-animated hidden">
         <div class="panel settings-shell">
           <div class="modal-header">
             <h2 id="pause-modal-title">Pause &amp; Settings</h2>
             <button id="btn-pause-resume" class="btn btn-primary btn-sm" type="button">Resume</button>
           </div>
 
-          <div class="setting-row">
-            <div>
-              <span class="setting-label">Graphics Preset</span>
-              <span id="settings-gfx-desc" class="setting-sub"></span>
+          <div class="settings-body">
+            <div class="setting-row">
+              <div>
+                <span class="setting-label">Graphics Preset</span>
+                <span id="settings-gfx-desc" class="setting-sub"></span>
+              </div>
+              <div class="segmented" data-quality-group="pause">
+                <button type="button" data-quality="mid">Mid</button>
+                <button type="button" data-quality="high">High</button>
+              </div>
             </div>
-            <div class="segmented" data-quality-group="pause">
-              <button type="button" data-quality="mid">Mid</button>
-              <button type="button" data-quality="high">High</button>
+
+            <div class="setting-row">
+              <span class="setting-label">Master Volume <span id="val-master" class="setting-sub">85%</span></span>
+              <input id="slider-master" type="range" min="0" max="100" value="85" />
+            </div>
+
+            <div class="setting-row">
+              <span class="setting-label">Environment / Ambience <span id="val-ambience" class="setting-sub">75%</span></span>
+              <input id="slider-ambience" type="range" min="0" max="100" value="75" />
+            </div>
+
+            <div class="setting-row">
+              <span class="setting-label">SFX Volume <span id="val-sfx" class="setting-sub">85%</span></span>
+              <input id="slider-sfx" type="range" min="0" max="100" value="85" />
+            </div>
+
+            <div class="setting-row">
+              <span class="setting-label">Music Volume <span id="val-music" class="setting-sub">65%</span></span>
+              <input id="slider-music" type="range" min="0" max="100" value="65" />
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <span class="setting-label">Touch Controls</span>
+                <span class="setting-sub">Auto-shows on Android / touch screens</span>
+              </div>
+              <div class="segmented" id="touch-mode-group">
+                <button type="button" data-touch="auto">Auto</button>
+                <button type="button" data-touch="on">On</button>
+                <button type="button" data-touch="off">Off</button>
+              </div>
+            </div>
+
+            <div id="row-custom-touch" class="setting-row">
+              <div>
+                <span class="setting-label">Custom Touch Layout</span>
+                <span class="setting-sub">Relocate &amp; resize Android buttons</span>
+              </div>
+              <button id="btn-customize-touch" class="btn btn-sm" type="button">Customize</button>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <span class="setting-label">FPS Readout</span>
+                <span class="setting-sub">Lightweight HUD framerate counter</span>
+              </div>
+              <div class="segmented" id="fps-mode-group">
+                <button type="button" data-fps="off">Off</button>
+                <button type="button" data-fps="on">On</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <span class="setting-label">Wayfarer &amp; Cosmetics</span>
+                <span class="setting-sub">Switch class, outfit tint, hat &amp; pack</span>
+              </div>
+              <button id="btn-open-avatar-pause" class="btn btn-sm" type="button">Wayfarer</button>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <span class="setting-label">Save Backup</span>
+                <span class="setting-sub">Export, import, or reset local save</span>
+              </div>
+              <div class="setting-inline-btns">
+                <button id="btn-export-save" class="btn btn-ghost btn-sm" type="button">Export</button>
+                <button id="btn-import-save" class="btn btn-ghost btn-sm" type="button">Import</button>
+                <button id="btn-reset-save" class="btn btn-ghost btn-sm" type="button">Reset</button>
+                <input id="input-import-save" type="file" accept=".json,application/json" class="hidden" />
+              </div>
             </div>
           </div>
 
-          <div class="setting-row">
-            <span class="setting-label">Master Volume <span id="val-master" class="setting-sub">85%</span></span>
-            <input id="slider-master" type="range" min="0" max="100" value="85" />
+          <!-- Strictly 2 bottom-most buttons: Save & Quit -->
+          <div class="settings-footer-dual">
+            <button id="btn-save-now" class="btn" type="button">Save</button>
+            <button id="btn-quit-game" class="btn btn-primary" type="button">Quit</button>
           </div>
+        </div>
+      </section>
 
-          <div class="setting-row">
-            <span class="setting-label">Environment / Ambience <span id="val-ambience" class="setting-sub">75%</span></span>
-            <input id="slider-ambience" type="range" min="0" max="100" value="75" />
-          </div>
-
-          <div class="setting-row">
-            <span class="setting-label">SFX Volume <span id="val-sfx" class="setting-sub">85%</span></span>
-            <input id="slider-sfx" type="range" min="0" max="100" value="85" />
-          </div>
-
-          <div class="setting-row">
-            <span class="setting-label">Music Volume <span id="val-music" class="setting-sub">65%</span></span>
-            <input id="slider-music" type="range" min="0" max="100" value="65" />
-          </div>
-
-          <div class="setting-row">
-            <div>
-              <span class="setting-label">Touch Controls</span>
-              <span class="setting-sub">Auto-shows on Android / touch screens</span>
-            </div>
-            <div class="segmented" id="touch-mode-group">
-              <button type="button" data-touch="auto">Auto</button>
-              <button type="button" data-touch="on">On</button>
-              <button type="button" data-touch="off">Off</button>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div>
-              <span class="setting-label">FPS Readout</span>
-              <span class="setting-sub">Lightweight HUD framerate counter</span>
-            </div>
-            <div class="segmented" id="fps-mode-group">
-              <button type="button" data-fps="off">Off</button>
-              <button type="button" data-fps="on">On</button>
-            </div>
-          </div>
-
-          <div class="settings-actions">
-            <button id="btn-save-now" class="btn btn-sm" type="button">Save</button>
-            <button id="btn-export-save" class="btn btn-sm" type="button">Export JSON</button>
-            <button id="btn-import-save" class="btn btn-sm" type="button">Import JSON</button>
-            <input id="input-import-save" type="file" accept=".json,application/json" class="hidden" />
-            <button id="btn-open-avatar-pause" class="btn btn-sm" type="button">Wayfarer</button>
-            <button id="btn-reset-save" class="btn btn-ghost btn-sm" type="button">Reset Save</button>
-            <button id="btn-return-title" class="btn btn-ghost btn-sm" type="button">Title Screen</button>
+      <!-- 9. SAVE AND QUIT CONFIRMATION MODAL (PC & Android) -->
+      <section id="modal-confirm-quit" class="screen-modal modal-animated hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-quit-title">
+        <div class="panel confirm-quit-shell">
+          <h2 id="confirm-quit-title" style="font-family:var(--font-display);font-size:1.35rem;color:var(--gold);">
+            Save and Quit?
+          </h2>
+          <p class="chime-desc">
+            Your progress will be saved and you will return to the Title Page.
+          </p>
+          <div class="confirm-quit-actions">
+            <button id="btn-quit-yes" class="btn btn-primary" type="button">Yes</button>
+            <button id="btn-quit-no" class="btn btn-ghost" type="button">No</button>
           </div>
         </div>
       </section>
@@ -380,13 +426,60 @@ export class UIManager {
       touchOverlay: this.root.querySelector('#touch-overlay'),
       pause: this.root.querySelector('#screen-pause'),
       questDrawer: this.root.querySelector('#quest-drawer'),
+      confirmQuit: this.root.querySelector('#modal-confirm-quit'),
       dialogueBox: this.root.querySelector('#dialogue-box'),
       toast: this.root.querySelector('#toast-banner'),
     };
 
+    // Cached HUD DOM references + dirty cache (eliminates per-frame querySelector overhead on Android!)
+    this._hud = {
+      questKicker: this.root.querySelector('#hud-quest-kicker'),
+      compassLeft: this.root.querySelector('#compass-left'),
+      compassCenter: this.root.querySelector('#compass-center'),
+      compassRight: this.root.querySelector('#compass-right'),
+      compassObj: this.root.querySelector('#compass-obj-tag'),
+      staminaFill: this.root.querySelector('#gauge-stamina-fill'),
+      btnWaystones: this.root.querySelector('#btn-hud-waystones'),
+      gaugeWarmth: this.root.querySelector('#gauge-warmth'),
+      warmthFill: this.root.querySelector('#gauge-warmth-fill'),
+      gaugeTide: this.root.querySelector('#gauge-tide'),
+      tideText: this.root.querySelector('#gauge-tide-text'),
+      gaugeOxygen: this.root.querySelector('#gauge-oxygen'),
+      oxygenFill: this.root.querySelector('#gauge-oxygen-fill'),
+      btnLamp: this.root.querySelector('#btn-hud-lamp'),
+      lampText: this.root.querySelector('#hud-lamp-text'),
+      promptWrap: this.root.querySelector('#hud-interact-prompt'),
+      promptKey: this.root.querySelector('#hud-interact-key'),
+      promptLabel: this.root.querySelector('#hud-interact-label'),
+      promptSub: this.root.querySelector('#hud-interact-sub'),
+      fpsPill: this.root.querySelector('#hud-fps-pill'),
+      touchInteract: this.root.querySelector('#touch-btn-interact'),
+      touchJump: this.root.querySelector('#touch-btn-jump'),
+      touchDive: this.root.querySelector('#touch-btn-dive'),
+      touchLamp: this.root.querySelector('#touch-btn-lamp'),
+      touchControls: {
+        stick: this.root.querySelector('#touch-stick-zone'),
+        interact: this.root.querySelector('#touch-btn-interact'),
+        jump: this.root.querySelector('#touch-btn-jump'),
+        sprint: this.root.querySelector('#touch-btn-sprint'),
+        quest: this.root.querySelector('#touch-btn-quest'),
+        dive: this.root.querySelector('#touch-btn-dive'),
+        lamp: this.root.querySelector('#touch-btn-lamp'),
+      },
+    };
+    this._hudCache = {};
+
     // Bind live 3D preview canvas for Avatar Selector
     const previewCanvas = this.root.querySelector('#avatar-preview-canvas');
     this.avatarPreview = new AvatarPreviewRenderer(previewCanvas, this.state);
+
+    // Bind Full-Screen Custom Touch Controls Editor
+    this.touchEditor = new TouchLayoutEditor(this.root, this.state, {
+      onClose: () => {
+        this.applyTouchLayout();
+        this._syncTouchOverlayVisibility();
+      },
+    });
 
     // Bind Touch Overlay to InputManager
     this.input.bindTouchOverlay({
@@ -443,6 +536,13 @@ export class UIManager {
     this.root.querySelector('#btn-quest-close').addEventListener('click', () => {
       this.state.toggleQuestLog(false);
     });
+    // Clicking dimmed backdrop closes Quest Modal smoothly
+    this.el.questDrawer.addEventListener('click', (e) => {
+      if (e.target === this.el.questDrawer) this.state.toggleQuestLog(false);
+    });
+    this.el.confirmQuit.addEventListener('click', (e) => {
+      if (e.target === this.el.confirmQuit) this.el.confirmQuit.classList.add('hidden');
+    });
     this.root.querySelector('#btn-hud-map').addEventListener('click', () => {
       this._mapReturnScreen = 'playing';
       this.state.setScreen('worldmap');
@@ -452,9 +552,11 @@ export class UIManager {
     });
     this.root.querySelector('#btn-waystones-close').addEventListener('click', () => {
       this.root.querySelector('#modal-waystones').classList.add('hidden');
+      this._syncTouchOverlayVisibility();
     });
     this.root.querySelector('#btn-finale-freeroam').addEventListener('click', () => {
       this.root.querySelector('#modal-finale-credits').classList.add('hidden');
+      this._syncTouchOverlayVisibility();
       this.state.showToast('Free-Roam Epilogue active! The Drift Mists have lifted brighter across Orelia.');
     });
     this.root.querySelector('#btn-finale-journal').addEventListener('click', () => {
@@ -499,6 +601,7 @@ export class UIManager {
     });
     this.root.querySelector('#btn-ceremony-stay').addEventListener('click', () => {
       this.root.querySelector('#modal-seal-ceremony').classList.add('hidden');
+      this._syncTouchOverlayVisibility();
     });
 
     // All Mid/High graphics toggles (Title + Pause Settings)
@@ -579,16 +682,35 @@ export class UIManager {
         this.state.showToast(res.error || 'Import failed.');
       }
     });
+    this.root.querySelector('#btn-customize-touch').addEventListener('click', () => {
+      this.touchEditor.open();
+      this._syncTouchOverlayVisibility();
+    });
     this.root.querySelector('#btn-open-avatar-pause').addEventListener('click', () => {
-      this._avatarReturnScreen = 'playing';
+      this._avatarReturnScreen = this._pauseReturnScreen || 'playing';
       this.state.setScreen('avatar');
     });
     this.root.querySelector('#btn-reset-save').addEventListener('click', () => {
       this.state.resetSave();
       this.state.showToast('Save data reset.');
     });
-    this.root.querySelector('#btn-return-title').addEventListener('click', () => {
+    this.root.querySelector('#btn-quit-game').addEventListener('click', () => {
+      if (this._pauseReturnScreen === 'title') {
+        this.state.setScreen('title');
+      } else {
+        this.el.confirmQuit.classList.remove('hidden');
+      }
+    });
+    this.root.querySelector('#btn-quit-yes').addEventListener('click', () => {
+      this.state.save();
+      this.el.confirmQuit.classList.add('hidden');
+      this.state.toggleQuestLog(false);
+      this.state.setDialogue(null);
+      this.state.showToast('Progress saved.');
       this.state.setScreen('title');
+    });
+    this.root.querySelector('#btn-quit-no').addEventListener('click', () => {
+      this.el.confirmQuit.classList.add('hidden');
     });
 
     // Update touch controls visibility cleanly on viewport resize/orientation change
@@ -610,6 +732,7 @@ export class UIManager {
       this.avatarPreview.syncAppearance();
     });
     this.state.on('settings', () => this.renderSettingsControls());
+    this.state.on('touchLayout', () => this.applyTouchLayout());
     this.state.on('graphics', () => this.renderSettingsControls());
     this.state.on('quests', () => {
       this.renderQuestHud();
@@ -628,6 +751,7 @@ export class UIManager {
     });
     this.state.on('questLog', (open) => {
       this.el.questDrawer.classList.toggle('hidden', !open);
+      this._syncTouchOverlayVisibility();
     });
     this.state.on('dialogue', (dlg) => {
       if (!dlg) {
@@ -638,6 +762,7 @@ export class UIManager {
         this.root.querySelector('#dialogue-text').textContent = dlg.text;
         this.el.dialogueBox.classList.remove('hidden');
       }
+      this._syncTouchOverlayVisibility();
     });
     this.state.on('toast', (t) => {
       if (!t) {
@@ -655,8 +780,38 @@ export class UIManager {
     this.renderAvatarSelector();
     this.renderWorldMap();
     this.renderSettingsControls();
+    this.applyTouchLayout();
     this.renderQuestHud();
     this.refreshScreenVisibility();
+  }
+
+  applyTouchLayout() {
+    const layout = this.state.getTouchLayout();
+    const op = String(layout.opacity ?? 0.9);
+    for (const [id, el] of Object.entries(this._hud.touchControls)) {
+      const cfg = layout.controls[id];
+      if (!el || !cfg) continue;
+      el.style.left = `${cfg.xPct}%`;
+      el.style.top = `${cfg.yPct}%`;
+      el.style.transform = `translate3d(-50%, -50%, 0) scale(${cfg.scale})`;
+      el.style.opacity = op;
+    }
+  }
+
+  isBlockingOverlayOpen() {
+    const checkOpen = (sel) => {
+      const el = this.root.querySelector(sel);
+      return Boolean(el && !el.classList.contains('hidden'));
+    };
+    return (
+      this.state.runtime.questLogOpen ||
+      Boolean(this.state.runtime.dialogue) ||
+      Boolean(this.touchEditor?.isOpen) ||
+      checkOpen('#modal-waystones') ||
+      checkOpen('#modal-seal-ceremony') ||
+      checkOpen('#modal-finale-credits') ||
+      checkOpen('#modal-confirm-quit')
+    );
   }
 
   refreshScreenVisibility() {
@@ -666,6 +821,9 @@ export class UIManager {
     this.el.worldmap.classList.toggle('hidden', screen !== 'worldmap');
     this.el.hud.classList.toggle('hidden', screen !== 'playing');
     this.el.pause.classList.toggle('hidden', screen !== 'paused');
+    if (screen !== 'paused') {
+      this.el.confirmQuit.classList.add('hidden');
+    }
 
     if (screen === 'avatar') {
       this.avatarPreview.syncAppearance().then(() => this.avatarPreview.start());
@@ -678,17 +836,41 @@ export class UIManager {
     }
 
     if (screen === 'paused') {
-      const titleEl = this.root.querySelector('#pause-modal-title');
-      titleEl.textContent = this._pauseReturnScreen === 'title' ? 'Settings' : 'Paused & Settings';
+      const fromTitle = this._pauseReturnScreen === 'title';
+      this.root.querySelector('#pause-modal-title').textContent = fromTitle ? 'Settings' : 'Paused & Settings';
+      this.root.querySelector('#btn-pause-resume').textContent = fromTitle ? 'Back' : 'Resume';
+      this.root.querySelector('#btn-quit-game').textContent = fromTitle ? 'Close' : 'Quit';
     }
 
     this._syncTouchOverlayVisibility();
   }
 
   _syncTouchOverlayVisibility() {
+    const isTouch = this.state.shouldShowTouchControls();
     const show =
-      this.state.runtime.screen === 'playing' && this.state.shouldShowTouchControls();
+      this.state.runtime.screen === 'playing' &&
+      isTouch &&
+      !this.isBlockingOverlayOpen();
     this.el.touchOverlay.classList.toggle('hidden', !show);
+
+    // Strip PC keyboard badges ('E', '· Tab') automatically when playing on touch/Android
+    this._hud.promptKey.classList.toggle('hidden', isTouch);
+    const kickerText = isTouch ? 'Active Quest' : 'Active Quest · Tab';
+    if (this._hud.questKicker.textContent !== kickerText) {
+      this._hud.questKicker.textContent = kickerText;
+    }
+
+    // Show Customize Touch Layout button whenever Touch Controls are enabled/auto
+    const customRow = this.root.querySelector('#row-custom-touch');
+    if (customRow) {
+      customRow.classList.toggle('hidden', this.state.data.settings.touchControlsMode === 'off');
+    }
+
+    // Toggle mobile performance CSS class (disables expensive live-HUD backdrop-filter blur on Android)
+    document.body.classList.toggle(
+      'mobile-perf',
+      isTouch || this.state.data.settings.graphicsQuality === 'mid'
+    );
   }
 
   renderTitleSummary() {
@@ -1027,69 +1209,117 @@ export class UIManager {
   renderLiveHud() {
     const rt = this.state.runtime;
     const mapId = this.state.data.activeMapId;
+    const H = this._hud;
+    const C = this._hudCache;
+    const isTouch = this.state.shouldShowTouchControls();
 
-    // Compass heading ribbon + active objective directional chevron
+    // 1. Compass heading ribbon (dirty-checked)
     const deg = Math.round(rt.compassHeadingDeg || 0);
-    const idx = Math.round(deg / 45) % 8;
-    this.root.querySelector('#compass-left').textContent = CARDINAL_LABELS[(idx + 7) % 8];
-    this.root.querySelector('#compass-center').textContent = `${CARDINAL_LABELS[idx]} · ${deg}°`;
-    this.root.querySelector('#compass-right').textContent = CARDINAL_LABELS[(idx + 1) % 8];
+    if (C.deg !== deg) {
+      C.deg = deg;
+      const idx = Math.round(deg / 45) % 8;
+      H.compassLeft.textContent = CARDINAL_LABELS[(idx + 7) % 8];
+      H.compassCenter.textContent = `${CARDINAL_LABELS[idx]} · ${deg}°`;
+      H.compassRight.textContent = CARDINAL_LABELS[(idx + 1) % 8];
+    }
 
-    const objEl = this.root.querySelector('#compass-obj-tag');
+    // 2. Objective directional tag
+    let objTag = '';
     if (rt.objectiveBearing) {
       const { relDeg, distMeters } = rt.objectiveBearing;
       const arrow = relDeg < -22 ? '◄' : relDeg > 22 ? '►' : '▲';
-      objEl.textContent = `${arrow} ★ ${Math.round(distMeters)}m`;
-      objEl.classList.remove('hidden');
-    } else {
-      objEl.classList.add('hidden');
+      objTag = `${arrow} ★ ${Math.round(distMeters)}m`;
+    }
+    if (C.objTag !== objTag) {
+      C.objTag = objTag;
+      H.compassObj.textContent = objTag;
+      H.compassObj.classList.toggle('hidden', !objTag);
     }
 
-    // Stamina gauge (always relevant for sprint/climb)
+    // 3. Stamina gauge
     const stmPct = Math.round(((rt.stamina || 0) / Math.max(rt.maxStamina || 100, 1)) * 100);
-    this.root.querySelector('#gauge-stamina-fill').style.width = `${stmPct}%`;
+    if (C.stmPct !== stmPct) {
+      C.stmPct = stmPct;
+      H.staminaFill.style.width = `${stmPct}%`;
+    }
 
-    // Map-conditional gauges & Waystone shortcut
-    this.root.querySelector('#btn-hud-waystones').classList.toggle('hidden', mapId !== 'map_05_convergent_reach');
+    // 4. Region-specific gauges & shortcuts
+    if (C.mapId !== mapId) {
+      C.mapId = mapId;
+      H.btnWaystones.classList.toggle('hidden', mapId !== 'map_05_convergent_reach');
+      H.gaugeWarmth.classList.toggle('hidden', mapId !== 'map_02_ironpeak');
+    }
 
-    this.root.querySelector('#gauge-warmth').classList.toggle('hidden', mapId !== 'map_02_ironpeak');
-    this.root.querySelector('#gauge-warmth-fill').style.width = `${Math.round(rt.warmth ?? 100)}%`;
+    if (mapId === 'map_02_ironpeak') {
+      const wrmPct = Math.round(rt.warmth ?? 100);
+      if (C.wrmPct !== wrmPct) {
+        C.wrmPct = wrmPct;
+        H.warmthFill.style.width = `${wrmPct}%`;
+      }
+    }
 
     const showTideOrSkiff = mapId === 'map_03_solis_cay' || Boolean(rt.isSailing);
-    const tideEl = this.root.querySelector('#gauge-tide');
-    tideEl.classList.toggle('hidden', !showTideOrSkiff);
-    if (mapId === 'map_03_solis_cay') {
-      const sailTag = rt.isSailing ? '⛵ SKIFF · ' : '';
-      this.root.querySelector('#gauge-tide-text').textContent = `${sailTag}${rt.tideLabel || 'MID TIDE'}`;
-    } else if (rt.isSailing) {
-      this.root.querySelector('#gauge-tide-text').textContent = '⛵ REACH SKIFF · SPACE TO LAND';
+    const tideStr =
+      mapId === 'map_03_solis_cay'
+        ? `${rt.isSailing ? '⛵ SKIFF · ' : ''}${rt.tideLabel || 'MID TIDE'}`
+        : rt.isSailing
+        ? isTouch
+          ? '⛵ REACH SKIFF · JUMP TO LAND'
+          : '⛵ REACH SKIFF · SPACE TO LAND'
+        : '';
+    if (C.showTideOrSkiff !== showTideOrSkiff || C.tideStr !== tideStr) {
+      C.showTideOrSkiff = showTideOrSkiff;
+      C.tideStr = tideStr;
+      H.gaugeTide.classList.toggle('hidden', !showTideOrSkiff);
+      if (tideStr) H.tideText.textContent = tideStr;
     }
 
     const isUnderwater = Boolean(rt.isUnderwater || mapId === 'map_04_abyssal_shelf');
-    this.root.querySelector('#gauge-oxygen').classList.toggle('hidden', !isUnderwater);
-    const o2Pct = Math.round(((rt.oxygen ?? 45) / Math.max(rt.maxOxygen || 45, 1)) * 100);
-    this.root.querySelector('#gauge-oxygen-fill').style.width = `${o2Pct}%`;
-
-    const lampBtn = this.root.querySelector('#btn-hud-lamp');
-    lampBtn.classList.toggle('hidden', !isUnderwater);
-    if (isUnderwater) {
-      const bright = rt.headlampBright !== false;
-      this.root.querySelector('#hud-lamp-text').textContent = bright ? '☀ LAMP: BRIGHT' : '☾ LAMP: DIM';
+    if (C.isUnderwater !== isUnderwater) {
+      C.isUnderwater = isUnderwater;
+      H.gaugeOxygen.classList.toggle('hidden', !isUnderwater);
+      H.btnLamp.classList.toggle('hidden', !isUnderwater);
+      H.touchJump.textContent = isUnderwater ? 'UP ↑' : 'JUMP';
+      H.touchDive.classList.toggle('hidden', !isUnderwater);
+      H.touchLamp.classList.toggle('hidden', !isUnderwater);
     }
 
-    // Dynamic underwater Android touch controls (UP / DIVE / LAMP)
-    this.root.querySelector('#touch-btn-jump').textContent = isUnderwater ? 'UP ↑' : 'JUMP';
-    this.root.querySelector('#touch-btn-dive').classList.toggle('hidden', !isUnderwater);
-    this.root.querySelector('#touch-btn-lamp').classList.toggle('hidden', !isUnderwater);
+    if (isUnderwater) {
+      const o2Pct = Math.round(((rt.oxygen ?? 45) / Math.max(rt.maxOxygen || 45, 1)) * 100);
+      if (C.o2Pct !== o2Pct) {
+        C.o2Pct = o2Pct;
+        H.oxygenFill.style.width = `${o2Pct}%`;
+      }
+      const bright = rt.headlampBright !== false;
+      if (C.lampBright !== bright) {
+        C.lampBright = bright;
+        H.lampText.textContent = bright ? '☀ LAMP: BRIGHT' : '☾ LAMP: DIM';
+      }
+    }
 
-    // Contextual interaction prompt
-    const promptEl = this.root.querySelector('#hud-interact-prompt');
-    if (rt.interactionPrompt && !rt.dialogue) {
-      this.root.querySelector('#hud-interact-label').textContent = rt.interactionPrompt.label;
-      this.root.querySelector('#hud-interact-sub').textContent = rt.interactionPrompt.sublabel || '';
-      promptEl.classList.remove('hidden');
-    } else {
-      promptEl.classList.add('hidden');
+    // 5. Contextual Interaction Prompt + Dynamic Touch Action Button (TALK / PICK / REPAIR / READ / BOARD / USE)
+    const activePrompt = rt.interactionPrompt && !rt.dialogue ? rt.interactionPrompt : null;
+    const rawLabel = activePrompt ? activePrompt.label : '';
+    const rawSub = activePrompt ? activePrompt.sublabel || '' : '';
+    const cleanSub = isTouch ? stripMobileKeyHints(rawSub) : rawSub;
+    const promptKeySig = `${rawLabel}|${cleanSub}|${isTouch}`;
+
+    if (C.promptSig !== promptKeySig) {
+      C.promptSig = promptKeySig;
+      if (activePrompt) {
+        H.promptLabel.textContent = rawLabel;
+        H.promptSub.textContent = cleanSub;
+        H.promptSub.classList.toggle('hidden', !cleanSub);
+        H.promptWrap.classList.remove('hidden');
+      } else {
+        H.promptWrap.classList.add('hidden');
+      }
+
+      const ctx = resolveContextualVerb(rawLabel);
+      H.touchInteract.textContent = ctx.verb;
+      H.touchInteract.classList.remove('tone-idle', 'tone-talk', 'tone-pick', 'tone-repair', 'tone-read', 'tone-action');
+      H.touchInteract.classList.add(`tone-${ctx.tone}`);
+      H.touchInteract.classList.toggle('ctx-ready', ctx.active);
     }
   }
 
@@ -1113,6 +1343,7 @@ export class UIManager {
       if (ws.activated) {
         btn.addEventListener('click', () => {
           this.root.querySelector('#modal-waystones').classList.add('hidden');
+          this._syncTouchOverlayVisibility();
           this.onTravelWaystone?.(ws.id);
         });
       }
@@ -1120,12 +1351,14 @@ export class UIManager {
       list.appendChild(row);
     }
     this.root.querySelector('#modal-waystones').classList.remove('hidden');
+    this._syncTouchOverlayVisibility();
   }
 
   showFinaleCredits({ totalCompleted, totalQuests, totalShards, wayfarer } = {}) {
     this.root.querySelector('#finale-summary').textContent =
       `Wayfarer ${wayfarer?.name || 'Scout'} (${wayfarer?.classTitle || 'Path-Scout'}) united all five Seals of Orelia, completing ${totalCompleted}/${totalQuests} quests and gathering ${totalShards} Compass Shards. The Drift Mists have lifted brighter—welcome to endless Free-Roam Epilogue!`;
     this.root.querySelector('#modal-finale-credits').classList.remove('hidden');
+    this._syncTouchOverlayVisibility();
     this.renderWorldMap();
     this.renderTitleSummary();
     this.renderQuestHud();
@@ -1138,14 +1371,14 @@ export class UIManager {
       '#ceremony-body'
     ).textContent = `You earned the ${shardName}! ${mapName}'s Waygate shines bright, and ${unlockedMapName} is now unlocked. Progress saved.`;
     this.root.querySelector('#modal-seal-ceremony').classList.remove('hidden');
+    this._syncTouchOverlayVisibility();
     this.renderWorldMap();
     this.renderTitleSummary();
   }
 
   updateFpsReadout(fps, frameTimeMs) {
     if (!this.state.data.settings.showFps) return;
-    const pill = this.root.querySelector('#hud-fps-pill');
     const q = this.state.data.settings.graphicsQuality.toUpperCase();
-    pill.textContent = `${fps} FPS · ${frameTimeMs}ms · ${q}`;
+    this._hud.fpsPill.textContent = `${fps} FPS · ${frameTimeMs}ms · ${q}`;
   }
 }

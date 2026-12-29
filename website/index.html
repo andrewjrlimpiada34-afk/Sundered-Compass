@@ -517,7 +517,7 @@
       <div class="container footer-inner">
         <div class="footer-brand">
           <img src="./favicon.png" alt="" width="28" height="28" />
-          <span><strong>The Sundered Compass</strong> · v1.0.0 · Built with Three.js, Tauri v2 &amp; Capacitor</span>
+          <span><strong>The Sundered Compass</strong> · v1.0.1 · Built with Three.js, Tauri v2 &amp; Capacitor</span>
         </div>
         <div class="footer-links">
           <a href="#downloads">Installers</a>
@@ -535,6 +535,16 @@
           <button id="btn-close-changelog" class="btn btn-ghost btn-sm" type="button">Close</button>
         </div>
         <div class="changelog-body">
+          <div class="cl-entry" style="margin-bottom:14px;">
+            <div class="cl-ver"><strong>v1.0.1</strong><span>Android UX Polish, Custom Touch Controls &amp; Mobile Performance</span></div>
+            <ul>
+              <li><strong>Custom Touch Controls Editor (Android):</strong> Drag to relocate any touch button or thumbstick, resize individual controls (75%–145%), adjust opacity, or pick Default / Compact / 4-Finger presets.</li>
+              <li><strong>Dynamic Action Button:</strong> Contextually adapts from <code>USE</code> to <code>TALK</code> near NPCs, <code>PICK</code> near collectibles, <code>REPAIR</code> near structures, <code>READ</code> near journals/tablets, and <code>BOARD</code> near skiffs/bells.</li>
+              <li><strong>Clean Mobile Prompts &amp; Backdrop Quest Modal:</strong> Removed PC <code>E</code> / <code>Tab</code> key hints on touch devices; converted Quest Journal into a smooth centered backdrop popup with zero thumbstick overlap.</li>
+              <li><strong>Title &amp; Pause Menu Polish (PC &amp; Android):</strong> Anchored the 4 primary buttons cleanly at the bottom of the Title Page; streamlined Pause Menu footer to <strong>Save</strong> and <strong>Quit</strong> with a <strong>Save and Quit? (Yes / No)</strong> confirmation modal redirecting to the Title Page.</li>
+              <li><strong>Android WebGL2 Optimizations:</strong> Lazy Bloom/MSAA composer allocation (saves ~40–60 MB VRAM on Mid), disabled live-HUD blur readbacks on mobile, dirty-checked cached HUD updates, half-rate Mid shadows, and modal GPU idle pause.</li>
+            </ul>
+          </div>
           <div class="cl-entry">
             <div class="cl-ver"><strong>v1.0.0</strong><span>Complete 5-Region Campaign &amp; Native Installers</span></div>
             <ul>

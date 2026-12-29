@@ -53,23 +53,25 @@ export class GraphicsQualityManager {
     this.preset = GRAPHICS_PRESETS.high;
     this._hooks = new Set();
 
-    // Post-FX composer used strictly on 'high' preset (subtle warm bloom on emissives/lanterns)
+    // Post-FX composer allocated LAZILY only on 'high' preset (saves ~40-60 MB VRAM on Android 'mid'!)
     this.composer = null;
+    this.composerTarget = null;
     this.bloomPass = null;
-    this._initComposer();
+    this._shadowFrameCounter = 0;
   }
 
-  _initComposer() {
+  _ensureComposer() {
+    if (this.composer) return;
     const renderer = this.gameScene.renderer;
     const width = Math.max(window.innerWidth, 1);
     const height = Math.max(window.innerHeight, 1);
 
     // WebGL2 multisampled render target gives crisp 4x MSAA even with post-FX active!
-    const rt = new THREE.WebGLRenderTarget(width, height, {
+    this.composerTarget = new THREE.WebGLRenderTarget(width, height, {
       type: THREE.HalfFloatType,
       samples: 4,
     });
-    this.composer = new EffectComposer(renderer, rt);
+    this.composer = new EffectComposer(renderer, this.composerTarget);
     this.composer.addPass(new RenderPass(this.gameScene.scene, this.camera));
 
     this.bloomPass = new UnrealBloomPass(
@@ -80,6 +82,20 @@ export class GraphicsQualityManager {
     );
     this.composer.addPass(this.bloomPass);
     this.composer.addPass(new OutputPass());
+  }
+
+  _disposeComposer() {
+    if (!this.composer) return;
+    try {
+      this.bloomPass?.dispose?.();
+      this.composerTarget?.dispose?.();
+      this.composer.dispose?.();
+    } catch {
+      // ignore disposal edge cases
+    }
+    this.composer = null;
+    this.composerTarget = null;
+    this.bloomPass = null;
   }
 
   onQualityChange(fn) {
@@ -124,10 +140,20 @@ export class GraphicsQualityManager {
       this.gameScene.scene.fog.far = cfg.fogFar;
     }
 
-    // 4. Resize renderer + composer cleanly
+    // 4. Manage post-FX GPU memory lazily (free VRAM completely on Mid!) & smart shadow throttling
+    if (cfg.bloomEnabled) {
+      this._ensureComposer();
+      renderer.shadowMap.autoUpdate = true;
+    } else {
+      this._disposeComposer();
+      renderer.shadowMap.autoUpdate = false;
+      renderer.shadowMap.needsUpdate = true;
+    }
+
+    // 5. Resize renderer + composer cleanly
     this.resize(window.innerWidth, window.innerHeight);
 
-    // 5. Notify world subsystems (foliage density/sway, water detail, particles)
+    // 6. Notify world subsystems (foliage density/sway, water detail, particles)
     for (const fn of this._hooks) {
       fn(cfg);
     }
@@ -147,6 +173,13 @@ export class GraphicsQualityManager {
   }
 
   render() {
+    if (!this.preset.bloomEnabled) {
+      // Half-rate shadow pass on Mid preset cuts mobile GPU vertex work in half!
+      this._shadowFrameCounter = (this._shadowFrameCounter + 1) & 1;
+      if (this._shadowFrameCounter === 0) {
+        this.gameScene.renderer.shadowMap.needsUpdate = true;
+      }
+    }
     if (this.preset.bloomEnabled && this.composer) {
       this.composer.render();
     } else {

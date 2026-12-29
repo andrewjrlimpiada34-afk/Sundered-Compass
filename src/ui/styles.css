@@ -58,6 +58,14 @@ body,
 
 /* ---------- Shared Stylized Faceted Panels & Buttons ---------- */
 
+/* Mobile performance optimization: replace live-HUD backdrop-filter blur with crisp matte fill */
+body.mobile-perf .hud-layer .panel,
+body.mobile-perf .touch-stick-base {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(7, 25, 68, 0.9);
+}
+
 .panel {
   background: var(--indigo-panel);
   border: 2px solid rgba(223, 206, 154, 0.55);
@@ -218,28 +226,31 @@ body,
 
 .title-bottom {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 16px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
 }
 
 .title-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+  width: 100%;
   pointer-events: auto;
 }
 
 .title-actions .btn {
-  padding: 12px 22px;
-  font-size: 1rem;
+  padding: 12px 20px;
+  font-size: 0.96rem;
+  flex: 1 1 auto;
+  min-width: 140px;
+  text-align: center;
 }
 
 .title-wayfarer-chip {
-  padding: 10px 14px;
-  font-size: 0.84rem;
-  line-height: 1.4;
+  padding: 8px 14px;
+  font-size: 0.82rem;
+  line-height: 1.38;
 }
 
 .title-wayfarer-chip strong {
@@ -251,14 +262,30 @@ body,
 .screen-modal {
   position: fixed;
   inset: 0;
+  z-index: 35;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
     max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-  background: rgba(5, 19, 54, 0.62);
+  background: rgba(5, 19, 54, 0.68);
   backdrop-filter: blur(6px);
   pointer-events: auto;
+}
+
+@keyframes modalPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.modal-animated .panel {
+  animation: modalPopIn 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .avatar-shell {
@@ -721,18 +748,24 @@ body,
   background: var(--sand-peach);
 }
 
-/* Quest Log Drawer */
-.quest-drawer {
-  position: fixed;
-  top: max(68px, calc(env(safe-area-inset-top) + 56px));
-  left: max(12px, env(safe-area-inset-left));
-  width: min(340px, calc(100vw - 24px));
-  max-height: calc(100vh - 150px);
-  padding: 14px;
+/* Centered Smooth Popup Quest / Journal Modal */
+.quest-modal-shell {
+  width: min(520px, 100%);
+  max-height: 88vh;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.quest-modal-list {
+  flex: 1;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding-right: 4px;
 }
 
 .quest-item {
@@ -817,51 +850,62 @@ body,
 /* ---------- Pause / Settings Modal ---------- */
 
 .settings-shell {
-  width: min(460px, 100%);
+  width: min(490px, 100%);
   max-height: 92vh;
-  padding: 18px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.settings-body {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 4px;
+}
+
+.setting-inline-btns {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.settings-footer-dual {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1.5px solid rgba(223, 206, 154, 0.28);
+}
+
+.settings-footer-dual .btn {
+  width: 100%;
+  padding: 11px 16px;
+  font-size: 0.96rem;
+}
+
+.confirm-quit-shell {
+  width: min(370px, 100%);
+  padding: 22px 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  overflow-y: auto;
+  text-align: center;
 }
 
-.setting-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 6px 0;
-  border-bottom: 1px solid rgba(223, 206, 154, 0.16);
+.confirm-quit-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
 }
 
-.setting-label {
-  font-size: 0.88rem;
-  font-weight: 700;
-}
-
-.setting-sub {
-  display: block;
-  font-size: 0.72rem;
-  font-weight: 400;
-  color: var(--cream-muted);
-  margin-top: 2px;
-}
-
-.setting-row input[type='range'] {
-  width: 135px;
-  accent-color: var(--gold);
-}
-
-.settings-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: space-between;
-  padding-top: 6px;
-}
-
-/* ---------- Android / Mobile Touch Controls Overlay ---------- */
+/* ---------- Android / Mobile Touch Controls Overlay (Customizable Positions) ---------- */
 
 .touch-overlay {
   position: fixed;
@@ -872,20 +916,23 @@ body,
 
 .touch-orbit-zone {
   position: fixed;
-  top: 62px;
+  top: 56px;
+  left: 0;
   right: 0;
-  width: 56%;
   bottom: 0;
   pointer-events: auto;
   touch-action: none;
 }
 
-.touch-stick-zone {
+.custom-touch-ctrl {
   position: fixed;
-  left: max(14px, env(safe-area-inset-left));
-  bottom: max(18px, env(safe-area-inset-bottom));
-  width: 138px;
-  height: 138px;
+  z-index: 18;
+  will-change: transform;
+}
+
+.touch-stick-zone {
+  width: 132px;
+  height: 132px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -895,11 +942,11 @@ body,
 
 .touch-stick-base {
   position: relative;
-  width: 112px;
-  height: 112px;
+  width: 108px;
+  height: 108px;
   border-radius: 50%;
-  background: rgba(7, 33, 90, 0.45);
-  border: 2px solid rgba(223, 206, 154, 0.55);
+  background: rgba(7, 33, 90, 0.5);
+  border: 2px solid rgba(223, 206, 154, 0.58);
   backdrop-filter: blur(4px);
 }
 
@@ -912,37 +959,26 @@ body,
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate3d(-50%, -50%, 0);
   background: radial-gradient(circle at 35% 35%, #fff5e4, #dfce9a);
   border: 2px solid #07215a;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-}
-
-.touch-action-cluster {
-  position: fixed;
-  right: max(14px, env(safe-area-inset-right));
-  bottom: max(18px, env(safe-area-inset-bottom));
-  display: grid;
-  grid-template-columns: repeat(2, 62px);
-  grid-auto-rows: 62px;
-  gap: 10px;
-  pointer-events: none;
-  z-index: 18;
+  will-change: transform;
 }
 
 .touch-btn {
-  width: 62px;
-  height: 62px;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
   border: 2px solid rgba(223, 206, 154, 0.72);
-  background: rgba(7, 33, 90, 0.74);
+  background: rgba(7, 33, 90, 0.78);
   color: var(--cream);
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   letter-spacing: 0.03em;
   display: flex;
   flex-direction: column;
@@ -951,19 +987,197 @@ body,
   pointer-events: auto;
   touch-action: none;
   box-shadow: 0 6px 16px rgba(0, 8, 32, 0.45);
+  transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
-.touch-btn.primary {
-  background: rgba(244, 96, 108, 0.88);
+.touch-btn.primary.tone-idle {
+  background: rgba(154, 68, 78, 0.74);
+  border-color: rgba(255, 242, 214, 0.65);
+}
+
+.touch-btn.primary.tone-talk {
+  background: linear-gradient(135deg, #ffd15c, #e59b32);
+  color: #09173b;
+  border-color: #fff8df;
+  box-shadow: 0 0 18px rgba(255, 209, 92, 0.65);
+}
+
+.touch-btn.primary.tone-pick {
+  background: linear-gradient(135deg, #5ce0d6, #28a6b0);
+  color: #061b3a;
+  border-color: #c8fff9;
+  box-shadow: 0 0 18px rgba(92, 224, 214, 0.65);
+}
+
+.touch-btn.primary.tone-repair {
+  background: linear-gradient(135deg, #f8b07e, #e57a44);
+  color: #09173b;
+  border-color: #fff2df;
+  box-shadow: 0 0 18px rgba(248, 176, 126, 0.65);
+}
+
+.touch-btn.primary.tone-read {
+  background: linear-gradient(135deg, #8fd9ff, #3e9cb4);
+  color: #071942;
+  border-color: #e8f8ff;
+  box-shadow: 0 0 18px rgba(143, 217, 255, 0.62);
+}
+
+.touch-btn.primary.tone-action {
+  background: linear-gradient(135deg, #f4606c, #df7a63);
+  color: #fffdf8;
   border-color: #fff2d6;
+  box-shadow: 0 0 18px rgba(244, 96, 108, 0.65);
 }
 
 .touch-btn.pressed,
 .touch-btn.active {
-  background: var(--gold);
-  color: #0b1636;
-  border-color: #fff8df;
-  transform: scale(0.95);
+  background: var(--gold) !important;
+  color: #0b1636 !important;
+  border-color: #fff8df !important;
+  filter: brightness(1.1);
+}
+
+/* ---------- Full-Screen Custom Touch Controls Layout Editor ---------- */
+
+.touch-editor-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(5, 19, 54, 0.78);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.touch-editor-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(223, 206, 154, 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(223, 206, 154, 0.1) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+
+.touch-editor-toolbar {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 20px));
+  padding: 10px 14px;
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.te-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.te-title strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  color: var(--gold);
+}
+
+.te-title span {
+  font-size: 0.72rem;
+  color: var(--aqua-bright);
+}
+
+.te-presets,
+.te-actions-right {
+  display: flex;
+  gap: 6px;
+}
+
+.te-sliders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.te-slider-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.74rem;
+  color: var(--cream-muted);
+}
+
+.te-slider-item input[type='range'] {
+  width: 100%;
+  accent-color: var(--gold);
+}
+
+.te-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.touch-editor-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 52;
+}
+
+.te-handle {
+  position: fixed;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 2px dashed rgba(255, 245, 228, 0.8);
+  background: rgba(7, 33, 90, 0.84);
+  color: var(--cream);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.65rem;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+  padding: 4px;
+}
+
+.te-handle.te-shape-primary {
+  background: rgba(244, 96, 108, 0.88);
+}
+
+.te-handle.te-shape-stick {
+  width: 114px;
+  height: 114px;
+  background: rgba(7, 33, 90, 0.56);
+}
+
+.te-stick-ring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.te-stick-dot {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #dfce9a;
+  border: 2px solid #07215a;
+}
+
+.te-handle.selected {
+  border: 2.5px solid var(--gold);
+  box-shadow: 0 0 0 4px rgba(255, 209, 92, 0.3), 0 8px 20px rgba(0, 0, 0, 0.5);
 }
 
 /* ---------- Clocktower Chime Puzzle & Dawnbreak Seal Ceremony ---------- */
@@ -1457,30 +1671,28 @@ body,
   }
 
   .touch-stick-zone {
-    width: 118px;
-    height: 118px;
-    bottom: 10px;
+    width: 112px;
+    height: 112px;
   }
 
   .touch-stick-base {
-    width: 96px;
-    height: 96px;
-  }
-
-  .touch-action-cluster {
-    grid-template-columns: repeat(3, 52px);
-    grid-auto-rows: 52px;
-    gap: 8px;
-    bottom: 10px;
+    width: 94px;
+    height: 94px;
   }
 
   .touch-btn {
-    width: 52px;
-    height: 52px;
+    width: 54px;
+    height: 54px;
     font-size: 0.64rem;
   }
 
+  .title-actions .btn {
+    padding: 9px 12px;
+    font-size: 0.84rem;
+    min-width: 110px;
+  }
+
   .hud-bottom-center {
-    bottom: 12px;
+    bottom: 10px;
   }
 }

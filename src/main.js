@@ -130,6 +130,15 @@ async function bootstrap() {
   // Wire global keyboard / touch impulse actions
   input.onAction('pause', () => {
     const s = gameState.runtime.screen;
+    if (ui?.touchEditor?.isOpen) {
+      ui.touchEditor.close(false);
+      return;
+    }
+    const confirmQuit = uiRoot.querySelector('#modal-confirm-quit');
+    if (confirmQuit && !confirmQuit.classList.contains('hidden')) {
+      confirmQuit.classList.add('hidden');
+      return;
+    }
     if (chimePuzzle?.isOpen) {
       chimePuzzle.close();
       return;
@@ -149,11 +158,13 @@ async function bootstrap() {
     const waystoneModal = uiRoot.querySelector('#modal-waystones');
     if (waystoneModal && !waystoneModal.classList.contains('hidden')) {
       waystoneModal.classList.add('hidden');
+      ui?._syncTouchOverlayVisibility();
       return;
     }
     const finaleModal = uiRoot.querySelector('#modal-finale-credits');
     if (finaleModal && !finaleModal.classList.contains('hidden')) {
       finaleModal.classList.add('hidden');
+      ui?._syncTouchOverlayVisibility();
       return;
     }
     if (s === 'playing') {
@@ -165,7 +176,7 @@ async function bootstrap() {
         gameState.setScreen('paused');
       }
     } else if (s === 'paused') {
-      gameState.setScreen('playing');
+      gameState.setScreen(ui?._pauseReturnScreen || 'playing');
     } else if (s === 'avatar' || s === 'worldmap') {
       gameState.setScreen('title');
     }
@@ -234,20 +245,32 @@ async function bootstrap() {
     ui.updateFpsReadout(fps, ms);
   };
 
-  // Main fixed/clamped update & render tick
+  // Main fixed/clamped update & render tick (skips 3D render while full-screen modal pauses play to save mobile battery/heat!)
+  let wasFrozenModal = false;
   loop.subscribe((dt, elapsed) => {
     const screen = gameState.runtime.screen;
     const isPlaying = screen === 'playing';
     const isPaused = screen === 'paused';
+    const isModalFreeze =
+      isPaused ||
+      screen === 'avatar' ||
+      screen === 'worldmap' ||
+      Boolean(ui?.touchEditor?.isOpen);
 
     input.update();
 
     const world = getActiveWorld();
-    if (!isPaused && world) {
+    if (!isModalFreeze && world) {
+      wasFrozenModal = false;
       player.update(dt, {
         input,
         cameraController,
-        canControl: isPlaying && !gameState.runtime.dialogue && !anyPuzzleOpen() && !world.finale?.active,
+        canControl:
+          isPlaying &&
+          !gameState.runtime.dialogue &&
+          !gameState.runtime.questLogOpen &&
+          !anyPuzzleOpen() &&
+          !world.finale?.active,
         elapsed,
       });
       world.update(dt, elapsed, player.position, {
@@ -302,9 +325,12 @@ async function bootstrap() {
         isUnderwaterMap: Boolean(world.isUnderwaterMap || activeMap?.environment?.underwaterMode),
       });
       sfx.updateMusic(dt, activeMap.id);
+      graphics.render();
+    } else if (!wasFrozenModal) {
+      // Render 1 final clean frame behind paused modal, then idle GPU until resumed!
+      wasFrozenModal = true;
+      graphics.render();
     }
-
-    graphics.render();
   });
 
   loop.start();
