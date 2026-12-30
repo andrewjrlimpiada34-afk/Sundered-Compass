@@ -9,6 +9,9 @@ Saves source scene to blender-source/characters.blend.
 """
 
 import math
+import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 import bmesh
 from mathutils import Vector, Euler, Matrix
@@ -60,7 +63,11 @@ def _create_wayfarer_rig_and_mesh():
     make_bone("Head", (0, 0, 1.52), (0, 0, 1.76), "Neck")
 
     # Attachment sockets (non-deforming child bones exported for Three.js mounting)
-    make_bone("socket_head", (0, 0, 1.68), (0, 0, 1.82), "Head", deform=False)
+    # Tails point straight +Z (matching Head/World up) with roll=0 so glTF rest pose is EXACT IDENTITY!
+    b_head_sock = make_bone("socket_head", (0, 0, 1.68), (0, 0, 1.82), "Head", deform=False)
+    b_head_sock.roll = 0.0
+    b_face_sock = make_bone("socket_face", (0, 0, 1.63), (0, 0, 1.77), "Head", deform=False)
+    b_face_sock.roll = 0.0
     make_bone("socket_back", (0, 0.16, 1.26), (0, 0.28, 1.26), "Chest", deform=False)
 
     for side, sx in (("L", 1.0), ("R", -1.0)):
@@ -73,7 +80,11 @@ def _create_wayfarer_rig_and_mesh():
         make_bone(f"Shin.{side}", (sx * 0.13, 0, 0.44), (sx * 0.13, 0.01, 0.14), f"Thigh.{side}")
         make_bone(f"Foot.{side}", (sx * 0.13, 0.01, 0.14), (sx * 0.13, -0.14, 0.05), f"Shin.{side}")
 
-    make_bone("socket_hand_r", (-0.31, -0.05, 0.77), (-0.31, -0.18, 0.77), "Hand.R", deform=False)
+    # Hand weapon sockets: tail points straight +Z with roll=0 so world rest orientation is EXACT IDENTITY
+    b_hr = make_bone("socket_hand_r", (-0.31, -0.05, 0.77), (-0.31, -0.05, 0.91), "Hand.R", deform=False)
+    b_hr.roll = 0.0
+    b_hl = make_bone("socket_hand_l", (0.31, -0.05, 0.77), (0.31, -0.05, 0.91), "Hand.L", deform=False)
+    b_hl.roll = 0.0
 
     bpy.ops.object.mode_set(mode="OBJECT")
 
@@ -105,13 +116,13 @@ def _create_wayfarer_rig_and_mesh():
     # Neck & faceted chunky head
     part("Neck", add_cylinder, segments=6, radius1=0.08, radius2=0.075, depth=0.11, center=(0, 0, 1.47), swatch="skin_warm")
     part("Head", add_icosphere, subdivisions=1, radius=0.165, scale=(0.94, 0.96, 1.08), center=(0, -0.01, 1.63), swatch="skin_warm")
-    # Angular jaw block, nose ridge, brow ridge, eyes & ears
+    # Angular jaw block, nose ridge, subtle brow ridge, eyes & ears (clean canvas for hero faces & NPCs)
     part("Head", add_box, size=(0.20, 0.18, 0.11), center=(0, -0.03, 1.545), swatch="skin_warm", taper_top=1.15)
-    part("Head", add_box, size=(0.05, 0.07, 0.065), center=(0, -0.165, 1.62), swatch="skin_tan", taper_top=0.7)
-    part("Head", add_box, size=(0.22, 0.06, 0.035), center=(0, -0.145, 1.675), swatch="hair_chestnut")
+    part("Head", add_box, size=(0.048, 0.062, 0.060), center=(0, -0.162, 1.622), swatch="skin_tan", taper_top=0.7)
+    part("Head", add_box, size=(0.18, 0.024, 0.020), center=(0, -0.148, 1.674), swatch="skin_tan")
     for sx in (-1.0, 1.0):
-        part("Head", add_box, size=(0.04, 0.03, 0.032), center=(sx * 0.065, -0.155, 1.645), swatch="shadow_navy")
-        part("Head", add_box, size=(0.045, 0.06, 0.075), center=(sx * 0.155, 0.0, 1.63), swatch="skin_tan")
+        part("Head", add_box, size=(0.036, 0.022, 0.028), center=(sx * 0.065, -0.154, 1.644), swatch="shadow_navy")
+        part("Head", add_box, size=(0.042, 0.055, 0.070), center=(sx * 0.154, 0.0, 1.63), swatch="skin_tan")
 
     # Limbs (Left & Right)
     for side, sx in (("L", 1.0), ("R", -1.0)):
@@ -525,6 +536,196 @@ def generate_all_characters():
     make_and_export("npc_acc_captain_cape.glb", "NpcAccCaptainCape", npc_acc_captain_cape, 2.4, 2.8)
     make_and_export("npc_acc_diver_helmet.glb", "NpcAccDiverHelmet", npc_acc_diver_helmet, 3.4, 2.8, use_glass=True)
     make_and_export("npc_acc_warden_pauldron.glb", "NpcAccWardenPauldron", npc_acc_warden_pauldron, 4.4, 2.8)
+
+    # =========================================================================
+    # UNIQUE HERO FACES & HAIRSTYLES (mounted on socket_face @ head center 1.63m)
+    # =========================================================================
+
+    def face_kael(bm):
+        """Kael (Path-Scout): Clean-cut windswept spiky hair, ZERO mustache/beard, sharp determined brows."""
+        # Sleek clean-cut hair crown hugging back & top of head
+        add_icosphere(bm, 1, 0.172, scale=(1.02, 1.04, 0.74), center=(0, 0.025, 0.095), swatch="hair_chestnut")
+        # Back nape taper (short clean-cut fade)
+        add_box(bm, (0.24, 0.10, 0.14), center=(0, 0.115, -0.005), swatch="hair_espresso", taper_top=1.18)
+        # Sharp windswept angular fringe spikes sweeping up & slightly right
+        add_box(bm, (0.075, 0.16, 0.085), center=(-0.05, -0.09, 0.185), rot=(0.35, 0.22, -0.18), swatch="hair_chestnut", taper_top=0.32)
+        add_box(bm, (0.085, 0.18, 0.095), center=(0.02, -0.10, 0.205), rot=(0.28, -0.14, 0.12), swatch="hair_espresso", taper_top=0.28)
+        add_box(bm, (0.07, 0.15, 0.08), center=(0.085, -0.075, 0.175), rot=(0.38, -0.32, 0.22), swatch="hair_chestnut", taper_top=0.35)
+        add_box(bm, (0.09, 0.17, 0.075), center=(0.0, 0.03, 0.215), rot=(-0.22, 0.08, 0.0), swatch="hair_chestnut", taper_top=0.35)
+        # Clean side fades above ears + sharp eyes & brows
+        for sx in (-1.0, 1.0):
+            add_box(bm, (0.035, 0.13, 0.095), center=(sx * 0.155, 0.015, 0.07), swatch="hair_espresso")
+            add_box(bm, (0.072, 0.026, 0.022), center=(sx * 0.068, -0.162, 0.052), rot=(0, sx * -0.16, 0), swatch="hair_espresso")
+            add_box(bm, (0.044, 0.022, 0.030), center=(sx * 0.066, -0.162, 0.016), swatch="shadow_navy")
+            add_box(bm, (0.016, 0.016, 0.016), center=(sx * 0.074, -0.172, 0.022), swatch="snow_lit")
+        # Clean-shaven confident mouth (strictly NO mustache or beard!)
+        add_box(bm, (0.070, 0.018, 0.014), center=(0.008, -0.156, -0.056), rot=(0, 0.08, 0), swatch="skin_tan")
+
+    def face_bram(bm):
+        """Bram (Guild Tinker): Bold handlebar hunter mustache, rugged chin tuft, cheek scar & weathered brows."""
+        # Tousled rugged dark hunter hair + sideburns
+        add_icosphere(bm, 1, 0.178, scale=(1.04, 1.06, 0.78), center=(0, 0.025, 0.095), swatch="hair_espresso")
+        add_box(bm, (0.28, 0.11, 0.15), center=(0, 0.115, 0.0), swatch="hair_chestnut", taper_top=1.12)
+        for sx in (-1.0, 1.0):
+            add_box(bm, (0.045, 0.11, 0.13), center=(sx * 0.158, -0.005, 0.02), swatch="hair_chestnut")
+            # Thick bushy weathered hunter eyebrows & keen golden eyes
+            add_box(bm, (0.085, 0.034, 0.030), center=(sx * 0.07, -0.166, 0.054), rot=(0, sx * -0.18, 0), swatch="hair_chestnut")
+            add_box(bm, (0.044, 0.022, 0.028), center=(sx * 0.066, -0.162, 0.016), swatch="shadow_navy")
+            add_box(bm, (0.016, 0.016, 0.016), center=(sx * 0.072, -0.172, 0.020), swatch="compass_gold")
+        # Bold sculpted Handlebar Hunter Mustache sweeping outward with curled tips!
+        add_box(bm, (0.145, 0.068, 0.052), center=(0, -0.175, -0.044), swatch="hair_chestnut", taper_top=0.88)
+        for sx in (-1.0, 1.0):
+            add_box(bm, (0.095, 0.055, 0.042), center=(sx * 0.105, -0.165, -0.052), rot=(0, sx * -0.28, sx * 0.28), swatch="hair_espresso", taper_top=0.55)
+            add_box(bm, (0.052, 0.042, 0.032), center=(sx * 0.152, -0.148, -0.038), rot=(0, sx * 0.55, sx * 0.42), swatch="hair_chestnut", taper_top=0.4)
+        # Rugged angular chin-tuft / goatee beneath lower lip
+        add_box(bm, (0.095, 0.065, 0.065), center=(0, -0.148, -0.108), swatch="hair_espresso", taper_top=1.25)
+        # Diagonal veteran hunter scar across right cheek
+        add_box(bm, (0.014, 0.018, 0.078), center=(-0.092, -0.158, -0.008), rot=(0, 0.36, 0), swatch="clay_terracotta")
+
+    def face_sera(bm):
+        """Sera (Tide-Mariner): Upward-flowing faceted aqua & seafoam water hair with rising crests & droplets!"""
+        # Translucent & bright aqua water base wrapping crown
+        add_icosphere(bm, 1, 0.175, scale=(1.04, 1.05, 0.72), center=(0, 0.018, 0.095), swatch="water_aqua")
+        # Flowing UPWARD wave-crest plumes surging skyward instead of hanging down!
+        plumes = [
+            ((0.0, 0.02, 0.24), (0.14, 0.14, 0.24), (-0.18, 0.0, 0.0), "lagoon_aqua", 0),
+            ((-0.095, 0.01, 0.22), (0.11, 0.12, 0.22), (-0.12, -0.32, 0.15), "water_turquoise", 0),
+            ((0.095, 0.01, 0.22), (0.11, 0.12, 0.22), (-0.12, 0.32, -0.15), "water_turquoise", 0),
+            ((0.0, 0.11, 0.20), (0.13, 0.12, 0.22), (-0.42, 0.0, 0.0), "glass_cyan", 2),
+            ((-0.06, -0.07, 0.21), (0.09, 0.10, 0.19), (0.22, -0.22, 0.1), "glass_cyan", 2),
+            ((0.065, -0.065, 0.20), (0.085, 0.095, 0.18), (0.25, 0.22, -0.1), "lagoon_aqua", 0),
+        ]
+        for ctr, sz, rot, sw, midx in plumes:
+            add_box(bm, sz, center=ctr, rot=rot, swatch=sw, taper_top=0.22, mat_idx=midx)
+        # Bright seafoam crest tips + sculpted upward-floating water droplets around her hair!
+        for tip_pos, sc in [
+            ((0.0, 0.04, 0.37), 0.048),
+            ((-0.13, 0.02, 0.34), 0.038),
+            ((0.13, 0.02, 0.34), 0.038),
+            ((0.0, 0.16, 0.32), 0.04),
+            ((-0.07, -0.06, 0.35), 0.028),
+            ((0.08, -0.04, 0.39), 0.026),
+            ((0.02, 0.09, 0.44), 0.024),
+        ]:
+            add_icosphere(bm, 0, sc, scale=(0.8, 0.8, 1.35), center=tip_pos, swatch="solis_foam", mat_idx=1)
+        # Crisp expressive sea-teal eyes with delicate aqua brows & warm smile
+        for sx in (-1.0, 1.0):
+            add_box(bm, (0.048, 0.024, 0.034), center=(sx * 0.066, -0.164, 0.016), swatch="lagoon_aqua")
+            add_box(bm, (0.018, 0.022, 0.018), center=(sx * 0.073, -0.173, 0.022), swatch="solis_foam")
+            add_box(bm, (0.064, 0.020, 0.015), center=(sx * 0.068, -0.165, 0.049), rot=(0, sx * 0.12, 0), swatch="pelagic_indigo")
+        add_box(bm, (0.074, 0.020, 0.018), center=(0, -0.159, -0.056), swatch="coral_salmon")
+
+    def face_lyra(bm):
+        """Lyra (Wild-Naturalist): Soft feminine face, parted bangs & high flowing flower-adorned ponytail!"""
+        # Warm chestnut hair cap + graceful side-swept bangs framing cheeks
+        add_icosphere(bm, 1, 0.176, scale=(1.04, 1.05, 0.80), center=(0, 0.025, 0.085), swatch="hair_chestnut")
+        for sx in (-1.0, 1.0):
+            # Cheek-framing locks + swept front bangs
+            add_box(bm, (0.062, 0.095, 0.16), center=(sx * 0.148, -0.055, 0.015), rot=(0.12, sx * -0.15, 0), swatch="hair_chestnut", taper_top=1.18)
+            add_box(bm, (0.088, 0.052, 0.052), center=(sx * 0.068, -0.142, 0.112), rot=(0.25, sx * 0.25, 0), swatch="wood_crate_dark")
+            # Expressive forest-dark eyes, soft brows & warm rosy blush
+            add_box(bm, (0.046, 0.024, 0.034), center=(sx * 0.066, -0.164, 0.016), swatch="shadow_navy")
+            add_box(bm, (0.018, 0.022, 0.018), center=(sx * 0.072, -0.173, 0.022), swatch="snow_lit")
+            add_box(bm, (0.060, 0.020, 0.015), center=(sx * 0.068, -0.165, 0.048), rot=(0, sx * 0.14, 0), swatch="hair_chestnut")
+            add_box(bm, (0.048, 0.018, 0.024), center=(sx * 0.104, -0.156, -0.022), swatch="lotus_blush")
+        # Gentle friendly smile
+        add_box(bm, (0.068, 0.020, 0.016), center=(0, -0.159, -0.056), swatch="coral_salmon")
+
+        # High flowing low-poly ponytail sweeping gracefully to the right-back (visible even from front-3/4!)
+        add_icosphere(bm, 1, 0.10, scale=(1.05, 1.15, 0.95), center=(0.04, 0.19, 0.115), swatch="hair_chestnut")
+        add_box(bm, (0.15, 0.12, 0.26), center=(0.11, 0.24, -0.02), rot=(0.35, -0.34, 0.22), swatch="hair_chestnut", taper_top=1.22)
+        add_box(bm, (0.12, 0.095, 0.21), center=(0.19, 0.26, -0.20), rot=(0.18, -0.25, 0.15), swatch="hair_espresso", taper_top=1.35)
+
+        # Vibrant faceted wildflower crown & ponytail flower band!
+        flowers = [
+            ((0.04, 0.175, 0.185), "hibiscus_red", "copper_glow", 0.062),
+            ((-0.075, 0.145, 0.155), "flower_violet", "lotus_blush", 0.052),
+            ((0.115, 0.145, 0.155), "lotus_blush", "copper_glow", 0.052),
+            ((-0.115, -0.02, 0.168), "flannel_coral", "copper_glow", 0.050),
+            ((0.115, -0.03, 0.165), "flower_violet", "leaf_lime", 0.048),
+            ((0.0, -0.08, 0.188), "lotus_blush", "copper_glow", 0.044),
+        ]
+        for fpos, petal_sw, core_sw, rad in flowers:
+            add_icosphere(bm, 0, rad, scale=(1.15, 0.65, 1.15), center=fpos, swatch=petal_sw)
+            add_icosphere(bm, 0, rad * 0.48, center=(fpos[0], fpos[1] - 0.015, fpos[2] + 0.01), swatch=core_sw)
+        # Sage & lime leaves tucked around flowers
+        for lpos, lrot in [
+            ((-0.05, 0.18, 0.195), (0.2, -0.4, 0.3)),
+            ((0.09, 0.18, 0.195), (0.2, 0.4, -0.3)),
+            ((-0.14, 0.02, 0.175), (-0.1, -0.5, 0.4)),
+            ((0.14, 0.02, 0.175), (-0.1, 0.5, -0.4)),
+        ]:
+            add_box(bm, (0.048, 0.10, 0.02), center=lpos, rot=lrot, swatch="leaf_lime", taper_top=0.35)
+
+    # =========================================================================
+    # UNIQUE HERO WEAPONS (mounted on upright identity socket_hand_r / socket_hand_l)
+    # In Blender space: -Y = forward (Three.js +Z), +Z = up (Three.js +Y)
+    # =========================================================================
+
+    def weapon_kael_dagger(bm):
+        """Kael's Climbing Piton-Dagger (mounted in BOTH hands for Twin Climbing Daggers!)."""
+        # Wrapped leather handle gripped in fist at origin, pointing boldly forward (-Y) & slightly up
+        add_cylinder(bm, 6, 0.026, 0.024, 0.18, center=(0, 0.0, 0.0), rot=(math.pi / 2, 0, 0), swatch="leather_dark")
+        add_icosphere(bm, 0, 0.036, center=(0, 0.095, 0.0), swatch="brass_bright")
+        # Angled brass crossguard
+        add_box(bm, (0.11, 0.028, 0.038), center=(0, -0.085, 0.0), swatch="compass_gold")
+        # Bold faceted alpine climbing blade extending clearly forward (-Y)
+        add_box(bm, (0.026, 0.40, 0.068), center=(0, -0.29, 0.015), rot=(0.06, 0, 0), swatch="granite_lit", taper_top=0.32)
+        add_box(bm, (0.018, 0.17, 0.056), center=(0, -0.48, 0.042), rot=(0.32, 0, 0), swatch="snow_lit", taper_top=0.16)
+        # Climbing piton hook spur along bottom edge
+        add_box(bm, (0.022, 0.075, 0.092), center=(0, -0.34, -0.048), rot=(-0.45, 0, 0), swatch="iron_dark", taper_top=0.25)
+
+    def weapon_bram_wrench_hammer(bm):
+        """Bram's Brass Wrench-Hammer (gripped right-side-up, heavy brass hammer & forked wrench forward!)."""
+        # Sturdy leather-wrapped shaft extending forward (-Y) and angled slightly upward (+Z)
+        add_cylinder(bm, 6, 0.028, 0.032, 0.62, center=(0, -0.20, 0.08), rot=(math.pi / 2 - 0.35, 0, 0), swatch="leather_brown")
+        add_cylinder(bm, 6, 0.038, 0.038, 0.09, center=(0, 0.09, -0.02), rot=(math.pi / 2 - 0.35, 0, 0), swatch="iron_dark")
+        # Central brass cog hub at front-top of shaft
+        add_cylinder(bm, 8, 0.082, 0.082, 0.085, center=(0, -0.48, 0.18), rot=(0, math.pi / 2, 0), swatch="brass_bright")
+        # Heavy octagonal brass hammer face pointing UP-FORWARD (+Z)
+        add_cylinder(bm, 8, 0.088, 0.078, 0.20, center=(0, -0.48, 0.30), swatch="larch_gold")
+        add_cylinder(bm, 8, 0.098, 0.098, 0.038, center=(0, -0.48, 0.40), swatch="copper_glow")
+        # Forked crescent wrench jaws on underside (-Z)
+        add_box(bm, (0.065, 0.13, 0.095), center=(0, -0.48, 0.09), swatch="bronze_lit")
+        add_box(bm, (0.058, 0.044, 0.125), center=(0, -0.54, 0.01), rot=(0.24, 0, 0), swatch="brass_bright", taper_top=0.65)
+        add_box(bm, (0.058, 0.044, 0.125), center=(0, -0.42, 0.01), rot=(-0.24, 0, 0), swatch="brass_bright", taper_top=0.65)
+
+    def weapon_sera_tide_orb(bm):
+        """Sera's Water Splash Focus Prism (floating aqua crystal + orbiting foam shards)."""
+        add_icosphere(bm, 0, 0.10, scale=(0.88, 1.15, 0.88), center=(0, -0.18, 0.04), swatch="lagoon_aqua", mat_idx=2)
+        add_icosphere(bm, 0, 0.055, center=(0, -0.18, 0.04), swatch="biolum_cyan", mat_idx=1)
+        for pos in [(0.12, -0.20, 0.08), (-0.11, -0.16, -0.02), (0.02, -0.28, 0.11)]:
+            add_icosphere(bm, 0, 0.028, scale=(0.7, 1.3, 0.7), center=pos, swatch="solis_foam", mat_idx=1)
+
+    def weapon_lyra_shortbow(bm):
+        """Lyra's Woodland Cedar Shortbow (held cleanly forward-outward in left hand with nocked arrow!)."""
+        ox, oy = 0.055, -0.12
+        # Central sage-wrapped grip
+        add_cylinder(bm, 6, 0.026, 0.026, 0.19, center=(ox, oy, 0.0), swatch="leaf_sage")
+        # Upper & lower curved cedar bow limbs
+        add_box(bm, (0.038, 0.046, 0.36), center=(ox, oy + 0.04, 0.23), rot=(0.35, 0, 0), swatch="wood_cedar_lit", taper_top=0.65)
+        add_box(bm, (0.032, 0.040, 0.28), center=(ox, oy + 0.15, 0.46), rot=(0.78, 0, 0), swatch="wood_cedar_warm", taper_top=0.5)
+        add_box(bm, (0.038, 0.046, 0.36), center=(ox, oy + 0.04, -0.23), rot=(-0.35, 0, 0), swatch="wood_cedar_lit", taper_top=0.65)
+        add_box(bm, (0.032, 0.040, 0.28), center=(ox, oy + 0.15, -0.46), rot=(-0.78, 0, 0), swatch="wood_cedar_warm", taper_top=0.5)
+        # Golden horn limb tips
+        for sz in (0.56, -0.56):
+            add_icosphere(bm, 0, 0.032, center=(ox, oy + 0.24, sz), swatch="larch_gold")
+        # Taut cream bowstring
+        add_cylinder(bm, 4, 0.009, 0.009, 1.10, center=(ox, oy + 0.24, 0.0), swatch="cloth_cream")
+        # Nocked woodland arrow pointing cleanly forward (-Y)
+        add_cylinder(bm, 5, 0.014, 0.014, 0.56, center=(ox + 0.028, oy - 0.03, 0.02), rot=(math.pi / 2, 0, 0), swatch="wood_cedar_lit")
+        add_box(bm, (0.032, 0.082, 0.026), center=(ox + 0.028, oy - 0.32, 0.02), swatch="snow_lit", taper_top=0.15)
+        add_box(bm, (0.048, 0.082, 0.014), center=(ox + 0.028, oy + 0.20, 0.02), swatch="leaf_lime")
+
+    make_and_export("face_kael.glb", "FaceKael", face_kael, 1.4, -1.6)
+    make_and_export("face_bram.glb", "FaceBram", face_bram, 2.4, -1.6)
+    make_and_export("face_sera.glb", "FaceSera", face_sera, 3.4, -1.6, use_emissive=True, use_glass=True)
+    make_and_export("face_lyra.glb", "FaceLyra", face_lyra, 4.4, -1.6)
+
+    make_and_export("weapon_kael_dagger.glb", "WeaponKaelDagger", weapon_kael_dagger, 1.4, -3.0)
+    make_and_export("weapon_bram_wrench_hammer.glb", "WeaponBramWrenchHammer", weapon_bram_wrench_hammer, 2.4, -3.0)
+    make_and_export("weapon_sera_tide_orb.glb", "WeaponSeraTideOrb", weapon_sera_tide_orb, 3.4, -3.0, use_emissive=True, use_glass=True)
+    make_and_export("weapon_lyra_shortbow.glb", "WeaponLyraShortbow", weapon_lyra_shortbow, 4.4, -3.0)
 
     save_blend_file("characters")
     return exported

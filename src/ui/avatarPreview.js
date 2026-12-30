@@ -1,10 +1,15 @@
 import * as THREE from 'three';
 import { assets } from '../core/assets.js';
+import { WaterHairEmitter } from '../world/waterHairVfx.js';
 
 /**
  * Live Rotating 3D Preview Renderer for the Avatar Selector Screen.
- * Renders the actual rigged avatar_base.glb on a Briarhaven flat-shaded stone plinth
- * and immediately updates outfit color swatches, hats, and backpacks on selection.
+ * Renders the rigged avatar_base.glb with:
+ *   - Monotonic async generation guard (prevents stacked hats on rapid clicks!)
+ *   - Unique per-hero flat-shaded face & hairstyle (Kael, Bram, Sera, Lyra)
+ *   - Sera's live upward-flowing animated water-hair droplets (WaterHairEmitter)
+ *   - Signature hero weapons (Twin Daggers, Brass Wrench-Hammer, Tide Orb, Shortbow)
+ *   - Live outfit tinting, optional headgear, and backpack attachments
  */
 export class AvatarPreviewRenderer {
   constructor(canvas, state) {
@@ -13,6 +18,7 @@ export class AvatarPreviewRenderer {
     this.active = false;
     this._rafId = null;
     this._lastTime = 0;
+    this._appearanceSeq = 0;
 
     this.renderer = new THREE.WebGLRenderer({
       canvas,
@@ -24,16 +30,16 @@ export class AvatarPreviewRenderer {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(36, 1, 0.1, 40);
-    this.camera.position.set(0, 1.38, 3.35);
-    this.camera.lookAt(0, 1.0, 0);
+    this.camera = new THREE.PerspectiveCamera(35, 1, 0.1, 40);
+    this.camera.position.set(0, 1.38, 3.05);
+    this.camera.lookAt(0, 1.05, 0);
 
     // Warm sun + cool indigo bounce matching docs/art-bible.md
-    const sun = new THREE.DirectionalLight('#FFE8C2', 2.4);
+    const sun = new THREE.DirectionalLight('#FFE8C2', 2.45);
     sun.position.set(3.2, 4.5, 3.8);
     this.scene.add(sun);
-    this.scene.add(new THREE.HemisphereLight('#6CC7D1', '#0B5C6F', 1.0));
-    this.scene.add(new THREE.AmbientLight('#07215A', 0.38));
+    this.scene.add(new THREE.HemisphereLight('#6CC7D1', '#0B5C6F', 1.05));
+    this.scene.add(new THREE.AmbientLight('#07215A', 0.36));
 
     // Rotating diorama turntable group
     this.turntable = new THREE.Group();
@@ -55,11 +61,14 @@ export class AvatarPreviewRenderer {
     this.turntable.add(turf);
 
     this.modelRoot = null;
+    this._bodyMeshes = [];
     this.mixer = null;
     this._hatSlot = null;
+    this._faceSlot = null;
     this._packSlot = null;
-    this._mountedHat = null;
-    this._mountedPack = null;
+    this._handRSlot = null;
+    this._handLSlot = null;
+    this._waterHair = null;
 
     // Interactive drag-to-spin
     this._dragging = false;
@@ -88,63 +97,111 @@ export class AvatarPreviewRenderer {
 
   async ensureLoaded() {
     if (this.modelRoot) return;
-    const { scene: model, animations } = await assets.cloneRiggedModel(
-      '/assets/models/characters/avatar_base.glb',
-      { castShadow: false, receiveShadow: false }
-    );
-    model.position.y = 0.05;
-    this.modelRoot = model;
-    this.turntable.add(model);
+    if (this._loadPromise) return this._loadPromise;
 
-    this._hatSlot = model.getObjectByName('socket_head');
-    this._packSlot = model.getObjectByName('socket_back');
+    this._loadPromise = (async () => {
+      const { scene: model, animations } = await assets.cloneRiggedModel(
+        '/assets/models/characters/avatar_base.glb',
+        { castShadow: false, receiveShadow: false }
+      );
+      model.position.y = 0.05;
+      this.modelRoot = model;
+      this._bodyMeshes = [];
+      model.traverse((n) => {
+        if (n.isMesh) this._bodyMeshes.push(n);
+      });
+      this.turntable.add(model);
 
-    this.mixer = new THREE.AnimationMixer(model);
-    const idleClip = animations.find((a) => a.name.toLowerCase().includes('idle')) || animations[0];
-    if (idleClip) this.mixer.clipAction(idleClip).play();
+      this._hatSlot = model.getObjectByName('socket_head');
+      this._faceSlot = model.getObjectByName('socket_face') || model.getObjectByName('Head');
+      this._packSlot = model.getObjectByName('socket_back');
+      this._handRSlot = model.getObjectByName('socket_hand_r');
+      this._handLSlot = model.getObjectByName('socket_hand_l');
+
+      this.mixer = new THREE.AnimationMixer(model);
+      const idleClip = animations.find((a) => a.name.toLowerCase().includes('idle')) || animations[0];
+      if (idleClip) this.mixer.clipAction(idleClip).play();
+    })();
+    return this._loadPromise;
+  }
+
+  _clearSlot(slot) {
+    if (!slot) return;
+    for (let i = slot.children.length - 1; i >= 0; i--) {
+      slot.remove(slot.children[i]);
+    }
   }
 
   async syncAppearance() {
+    const seq = ++this._appearanceSeq;
     await this.ensureLoaded();
+    if (seq !== this._appearanceSeq) return;
+
+    const avatar = this.state.getAvatar();
     const cosmetics = this.state.data.cosmetics;
     const tints = this.state.avatarsData.cosmetics.tints;
     const hats = this.state.avatarsData.cosmetics.hats;
     const packs = this.state.avatarsData.cosmetics.backpacks;
 
     const tint = tints.find((t) => t.id === cosmetics.tintId) || tints[0];
-    const tintedMat = await assets.getTintedAvatarMaterial(tint);
-    this.modelRoot.traverse((node) => {
-      if (node.isMesh) node.material = tintedMat;
-    });
+    const hatDef = hats.find((h) => h.id === cosmetics.hatId);
+    const packDef = packs.find((p) => p.id === cosmetics.backpackId);
+    const facePath = avatar?.appearance?.faceModelPath || null;
+    const rightWeaponPath = avatar?.basicAttack?.rightWeaponPath || null;
+    const leftWeaponPath = avatar?.basicAttack?.leftWeaponPath || null;
 
-    if (this._hatSlot) {
-      if (this._mountedHat) {
-        this._hatSlot.remove(this._mountedHat);
-        this._mountedHat = null;
-      }
-      const hatDef = hats.find((h) => h.id === cosmetics.hatId);
-      if (hatDef?.modelPath) {
-        this._mountedHat = await assets.cloneStaticModel(hatDef.modelPath, {
-          castShadow: false,
-          receiveShadow: false,
-        });
-        this._hatSlot.add(this._mountedHat);
-      }
+    // Resolve all async clones in parallel, THEN check monotonic seq before mutating scene graph!
+    const [tintedMat, faceMesh, hatMesh, packMesh, rightWep, leftWep] = await Promise.all([
+      assets.getTintedAvatarMaterial(tint),
+      facePath ? assets.cloneStaticModel(facePath, { castShadow: false, receiveShadow: false }) : null,
+      hatDef?.modelPath ? assets.cloneStaticModel(hatDef.modelPath, { castShadow: false, receiveShadow: false }) : null,
+      packDef?.modelPath ? assets.cloneStaticModel(packDef.modelPath, { castShadow: false, receiveShadow: false }) : null,
+      rightWeaponPath ? assets.cloneStaticModel(rightWeaponPath, { castShadow: false, receiveShadow: false }) : null,
+      leftWeaponPath ? assets.cloneStaticModel(leftWeaponPath, { castShadow: false, receiveShadow: false }) : null,
+    ]);
+
+    // Stale async request -> discard so hats/weapons NEVER stack!
+    if (seq !== this._appearanceSeq) return;
+
+    // 1. Tint ONLY the base body mesh (preserves unique face/hair/water/flower/weapon palette colors!)
+    for (const mesh of this._bodyMeshes) {
+      mesh.material = tintedMat;
     }
 
-    if (this._packSlot) {
-      if (this._mountedPack) {
-        this._packSlot.remove(this._mountedPack);
-        this._mountedPack = null;
-      }
-      const packDef = packs.find((p) => p.id === cosmetics.backpackId);
-      if (packDef?.modelPath) {
-        this._mountedPack = await assets.cloneStaticModel(packDef.modelPath, {
-          castShadow: false,
-          receiveShadow: false,
-        });
-        this._packSlot.add(this._mountedPack);
-      }
+    // 2. Mount unique Hero Face & Hairstyle (+ Sera upward-flowing water droplets!)
+    if (this._waterHair) {
+      this._waterHair.dispose();
+      this._waterHair = null;
+    }
+    this._clearSlot(this._faceSlot);
+    if (this._faceSlot && faceMesh) {
+      this._faceSlot.add(faceMesh);
+    }
+    if (this._faceSlot && avatar?.appearance?.upwardWaterHair) {
+      this._waterHair = new WaterHairEmitter(16);
+      this._faceSlot.add(this._waterHair.group);
+    }
+
+    // 3. Mount optional Headgear cleanly (never stacks!)
+    this._clearSlot(this._hatSlot);
+    if (this._hatSlot && hatMesh) {
+      this._hatSlot.add(hatMesh);
+    }
+
+    // 4. Mount Backpack cleanly
+    this._clearSlot(this._packSlot);
+    if (this._packSlot && packMesh) {
+      this._packSlot.add(packMesh);
+    }
+
+    // 5. Mount Signature Hero Weapons (Twin Daggers, Brass Wrench-Hammer, Tide Orb, Shortbow)
+    this._clearSlot(this._handRSlot);
+    if (this._handRSlot && rightWep) {
+      this._handRSlot.add(rightWep);
+    }
+    this._clearSlot(this._handLSlot);
+    if (this._handLSlot && leftWep) {
+      this._handLSlot.add(leftWep);
     }
   }
 
@@ -180,6 +237,7 @@ export class AvatarPreviewRenderer {
     this._lastTime = now;
 
     if (this.mixer) this.mixer.update(dt);
+    if (this._waterHair) this._waterHair.update(dt);
     if (!this._dragging) {
       this.turntable.rotation.y += dt * 0.55;
     }

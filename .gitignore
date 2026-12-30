@@ -11,9 +11,11 @@ website/public/downloads/android/*.aab
 *.local
 .DS_Store
 
-# Blender backup files
+# Blender backup files & Python bytecode
 *.blend1
 *.blend2
+__pycache__/
+*.pyc
 
 # Tauri v2 Rust build artifacts
 src-tauri/target/

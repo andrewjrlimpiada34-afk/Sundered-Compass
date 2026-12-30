@@ -9,8 +9,10 @@
     "baseMeshTriTarget": 648,
     "sockets": {
       "head": "socket_head",
+      "face": "socket_face",
       "back": "socket_back",
-      "rightHand": "socket_hand_r"
+      "rightHand": "socket_hand_r",
+      "leftHand": "socket_hand_l"
     },
     "sharedAnimations": [
       "idle",
@@ -32,8 +34,43 @@
       "meshVariant": "wayfarer_scout_torso",
       "defaultCosmetics": {
         "tintId": "tint_briarhaven_crimson",
-        "hatId": "hat_wayfarer_brim",
+        "hatId": "hat_none",
         "backpackId": "pack_canvas_trail"
+      },
+      "appearance": {
+        "faceModelPath": "/assets/models/characters/face_kael.glb",
+        "upwardWaterHair": false,
+        "lookSummary": "Clean-cut windswept hair, clean-shaven jaw"
+      },
+      "basicAttack": {
+        "id": "atk_twin_daggers",
+        "name": "Twin Climbing Daggers",
+        "kind": "melee",
+        "icon": "weapon_daggers",
+        "damage": 18,
+        "hits": 2,
+        "staminaCost": 6,
+        "cooldownSec": 0.42,
+        "rangeMeters": 3.4,
+        "staggerSec": 0.15,
+        "rightWeaponPath": "/assets/models/characters/weapon_kael_dagger.glb",
+        "leftWeaponPath": "/assets/models/characters/weapon_kael_dagger.glb",
+        "summary": "Fast twin-blade close slashes with dual hooked climbing daggers."
+      },
+      "ability": {
+        "id": "ability_tempest_dash",
+        "name": "Tempest Dash",
+        "role": "Skirmisher / Burst",
+        "icon": "ability_tempest",
+        "cardText": "Blitz forward in a razor wind streak, slicing through opponents and knocking them off balance.",
+        "cooldownSec": 7.0,
+        "staminaCost": 22,
+        "damage": 38,
+        "dashDistanceMeters": 10.5,
+        "dashDurationSec": 0.28,
+        "iFramesSec": 0.4,
+        "staggerSec": 0.85,
+        "voiceClip": "/assets/audio/voices/kael_tempest_dash.wav"
       },
       "accentColorHex": "#F4606C",
       "perk": {
@@ -64,8 +101,45 @@
       "meshVariant": "wayfarer_tinker_torso",
       "defaultCosmetics": {
         "tintId": "tint_birch_cream",
-        "hatId": "hat_tinker_goggles",
+        "hatId": "hat_none",
         "backpackId": "pack_tinker_satchel"
+      },
+      "appearance": {
+        "faceModelPath": "/assets/models/characters/face_bram.glb",
+        "upwardWaterHair": false,
+        "lookSummary": "Handlebar hunter mustache, weathered brows & cheek scar"
+      },
+      "basicAttack": {
+        "id": "atk_wrench_hammer",
+        "name": "Brass Wrench-Hammer",
+        "kind": "melee",
+        "icon": "weapon_wrench",
+        "damage": 22,
+        "hits": 1,
+        "staminaCost": 9,
+        "cooldownSec": 0.68,
+        "rangeMeters": 3.7,
+        "staggerSec": 0.38,
+        "rightWeaponPath": "/assets/models/characters/weapon_bram_wrench_hammer.glb",
+        "leftWeaponPath": null,
+        "summary": "Heavy cleaving brass hammer swing that jolts nearby foes."
+      },
+      "ability": {
+        "id": "ability_arc_coil",
+        "name": "Arc Coil",
+        "role": "Gadget / Crowd Control",
+        "icon": "ability_coil",
+        "cardText": "Drop a brass clockwork coil that zaps nearby opponents with chaining lightning and jolts them stiff.",
+        "cooldownSec": 15.0,
+        "staminaCost": 26,
+        "damagePerZap": 16,
+        "durationSec": 5.5,
+        "zapIntervalSec": 1.1,
+        "maxTargets": 3,
+        "radiusMeters": 9.5,
+        "stunSec": 1.8,
+        "highlightRadiusMeters": 20,
+        "voiceClip": "/assets/audio/voices/bram_arc_coil.wav"
       },
       "accentColorHex": "#E8B858",
       "perk": {
@@ -96,8 +170,48 @@
       "meshVariant": "wayfarer_mariner_torso",
       "defaultCosmetics": {
         "tintId": "tint_meadow_sage",
-        "hatId": "hat_mariner_cap",
+        "hatId": "hat_none",
         "backpackId": "pack_kelp_drybag"
+      },
+      "appearance": {
+        "faceModelPath": "/assets/models/characters/face_sera.glb",
+        "upwardWaterHair": true,
+        "lookSummary": "Upward-flowing aqua water hair with rising droplets"
+      },
+      "basicAttack": {
+        "id": "atk_water_splash",
+        "name": "Water Splash",
+        "kind": "ranged",
+        "projectileType": "water_splash",
+        "icon": "weapon_splash",
+        "damage": 15,
+        "hits": 1,
+        "staminaCost": 7,
+        "cooldownSec": 0.52,
+        "rangeMeters": 15.5,
+        "projectileSpeed": 24.0,
+        "staggerSec": 0.15,
+        "rightWeaponPath": "/assets/models/characters/weapon_sera_tide_orb.glb",
+        "leftWeaponPath": null,
+        "summary": "Mid-range faceted aqua splash bolt bursting into seafoam droplets."
+      },
+      "ability": {
+        "id": "ability_riptide_surge",
+        "name": "Riptide Surge",
+        "role": "Breaker / Knockback & Shield",
+        "icon": "ability_riptide",
+        "cardText": "Unleash a crashing wave ring that hurls opponents back, slows their chase, and briefly shields you.",
+        "cooldownSec": 13.5,
+        "staminaCost": 24,
+        "damage": 28,
+        "radiusMeters": 7.5,
+        "knockbackMeters": 7.2,
+        "slowSec": 3.5,
+        "slowMult": 0.48,
+        "shieldSec": 6.0,
+        "waterSpeedBoostSec": 4.2,
+        "oxygenRefillFraction": 0.25,
+        "voiceClip": "/assets/audio/voices/sera_riptide_surge.wav"
       },
       "accentColorHex": "#4CD1C8",
       "perk": {
@@ -129,8 +243,46 @@
       "meshVariant": "wayfarer_naturalist_torso",
       "defaultCosmetics": {
         "tintId": "tint_meadow_sage",
-        "hatId": "hat_leaf_hood",
+        "hatId": "hat_none",
         "backpackId": "pack_herb_basket"
+      },
+      "appearance": {
+        "faceModelPath": "/assets/models/characters/face_lyra.glb",
+        "upwardWaterHair": false,
+        "lookSummary": "Flower-adorned high ponytail & rosy meadow features"
+      },
+      "basicAttack": {
+        "id": "atk_shortbow",
+        "name": "Woodland Shortbow",
+        "kind": "ranged",
+        "projectileType": "arrow",
+        "icon": "weapon_bow",
+        "damage": 16,
+        "hits": 1,
+        "staminaCost": 7,
+        "cooldownSec": 0.56,
+        "rangeMeters": 18.5,
+        "projectileSpeed": 30.0,
+        "staggerSec": 0.12,
+        "rightWeaponPath": null,
+        "leftWeaponPath": "/assets/models/characters/weapon_lyra_shortbow.glb",
+        "summary": "Long-range cedar shortbow loosing swift leaf-fletched arrows."
+      },
+      "ability": {
+        "id": "ability_bramble_snare",
+        "name": "Bramble Snare",
+        "role": "Trapper / Root & Sustain",
+        "icon": "ability_bramble",
+        "cardText": "Raise thorny low-poly vines that root opponents in place, chip them down, and restore a bit of health and stamina.",
+        "cooldownSec": 13.0,
+        "staminaCost": 22,
+        "durationSec": 3.8,
+        "radiusMeters": 6.5,
+        "dotPerSec": 12,
+        "hpSiphonPerTarget": 8,
+        "staminaSiphonPerTarget": 10,
+        "spoorRadiusMeters": 24,
+        "voiceClip": "/assets/audio/voices/lyra_bramble_snare.wav"
       },
       "accentColorHex": "#A2AB74",
       "perk": {

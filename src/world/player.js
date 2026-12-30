@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { assets } from '../core/assets.js';
 import { createContactShadow } from './terrainUtils.js';
+import { WaterHairEmitter } from './waterHairVfx.js';
 
 /**
  * Playable Wayfarer Character Controller wired to avatar_base.glb.
@@ -42,15 +43,24 @@ export class PlayerController {
     this.root.add(this.contactShadow);
 
     this.modelRoot = null;
+    this._bodyMeshes = [];
     this.mixer = null;
     this.actions = {};
     this.currentAction = null;
     this._interactAnimTimer = 0;
+    this._appearanceSeq = 0;
+
+    // Combat & Active Ability runtime hooks (Tempest Dash, i-frames, Sera water boost)
+    this.dashState = null; // { dirX, dirZ, speed, remaining, lift }
+    this.invulnTimer = 0;
+    this.waterSpeedBoostTimer = 0;
 
     this._hatSlot = null;
+    this._faceSlot = null;
     this._packSlot = null;
-    this._mountedHat = null;
-    this._mountedPack = null;
+    this._handRSlot = null;
+    this._handLSlot = null;
+    this._waterHair = null;
 
     this._forwardVec = new THREE.Vector3();
     this._rightVec = new THREE.Vector3();
@@ -62,10 +72,17 @@ export class PlayerController {
       '/assets/models/characters/avatar_base.glb'
     );
     this.modelRoot = model;
+    this._bodyMeshes = [];
+    model.traverse((n) => {
+      if (n.isMesh) this._bodyMeshes.push(n);
+    });
     this.root.add(model);
 
     this._hatSlot = model.getObjectByName('socket_head');
+    this._faceSlot = model.getObjectByName('socket_face') || model.getObjectByName('Head');
     this._packSlot = model.getObjectByName('socket_back');
+    this._handRSlot = model.getObjectByName('socket_hand_r');
+    this._handLSlot = model.getObjectByName('socket_hand_l');
 
     this.mixer = new THREE.AnimationMixer(model);
     for (const clip of animations) {
@@ -128,47 +145,102 @@ export class PlayerController {
     this.isClimbing = false;
   }
 
+  _clearSlot(slot) {
+    if (!slot) return;
+    for (let i = slot.children.length - 1; i >= 0; i--) {
+      slot.remove(slot.children[i]);
+    }
+  }
+
   async applyAppearance() {
     if (!this.modelRoot) return;
+    const seq = ++this._appearanceSeq;
+
+    const avatar = this.state.getAvatar();
     const cosmetics = this.state.data.cosmetics;
     const tints = this.state.avatarsData.cosmetics.tints;
     const hats = this.state.avatarsData.cosmetics.hats;
     const packs = this.state.avatarsData.cosmetics.backpacks;
 
-    // 1. Outfit color tint
     const tint = tints.find((t) => t.id === cosmetics.tintId) || tints[0];
-    const tintedMat = await assets.getTintedAvatarMaterial(tint);
-    this.modelRoot.traverse((node) => {
-      if (node.isMesh) {
-        node.material = tintedMat;
-      }
-    });
+    const hatDef = hats.find((h) => h.id === cosmetics.hatId);
+    const packDef = packs.find((p) => p.id === cosmetics.backpackId);
+    const facePath = avatar?.appearance?.faceModelPath || null;
+    const rightWeaponPath = avatar?.basicAttack?.rightWeaponPath || null;
+    const leftWeaponPath = avatar?.basicAttack?.leftWeaponPath || null;
 
-    // 2. Hat attachment onto socket_head
-    if (this._hatSlot) {
-      if (this._mountedHat) {
-        this._hatSlot.remove(this._mountedHat);
-        this._mountedHat = null;
-      }
-      const hatDef = hats.find((h) => h.id === cosmetics.hatId);
-      if (hatDef?.modelPath) {
-        this._mountedHat = await assets.cloneStaticModel(hatDef.modelPath);
-        this._hatSlot.add(this._mountedHat);
-      }
+    const [tintedMat, faceMesh, hatMesh, packMesh, rightWep, leftWep] = await Promise.all([
+      assets.getTintedAvatarMaterial(tint),
+      facePath ? assets.cloneStaticModel(facePath) : null,
+      hatDef?.modelPath ? assets.cloneStaticModel(hatDef.modelPath) : null,
+      packDef?.modelPath ? assets.cloneStaticModel(packDef.modelPath) : null,
+      rightWeaponPath ? assets.cloneStaticModel(rightWeaponPath) : null,
+      leftWeaponPath ? assets.cloneStaticModel(leftWeaponPath) : null,
+    ]);
+
+    if (seq !== this._appearanceSeq) return;
+
+    // 1. Apply outfit tint ONLY to base body meshes (keeps face/hair/weapons palette authentic!)
+    for (const mesh of this._bodyMeshes) {
+      mesh.material = tintedMat;
     }
 
-    // 3. Backpack attachment onto socket_back
-    if (this._packSlot) {
-      if (this._mountedPack) {
-        this._packSlot.remove(this._mountedPack);
-        this._mountedPack = null;
-      }
-      const packDef = packs.find((p) => p.id === cosmetics.backpackId);
-      if (packDef?.modelPath) {
-        this._mountedPack = await assets.cloneStaticModel(packDef.modelPath);
-        this._packSlot.add(this._mountedPack);
-      }
+    // 2. Mount unique Hero Face & Hair (+ Sera upward-flowing water droplets!)
+    if (this._waterHair) {
+      this._waterHair.dispose();
+      this._waterHair = null;
     }
+    this._clearSlot(this._faceSlot);
+    if (this._faceSlot && faceMesh) {
+      this._faceSlot.add(faceMesh);
+    }
+    if (this._faceSlot && avatar?.appearance?.upwardWaterHair) {
+      this._waterHair = new WaterHairEmitter(16);
+      this._faceSlot.add(this._waterHair.group);
+    }
+
+    // 3. Mount optional Headgear cleanly (zero stacking!)
+    this._clearSlot(this._hatSlot);
+    if (this._hatSlot && hatMesh) {
+      this._hatSlot.add(hatMesh);
+    }
+
+    // 4. Mount Backpack cleanly
+    this._clearSlot(this._packSlot);
+    if (this._packSlot && packMesh) {
+      this._packSlot.add(packMesh);
+    }
+
+    // 5. Mount Signature Weapons (Twin Daggers, Brass Wrench-Hammer, Tide Orb, Shortbow)
+    this._clearSlot(this._handRSlot);
+    if (this._handRSlot && rightWep) {
+      this._handRSlot.add(rightWep);
+    }
+    this._clearSlot(this._handLSlot);
+    if (this._handLSlot && leftWep) {
+      this._handLSlot.add(leftWep);
+    }
+  }
+
+  startDash({ dirX, dirZ, speed = 34, duration = 0.28, lift = 3.2, iFrames = 0.4 }) {
+    this.dashState = { dirX, dirZ, speed, remaining: duration };
+    this.invulnTimer = Math.max(this.invulnTimer, iFrames);
+    if (!this.world?.isUnderwaterMap && lift > 0) {
+      this.velocity.y = Math.max(this.velocity.y, lift);
+      this.isGrounded = false;
+    }
+    this.facingYaw = Math.atan2(dirX, dirZ);
+    this.root.rotation.y = this.facingYaw;
+    this._playAction('run');
+  }
+
+  getForwardDirection(out = new THREE.Vector3()) {
+    return out.set(Math.sin(this.facingYaw), 0, Math.cos(this.facingYaw)).normalize();
+  }
+
+  triggerAttackAnim(duration = 0.34) {
+    this._interactAnimTimer = Math.max(this._interactAnimTimer, duration);
+    this._playAction('interact');
   }
 
   triggerInteractAnim() {
@@ -189,6 +261,9 @@ export class PlayerController {
   update(dt, { input, cameraController, canControl, elapsed = 0 }) {
     if (!this.modelRoot) return;
     if (this.mixer) this.mixer.update(dt);
+    if (this._waterHair) this._waterHair.update(dt);
+    if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+    if (this.waterSpeedBoostTimer > 0) this.waterSpeedBoostTimer = Math.max(0, this.waterSpeedBoostTimer - dt);
 
     const avatar = this.state.getAvatar();
     const mods = avatar.perk?.modifiers || {};
@@ -274,7 +349,8 @@ export class PlayerController {
       if (this.isSprinting) stamina = Math.max(0, stamina - drainRate * dt);
       else stamina = Math.min(maxStamina, stamina + 20 * dt);
 
-      const swimSpd = this.isSprinting ? 7.8 : 5.1;
+      const boost = this.waterSpeedBoostTimer > 0 ? 1.35 : 1.0;
+      const swimSpd = (this.isSprinting ? 7.8 : 5.1) * boost;
       const targetVX = this._moveDir.x * swimSpd * moveMag;
       const targetVZ = this._moveDir.z * swimSpd * moveMag;
 
@@ -422,7 +498,17 @@ export class PlayerController {
     const targetSpeed =
       (this.isSwimming ? 3.4 : this.isSprinting ? sprintSpeed : walkSpeed * moveMag) * slopeFactor;
 
-    if (wantsMove) {
+    // Kael Tempest Dash active blitz overrides normal horizontal inertia cleanly
+    if (this.dashState && this.dashState.remaining > 0) {
+      this.dashState.remaining -= dt;
+      this.velocity.x = this.dashState.dirX * this.dashState.speed;
+      this.velocity.z = this.dashState.dirZ * this.dashState.speed;
+      if (this.dashState.remaining <= 0) {
+        this.dashState = null;
+        this.velocity.x *= 0.35;
+        this.velocity.z *= 0.35;
+      }
+    } else if (wantsMove) {
       this.velocity.x = THREE.MathUtils.lerp(this.velocity.x, this._moveDir.x * targetSpeed, 1 - Math.exp(-12 * dt));
       this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, this._moveDir.z * targetSpeed, 1 - Math.exp(-12 * dt));
 

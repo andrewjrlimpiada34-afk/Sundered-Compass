@@ -5,6 +5,7 @@ import { InputManager } from './core/input.js';
 import { SoundManager } from './audio/sound.js';
 import { AmbienceManager } from './audio/ambience.js';
 import { SfxManager } from './audio/sfx.js';
+import { VoiceManager } from './audio/voices.js';
 import { GameScene } from './rendering/scene.js';
 import { ThirdPersonCamera } from './rendering/camera.js';
 import { GraphicsQualityManager } from './rendering/graphics.js';
@@ -12,6 +13,8 @@ import { AtmosphereSystem } from './rendering/atmosphere.js';
 import { QuestEngine } from './simulation/questEngine.js';
 import { WorldManager } from './world/worldManager.js';
 import { PlayerController } from './world/player.js';
+import { CombatSystem } from './world/combatSystem.js';
+import { AbilitySystem } from './world/abilitySystem.js';
 import { UIManager } from './ui/uiManager.js';
 import { ClocktowerChimePuzzle } from './ui/chimePuzzle.js';
 import { MirrorSunPuzzle } from './ui/mirrorPuzzle.js';
@@ -29,11 +32,14 @@ async function bootstrap() {
   const platform = new PlatformBridge(gameState, input, sound);
   const ambience = new AmbienceManager(sound);
   const sfx = new SfxManager(sound);
+  const voices = new VoiceManager(sound);
   const quests = new QuestEngine(gameState);
   const gameScene = new GameScene(canvas);
   const cameraController = new ThirdPersonCamera(window.innerWidth / Math.max(window.innerHeight, 1));
   const graphics = new GraphicsQualityManager(gameScene, cameraController.camera);
   const atmosphere = new AtmosphereSystem(gameScene, gameState, ambience);
+  const combat = new CombatSystem(gameScene.scene, gameState, { sfx });
+  const abilities = new AbilitySystem(gameScene.scene, gameState, { combat, sfx, voices });
 
   let ui = null;
   let chimePuzzle = null;
@@ -75,6 +81,23 @@ async function bootstrap() {
     }
   };
 
+  const handleAttack = () => {
+    if (gameState.runtime.screen !== 'playing' || anyPuzzleOpen() || gameState.runtime.dialogue || gameState.runtime.questLogOpen) return;
+    abilities.triggerBasicAttack(player, cameraController, getActiveWorld());
+  };
+
+  const handleAbility = () => {
+    if (gameState.runtime.screen !== 'playing' || anyPuzzleOpen() || gameState.runtime.dialogue || gameState.runtime.questLogOpen) return;
+    abilities.triggerSignatureAbility(player, cameraController, getActiveWorld());
+  };
+
+  const loadRegionWithEncounters = async (mapId) => {
+    await worldManager.loadMap(mapId, { player, graphics, ambience });
+    atmosphere.onBiomeChanged();
+    abilities.clearTransient();
+    await combat.loadForMap(mapId, worldManager.currentWorld);
+  };
+
   ui = new UIManager(uiRoot, gameState, input, {
     sfx,
     onEmbark: () => {
@@ -82,10 +105,15 @@ async function bootstrap() {
       player.applyAppearance();
     },
     onSelectMap: async (mapDef) => {
-      await worldManager.loadMap(mapDef.id, { player, graphics, ambience });
-      atmosphere.onBiomeChanged();
+      await loadRegionWithEncounters(mapDef.id);
     },
     onInteractClick: handleInteract,
+    onAttackClick: handleAttack,
+    onAbilityClick: handleAbility,
+    onPreviewVoice: (avatarId) => {
+      sound.unlock();
+      voices.playAbilityCallout(avatarId);
+    },
     onOpenWaystones: () => {
       const world = getActiveWorld();
       if (typeof world?.getWaystoneTravelList === 'function') {
@@ -117,11 +145,15 @@ async function bootstrap() {
   gameState.on('graphics', (presetId) => {
     graphics.applyPreset(presetId);
   });
-  gameState.on('avatar', () => player.applyAppearance());
+  gameState.on('avatar', () => {
+    abilities.abilityCooldown = 0;
+    abilities.abilityMaxCooldown = gameState.getAvatar()?.ability?.cooldownSec || 7.0;
+    gameState.updateHud({ abilityCooldown: 0, abilityMaxCooldown: abilities.abilityMaxCooldown });
+    player.applyAppearance();
+  });
   gameState.on('cosmetics', () => player.applyAppearance());
   gameState.on('map', async (mapDef) => {
-    await worldManager.loadMap(mapDef.id, { player, graphics, ambience });
-    atmosphere.onBiomeChanged();
+    await loadRegionWithEncounters(mapDef.id);
   });
   gameState.on('questComplete', () => {
     sfx.playQuestComplete();
@@ -200,6 +232,8 @@ async function bootstrap() {
   });
 
   input.onAction('interact', handleInteract);
+  input.onAction('attack', handleAttack);
+  input.onAction('ability', handleAbility);
 
   input.onAction('headlamp', () => {
     if (gameState.runtime.screen === 'playing' && getActiveWorld()?.isUnderwaterMap) {
@@ -229,7 +263,7 @@ async function bootstrap() {
   gameState.data.activeMapId = initialMapId;
 
   await Promise.all([gameScene.populateClouds(), player.init()]);
-  await worldManager.loadMap(initialMapId, { player, graphics, ambience });
+  await loadRegionWithEncounters(initialMapId);
   graphics.applyPreset(gameState.data.settings.graphicsQuality);
   await platform.init();
 
@@ -290,6 +324,10 @@ async function bootstrap() {
       // Dynamic Day/Night astronomical cycle, Rain/Snow & Lightning/Thunder physics!
       const activeMap = gameState.getMap();
       const isSubmerged = Boolean(world.isUnderwaterMap || activeMap?.environment?.underwaterMode);
+      if (isPlaying) {
+        abilities.update(dt, elapsed, { player, world, isUnderwater: isSubmerged });
+        combat.update(dt, elapsed, { player, world, abilitySystem: abilities, isUnderwater: isSubmerged });
+      }
       atmosphere.update(dt, elapsed, {
         world,
         playerPos: player.position,
@@ -355,6 +393,9 @@ async function bootstrap() {
   window.__sunderedCompass = {
     state: gameState,
     atmosphere,
+    combat,
+    abilities,
+    voices,
     quests,
     graphics,
     player,

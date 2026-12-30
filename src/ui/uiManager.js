@@ -22,7 +22,18 @@ export class UIManager {
     rootEl,
     state,
     input,
-    { onEmbark, onSelectMap, onInteractClick, onOpenWaystones, onTravelWaystone, onReplayFinale, sfx } = {}
+    {
+      onEmbark,
+      onSelectMap,
+      onInteractClick,
+      onAttackClick,
+      onAbilityClick,
+      onPreviewVoice,
+      onOpenWaystones,
+      onTravelWaystone,
+      onReplayFinale,
+      sfx,
+    } = {}
   ) {
     this.root = rootEl;
     this.state = state;
@@ -30,6 +41,9 @@ export class UIManager {
     this.onEmbark = onEmbark;
     this.onSelectMap = onSelectMap;
     this.onInteractClick = onInteractClick;
+    this.onAttackClick = onAttackClick;
+    this.onAbilityClick = onAbilityClick;
+    this.onPreviewVoice = onPreviewVoice;
     this.onOpenWaystones = onOpenWaystones;
     this.onTravelWaystone = onTravelWaystone;
     this.onReplayFinale = onReplayFinale;
@@ -219,6 +233,9 @@ export class UIManager {
           </div>
         </section>
 
+        <!-- Floating Voiced Hero Ability Callout Banner -->
+        <div id="hud-callout-banner" class="hud-callout-banner hidden">TEMPEST DASH!</div>
+
         <div class="hud-bottom-center">
           <div id="hud-interact-prompt" class="panel interact-prompt hidden">
             <span id="hud-interact-key" class="interact-key">E</span>
@@ -229,6 +246,10 @@ export class UIManager {
           </div>
 
           <div class="gauge-stack">
+            <div id="gauge-hp" class="gauge-pill">
+              <span class="gauge-label">HP</span>
+              <div class="gauge-track"><div id="gauge-hp-fill" class="gauge-fill hp" style="width:100%"></div></div>
+            </div>
             <div id="gauge-stamina" class="gauge-pill">
               <span class="gauge-label">STM</span>
               <div class="gauge-track"><div id="gauge-stamina-fill" class="gauge-fill" style="width:100%"></div></div>
@@ -249,9 +270,26 @@ export class UIManager {
             </button>
           </div>
         </div>
+
+        <!-- Desktop Bottom-Right Weapon & Signature Ability Dock (auto-hidden when Touch Controls show) -->
+        <div id="hud-combat-dock" class="hud-combat-dock">
+          <button id="btn-hud-attack" class="combat-dock-btn" type="button" title="Basic Attack (F or Click)">
+            <span class="dock-key">F</span>
+            <span id="hud-attack-ico" class="dock-ico">${renderIcon('weapon_daggers', { size: 24 })}</span>
+            <span id="hud-attack-lbl" class="dock-lbl">Daggers</span>
+          </button>
+          <button id="btn-hud-ability" class="combat-dock-btn ability-dock-btn" type="button" title="Active Ability (R)">
+            <span class="dock-key">R</span>
+            <span id="hud-ability-ico" class="dock-ico">${renderIcon('ability_tempest', { size: 26 })}</span>
+            <span id="hud-ability-lbl" class="dock-lbl">Tempest</span>
+            <span id="hud-ability-cd-mask" class="ability-cd-mask hidden">
+              <span id="hud-ability-cd-text">7.0s</span>
+            </span>
+          </button>
+        </div>
       </section>
 
-      <!-- 5. ANDROID / TOUCH CONTROLS OVERLAY (Customizable Positions & Faceted Icons) -->
+      <!-- 5. ANDROID / TOUCH CONTROLS OVERLAY (Customizable Positions & Faceted Hero Icons) -->
       <section id="touch-overlay" class="touch-overlay hidden">
         <div id="touch-orbit-zone" class="touch-orbit-zone" aria-label="Camera Orbit Drag Zone"></div>
 
@@ -261,6 +299,17 @@ export class UIManager {
           </div>
         </div>
 
+        <button id="touch-btn-attack" class="touch-btn primary attack-btn custom-touch-ctrl" data-cid="attack" type="button" aria-label="Basic Weapon Attack">
+          <span id="touch-attack-ico" class="tb-ico">${renderIcon('weapon_daggers', { size: 24 })}</span>
+          <span class="tb-lbl">ATK</span>
+        </button>
+        <button id="touch-btn-ability" class="touch-btn ability-btn custom-touch-ctrl" data-cid="ability" type="button" aria-label="Hero Signature Ability">
+          <span id="touch-ability-ico" class="tb-ico">${renderIcon('ability_tempest', { size: 24 })}</span>
+          <span id="touch-ability-lbl" class="tb-lbl">SKILL</span>
+          <span id="touch-ability-cd" class="ability-cd-mask hidden">
+            <span id="touch-ability-cd-text">7s</span>
+          </span>
+        </button>
         <button id="touch-btn-quest" class="touch-btn custom-touch-ctrl" data-cid="quest" type="button" aria-label="Quest Journal">
           <span class="tb-ico">${renderIcon('bag', { size: 22 })}</span>
           <span class="tb-lbl">QUEST</span>
@@ -673,7 +722,17 @@ export class UIManager {
       compassObjPip: this.root.querySelector('#compass-obj-pip'),
       compassWeatherIcon: this.root.querySelector('#compass-weather-icon'),
       compassWeatherText: this.root.querySelector('#compass-weather-text'),
+      calloutBanner: this.root.querySelector('#hud-callout-banner'),
+      gaugeHp: this.root.querySelector('#gauge-hp'),
+      hpFill: this.root.querySelector('#gauge-hp-fill'),
       staminaFill: this.root.querySelector('#gauge-stamina-fill'),
+      combatDock: this.root.querySelector('#hud-combat-dock'),
+      hudAttackIco: this.root.querySelector('#hud-attack-ico'),
+      hudAttackLbl: this.root.querySelector('#hud-attack-lbl'),
+      hudAbilityIco: this.root.querySelector('#hud-ability-ico'),
+      hudAbilityLbl: this.root.querySelector('#hud-ability-lbl'),
+      hudAbilityCdMask: this.root.querySelector('#hud-ability-cd-mask'),
+      hudAbilityCdText: this.root.querySelector('#hud-ability-cd-text'),
       btnWaystones: this.root.querySelector('#btn-hud-waystones'),
       gaugeWarmth: this.root.querySelector('#gauge-warmth'),
       warmthFill: this.root.querySelector('#gauge-warmth-fill'),
@@ -688,6 +747,13 @@ export class UIManager {
       promptLabel: this.root.querySelector('#hud-interact-label'),
       promptSub: this.root.querySelector('#hud-interact-sub'),
       fpsPill: this.root.querySelector('#hud-fps-pill'),
+      touchAttack: this.root.querySelector('#touch-btn-attack'),
+      touchAttackIco: this.root.querySelector('#touch-attack-ico'),
+      touchAbility: this.root.querySelector('#touch-btn-ability'),
+      touchAbilityIco: this.root.querySelector('#touch-ability-ico'),
+      touchAbilityLbl: this.root.querySelector('#touch-ability-lbl'),
+      touchAbilityCd: this.root.querySelector('#touch-ability-cd'),
+      touchAbilityCdText: this.root.querySelector('#touch-ability-cd-text'),
       touchInteract: this.root.querySelector('#touch-btn-interact'),
       touchInteractIco: this.root.querySelector('#touch-interact-ico'),
       touchInteractLbl: this.root.querySelector('#touch-interact-lbl'),
@@ -699,6 +765,8 @@ export class UIManager {
       touchLampIco: this.root.querySelector('#touch-lamp-ico'),
       touchControls: {
         stick: this.root.querySelector('#touch-stick-zone'),
+        attack: this.root.querySelector('#touch-btn-attack'),
+        ability: this.root.querySelector('#touch-btn-ability'),
         interact: this.root.querySelector('#touch-btn-interact'),
         jump: this.root.querySelector('#touch-btn-jump'),
         sprint: this.root.querySelector('#touch-btn-sprint'),
@@ -727,6 +795,8 @@ export class UIManager {
       stickBase: this.root.querySelector('#touch-stick-base'),
       stickKnob: this.root.querySelector('#touch-stick-knob'),
       orbitZone: this.root.querySelector('#touch-orbit-zone'),
+      btnAttack: this.root.querySelector('#touch-btn-attack'),
+      btnAbility: this.root.querySelector('#touch-btn-ability'),
       btnInteract: this.root.querySelector('#touch-btn-interact'),
       btnJump: this.root.querySelector('#touch-btn-jump'),
       btnSprint: this.root.querySelector('#touch-btn-sprint'),
@@ -841,6 +911,12 @@ export class UIManager {
     });
     this.root.querySelector('#hud-interact-prompt').addEventListener('click', () => {
       this.onInteractClick?.();
+    });
+    this.root.querySelector('#btn-hud-attack').addEventListener('click', () => {
+      this.onAttackClick?.();
+    });
+    this.root.querySelector('#btn-hud-ability').addEventListener('click', () => {
+      this.onAbilityClick?.();
     });
     this.root.querySelector('#btn-hud-lamp').addEventListener('click', () => {
       this.input.triggerAction('headlamp');
@@ -1188,6 +1264,9 @@ export class UIManager {
 
     // Strip PC keyboard badges ('E', '· Tab') automatically when playing on touch/Android
     this._hud.promptKey.classList.toggle('hidden', isTouch);
+    if (this._hud.combatDock) {
+      this._hud.combatDock.classList.toggle('hidden', isTouch);
+    }
     const kickerText = isTouch ? 'Active Quest' : 'Active Quest · Tab';
     if (this._hud.questKicker.textContent !== kickerText) {
       this._hud.questKicker.textContent = kickerText;
@@ -1223,15 +1302,48 @@ export class UIManager {
     const selectedAvatar = this.state.getAvatar();
     const cosmetics = this.state.data.cosmetics;
 
-    // Perk Card
+    // Passive Perk + Basic Weapon + Signature Active Ability Card (with Voice Preview!)
+    const ab = selectedAvatar.ability;
+    const atk = selectedAvatar.basicAttack;
     const epTag = this.state.data.epilogueUnlocked
-      ? '<div style="margin-top:6px;font-size:0.74rem;color:var(--gold);font-weight:800;">★ Free-Roam Epilogue: All 4 Wayfarers &amp; Regional Cosmetics Unlocked!</div>'
+      ? '<div style="margin-top:6px;font-size:0.72rem;color:var(--gold);font-weight:800;">★ Free-Roam Epilogue: All Cosmetics Unlocked!</div>'
       : '';
-    this.root.querySelector('#avatar-perk-card').innerHTML = `
-      <h4>${selectedAvatar.name} · ${selectedAvatar.classTitle} — ${selectedAvatar.perk.name}</h4>
-      <p>${selectedAvatar.perk.summary}</p>
+    const cardEl = this.root.querySelector('#avatar-perk-card');
+    cardEl.innerHTML = `
+      <div class="perk-head-row">
+        <h4>${selectedAvatar.name} · ${selectedAvatar.classTitle}</h4>
+        <button id="btn-preview-voice" class="btn-voice-preview" type="button" title="Hear Ability Voice Callout">
+          ${renderIcon('audio', { size: 14 })}
+          <span>Voice</span>
+        </button>
+      </div>
+      <p class="perk-passive"><strong>${selectedAvatar.perk.name}:</strong> ${selectedAvatar.perk.summary}</p>
+      ${
+        atk
+          ? `<div class="perk-weapon-row">${renderIcon(atk.icon, { size: 16 })}<span><strong>Weapon:</strong> ${atk.name} (${atk.kind === 'ranged' ? 'Ranged' : 'Melee'} · ${atk.staminaCost} STM)</span></div>`
+          : ''
+      }
+      ${
+        ab
+          ? `<div class="ability-card-box">
+              <div class="ab-card-head">
+                ${renderIcon(ab.icon, { size: 22, framed: true })}
+                <div>
+                  <strong>${ab.name}</strong>
+                  <span class="ab-role-pill">${ab.role}</span>
+                </div>
+                <span class="ab-cost-pill">${ab.cooldownSec}s · ${ab.staminaCost} STM</span>
+              </div>
+              <p class="ab-card-text">${ab.cardText}</p>
+            </div>`
+          : ''
+      }
       ${epTag}
     `;
+    const voiceBtn = cardEl.querySelector('#btn-preview-voice');
+    if (voiceBtn) {
+      voiceBtn.addEventListener('click', () => this.onPreviewVoice?.(selectedAvatar.id));
+    }
 
     // 4 Wayfarer cards
     const grid = this.root.querySelector('#wayfarer-grid');
@@ -1618,11 +1730,66 @@ export class UIManager {
       }
     }
 
-    // 3. Stamina gauge
+    // 3. HP, Water Shield & Stamina gauges + Hero Weapon/Ability Icons & Cooldown Sweep
+    const hpPct = Math.round(((rt.hp ?? 100) / Math.max(rt.maxHp || 100, 1)) * 100);
+    if (C.hpPct !== hpPct && H.hpFill) {
+      C.hpPct = hpPct;
+      H.hpFill.style.width = `${hpPct}%`;
+    }
+    const shieldOn = Boolean(rt.waterShieldActive);
+    if (C.shieldOn !== shieldOn && H.gaugeHp) {
+      C.shieldOn = shieldOn;
+      H.gaugeHp.classList.toggle('shielded', shieldOn);
+    }
+
     const stmPct = Math.round(((rt.stamina || 0) / Math.max(rt.maxStamina || 100, 1)) * 100);
     if (C.stmPct !== stmPct) {
       C.stmPct = stmPct;
       H.staminaFill.style.width = `${stmPct}%`;
+    }
+
+    // Sync active hero weapon & signature ability icons on both PC dock and Android Touch buttons
+    const avatar = this.state.getAvatar();
+    if (C.avatarId !== avatar.id) {
+      C.avatarId = avatar.id;
+      const wepIcon = avatar.basicAttack?.icon || 'weapon_daggers';
+      const abIcon = avatar.ability?.icon || 'ability_tempest';
+      const abShort = (avatar.ability?.name || 'Skill').split(' ')[0];
+      const wepShort = (avatar.basicAttack?.name || 'Attack').split(' ').slice(-1)[0];
+      if (H.hudAttackIco) H.hudAttackIco.innerHTML = renderIcon(wepIcon, { size: 24 });
+      if (H.hudAttackLbl) H.hudAttackLbl.textContent = wepShort;
+      if (H.hudAbilityIco) H.hudAbilityIco.innerHTML = renderIcon(abIcon, { size: 26 });
+      if (H.hudAbilityLbl) H.hudAbilityLbl.textContent = abShort;
+      if (H.touchAttackIco) H.touchAttackIco.innerHTML = renderIcon(wepIcon, { size: 24 });
+      if (H.touchAbilityIco) H.touchAbilityIco.innerHTML = renderIcon(abIcon, { size: 24 });
+      if (H.touchAbilityLbl) H.touchAbilityLbl.textContent = abShort.toUpperCase().slice(0, 7);
+    }
+
+    // Live per-ability cooldown readout on both Desktop & Android touch button
+    const cdVal = Math.max(0, rt.abilityCooldown || 0);
+    const cdKey = cdVal > 0.05 ? cdVal.toFixed(1) : '';
+    if (C.cdKey !== cdKey) {
+      C.cdKey = cdKey;
+      const onCd = Boolean(cdKey);
+      if (H.hudAbilityCdMask) H.hudAbilityCdMask.classList.toggle('hidden', !onCd);
+      if (H.hudAbilityCdText && onCd) H.hudAbilityCdText.textContent = `${cdKey}s`;
+      if (H.touchAbilityCd) H.touchAbilityCd.classList.toggle('hidden', !onCd);
+      if (H.touchAbilityCdText && onCd) H.touchAbilityCdText.textContent = `${Math.ceil(cdVal)}s`;
+    }
+
+    // Floating voiced ability callout banner
+    const callout = rt.calloutBanner;
+    const callSig = callout ? `${callout.text}|${callout.color}` : '';
+    if (C.callSig !== callSig && H.calloutBanner) {
+      C.callSig = callSig;
+      if (callout) {
+        H.calloutBanner.textContent = callout.text;
+        H.calloutBanner.style.borderColor = callout.color || 'var(--gold)';
+        H.calloutBanner.style.color = callout.color || 'var(--gold)';
+        H.calloutBanner.classList.remove('hidden');
+      } else {
+        H.calloutBanner.classList.add('hidden');
+      }
     }
 
     // 4. Region-specific gauges & shortcuts

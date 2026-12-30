@@ -669,4 +669,209 @@ export class SfxManager {
       osc.stop(t0 + 1.55);
     }
   }
+
+  // -------------------------------------------------------------------------
+  // 6. Hero Basic Weapon, Signature Ability & Combat Impact SFX (v1.2.0)
+  // -------------------------------------------------------------------------
+
+  playWeaponAttack(avatarId = 'scout') {
+    if (!this._ready()) return;
+    const ctx = this.sound.ctx;
+    const now = ctx.currentTime;
+
+    if (avatarId === 'scout') {
+      // Twin climbing daggers: crisp double metallic air slash
+      for (let i = 0; i < 2; i++) {
+        const t0 = now + i * 0.085;
+        const src = this.sound.createNoiseSource('white');
+        const bp = ctx.createBiquadFilter();
+        const g = ctx.createGain();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(2800 + i * 500, t0);
+        bp.frequency.exponentialRampToValueAtTime(900, t0 + 0.11);
+        bp.Q.value = 2.2;
+        g.gain.setValueAtTime(0.001, t0);
+        g.gain.linearRampToValueAtTime(0.18, t0 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12);
+        src.connect(bp).connect(g).connect(this.sound.sfxGain);
+        src.start(t0);
+        src.stop(t0 + 0.13);
+      }
+      return;
+    }
+
+    if (avatarId === 'tinker') {
+      // Brass wrench-hammer: heavy metallic whoosh + resonant brass clang
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.exponentialRampToValueAtTime(92, now + 0.18);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.24, now + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+      osc.connect(g).connect(this.sound.sfxGain);
+      osc.start(now);
+      osc.stop(now + 0.22);
+      return;
+    }
+
+    if (avatarId === 'mariner') {
+      // Water Splash ranged bolt: crisp aqua jet burst + watery chime
+      const src = this.sound.createNoiseSource('white');
+      const bp = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1900, now);
+      bp.frequency.exponentialRampToValueAtTime(620, now + 0.18);
+      bp.Q.value = 1.4;
+      g.gain.setValueAtTime(0.19, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
+      src.connect(bp).connect(g).connect(this.sound.sfxGain);
+      src.start(now);
+      src.stop(now + 0.21);
+      return;
+    }
+
+    // Naturalist shortbow: woody bowstring twang + arrow whistle
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(340, now);
+    osc.frequency.exponentialRampToValueAtTime(145, now + 0.14);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.19, now + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+    osc.connect(g).connect(this.sound.sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.18);
+  }
+
+  playAbilitySfx(avatarId = 'scout') {
+    if (!this._ready()) return;
+    const ctx = this.sound.ctx;
+    const now = ctx.currentTime;
+
+    if (avatarId === 'scout') {
+      // Tempest Dash: razor high-speed wind slice sweep
+      const src = this.sound.createNoiseSource('white');
+      const bp = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(600, now);
+      bp.frequency.exponentialRampToValueAtTime(3800, now + 0.16);
+      bp.frequency.exponentialRampToValueAtTime(750, now + 0.36);
+      bp.Q.value = 1.8;
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.28, now + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+      src.connect(bp).connect(g).connect(this.sound.sfxGain);
+      src.start(now);
+      src.stop(now + 0.4);
+      return;
+    }
+
+    if (avatarId === 'tinker') {
+      // Arc Coil: brass drop clank + crackling high-voltage electric zap
+      for (let i = 0; i < 3; i++) {
+        const t0 = now + i * 0.07;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(780 + i * 260, t0);
+        osc.frequency.exponentialRampToValueAtTime(210, t0 + 0.09);
+        g.gain.setValueAtTime(0.11, t0);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.1);
+        osc.connect(g).connect(this.sound.sfxGain);
+        osc.start(t0);
+        osc.stop(t0 + 0.11);
+      }
+      return;
+    }
+
+    if (avatarId === 'mariner') {
+      // Riptide Surge: booming surf wave ring + crystalline water shield shimmer
+      const src = this.sound.createNoiseSource('pink');
+      const lp = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(2400, now);
+      lp.frequency.exponentialRampToValueAtTime(260, now + 0.55);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.32, now + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.58);
+      src.connect(lp).connect(g).connect(this.sound.sfxGain);
+      src.start(now);
+      src.stop(now + 0.62);
+      return;
+    }
+
+    // Bramble Snare: earthy thorn eruption + rising woodland chime
+    const notes = [293.66, 369.99, 440.0, 587.33];
+    for (let i = 0; i < notes.length; i++) {
+      const t0 = now + i * 0.055;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = notes[i];
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.linearRampToValueAtTime(0.11, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.28);
+      osc.connect(g).connect(this.sound.sfxGain);
+      osc.start(t0);
+      osc.stop(t0 + 0.3);
+    }
+  }
+
+  playCombatHit(isHeavy = false) {
+    if (!this._ready()) return;
+    const ctx = this.sound.ctx;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(isHeavy ? 185 : 260, now);
+    osc.frequency.exponentialRampToValueAtTime(58, now + (isHeavy ? 0.16 : 0.1));
+    g.gain.setValueAtTime(isHeavy ? 0.26 : 0.18, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + (isHeavy ? 0.17 : 0.11));
+    osc.connect(g).connect(this.sound.sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.18);
+  }
+
+  playShieldBlock() {
+    if (!this._ready()) return;
+    const ctx = this.sound.ctx;
+    const now = ctx.currentTime;
+    for (const f of [523.25, 783.99]) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, now);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.25, now + 0.22);
+      g.gain.setValueAtTime(0.13, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+      osc.connect(g).connect(this.sound.sfxGain);
+      osc.start(now);
+      osc.stop(now + 0.28);
+    }
+  }
+
+  playEnemyDefeat() {
+    if (!this._ready()) return;
+    const ctx = this.sound.ctx;
+    const now = ctx.currentTime;
+    for (const [i, f] of [392.0, 523.25, 659.25].entries()) {
+      const t0 = now + i * 0.065;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = f;
+      g.gain.setValueAtTime(0.12, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.24);
+      osc.connect(g).connect(this.sound.sfxGain);
+      osc.start(t0);
+      osc.stop(t0 + 0.26);
+    }
+  }
 }

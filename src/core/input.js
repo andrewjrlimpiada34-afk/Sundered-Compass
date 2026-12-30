@@ -37,6 +37,10 @@ export class InputManager {
 
     // Mouse / pointer drag tracking
     this._mouseDragging = false;
+    this._mouseDownTime = 0;
+    this._mouseDownX = 0;
+    this._mouseDownY = 0;
+    this._mouseMovedPx = 0;
     this._lastMouseX = 0;
     this._lastMouseY = 0;
 
@@ -151,8 +155,9 @@ export class InputManager {
     if (this.state.runtime.screen !== 'playing') return;
     if (justPressed(0)) this.triggerAction('jump');
     if (justPressed(2)) this.triggerAction('interact'); // X / Square
-    if (justPressed(3)) this.triggerAction('pulse'); // Y / Triangle
-    if (justPressed(5)) this.triggerAction('headlamp'); // RB
+    if (justPressed(3)) this.triggerAction('ability'); // Y / Triangle -> Hero Ability!
+    if (justPressed(5)) this.triggerAction('attack'); // RB -> Basic Weapon Attack!
+    if (justPressed(7)) this.triggerAction('ability'); // RT -> Hero Ability!
     if (justPressed(8)) this.triggerAction('questLog'); // Back / Select
     if (justPressed(12)) this.triggerAction('waystones'); // D-pad Up
   }
@@ -173,11 +178,16 @@ export class InputManager {
     window.addEventListener('keyup', this._onKeyUp);
     window.addEventListener('blur', () => this.resetTransient());
 
-    // Mouse drag OR pointer-lock camera orbit on canvas
+    // Mouse drag OR pointer-lock camera orbit on canvas + quick Left-Click Basic Attack!
     this.canvas.addEventListener('mousedown', (e) => {
       if (this.state.runtime.screen !== 'playing') return;
       if (e.button === 0 || e.button === 2) {
         this._mouseDragging = true;
+        this._mouseButton = e.button;
+        this._mouseDownTime = performance.now();
+        this._mouseDownX = e.clientX;
+        this._mouseDownY = e.clientY;
+        this._mouseMovedPx = 0;
         this._lastMouseX = e.clientX;
         this._lastMouseY = e.clientY;
       }
@@ -196,7 +206,18 @@ export class InputManager {
 
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
-    window.addEventListener('mouseup', () => {
+    window.addEventListener('mouseup', (e) => {
+      if (
+        this._mouseDragging &&
+        this._mouseButton === 0 &&
+        this.state.runtime.screen === 'playing' &&
+        !this.state.runtime.dialogue &&
+        !this.state.runtime.questLogOpen &&
+        this._mouseMovedPx < 7 &&
+        performance.now() - this._mouseDownTime < 220
+      ) {
+        this.triggerAction('attack');
+      }
       this._mouseDragging = false;
     });
 
@@ -211,6 +232,7 @@ export class InputManager {
       } else if (this._mouseDragging) {
         const dx = e.clientX - this._lastMouseX;
         const dy = e.clientY - this._lastMouseY;
+        this._mouseMovedPx += Math.hypot(dx, dy);
         this._lastMouseX = e.clientX;
         this._lastMouseY = e.clientY;
         this.cameraDeltaX += dx * 0.0055 * sens;
@@ -254,9 +276,11 @@ export class InputManager {
 
     if (firstPress) {
       if (e.code === 'Space') this.triggerAction('jump');
-      if (e.code === 'KeyE' || e.code === 'KeyF') this.triggerAction('interact');
+      if (e.code === 'KeyE') this.triggerAction('interact');
+      if (e.code === 'KeyF' || e.code === 'KeyJ') this.triggerAction('attack');
+      if (e.code === 'KeyR' || e.code === 'Digit1') this.triggerAction('ability');
       if (e.code === 'KeyQ' || e.code === 'KeyV') this.triggerAction('pulse');
-      if (e.code === 'KeyL' || e.code === 'KeyR') this.triggerAction('headlamp');
+      if (e.code === 'KeyL') this.triggerAction('headlamp');
       if (e.code === 'KeyT') this.triggerAction('waystones');
       if (e.code === 'KeyM') this.triggerAction('worldmap');
     }
@@ -269,7 +293,7 @@ export class InputManager {
   /**
    * Wire virtual thumbstick, right camera drag zone, and touch buttons built by UIManager.
    */
-  bindTouchOverlay({ stickZone, stickBase, stickKnob, orbitZone, btnInteract, btnJump, btnSprint, btnQuest, btnDive, btnLamp }) {
+  bindTouchOverlay({ stickZone, stickBase, stickKnob, orbitZone, btnInteract, btnAttack, btnAbility, btnJump, btnSprint, btnQuest, btnDive, btnLamp }) {
     let stickPointerId = null;
     let stickOriginX = 0;
     let stickOriginY = 0;
@@ -389,6 +413,28 @@ export class InputManager {
     });
     btnInteract.addEventListener('pointerup', () => btnInteract.classList.remove('pressed'));
     btnInteract.addEventListener('pointercancel', () => btnInteract.classList.remove('pressed'));
+
+    if (btnAttack) {
+      btnAttack.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        btnAttack.classList.add('pressed');
+        this.triggerAction('attack');
+      });
+      btnAttack.addEventListener('pointerup', () => btnAttack.classList.remove('pressed'));
+      btnAttack.addEventListener('pointercancel', () => btnAttack.classList.remove('pressed'));
+    }
+
+    if (btnAbility) {
+      btnAbility.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        btnAbility.classList.add('pressed');
+        this.triggerAction('ability');
+      });
+      btnAbility.addEventListener('pointerup', () => btnAbility.classList.remove('pressed'));
+      btnAbility.addEventListener('pointercancel', () => btnAbility.classList.remove('pressed'));
+    }
 
     btnSprint.addEventListener('pointerdown', (e) => {
       e.preventDefault();

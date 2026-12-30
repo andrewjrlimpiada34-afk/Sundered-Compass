@@ -3,7 +3,9 @@ import { renderIcon } from './icons.js';
 
 const CONTROL_META = [
   { id: 'stick', label: 'MOVE', shape: 'stick', hint: 'Virtual Thumbstick' },
-  { id: 'interact', label: 'USE', icon: 'talk', shape: 'primary', hint: 'Contextual Action Button' },
+  { id: 'attack', label: 'ATK', icon: 'weapon_daggers', shape: 'primary', hint: 'Hero Basic Weapon Attack' },
+  { id: 'ability', label: 'SKILL', icon: 'ability_tempest', shape: 'btn', hint: 'Hero Active Ability (Cooldown)' },
+  { id: 'interact', label: 'USE', icon: 'talk', shape: 'btn', hint: 'Contextual Talk / Pick Button' },
   { id: 'jump', label: 'JUMP', icon: 'jump', shape: 'btn', hint: 'Jump / Climb / Swim Up' },
   { id: 'sprint', label: 'SPRINT', icon: 'sprint', shape: 'btn', hint: 'Sprint Toggle' },
   { id: 'quest', label: 'QUEST', icon: 'quest', shape: 'btn', hint: 'Wayfarer Journal' },

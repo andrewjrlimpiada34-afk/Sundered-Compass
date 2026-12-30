@@ -15,11 +15,14 @@ import bpy
 import bmesh
 from mathutils import Matrix, Vector, Euler
 
-# Resolve workspace paths robustly regardless of CWD
+# Resolve project paths robustly whether running from assets-source/scripts or legacy blender-source/scripts
 SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
 BLENDER_SOURCE_DIR = os.path.dirname(SCRIPTS_DIR)
-WORKSPACE_ROOT = os.path.dirname(BLENDER_SOURCE_DIR)
-PROJECT_ROOT = os.path.join(WORKSPACE_ROOT, "projects", "sundered-compass")
+_CANDIDATE_ROOT = os.path.dirname(BLENDER_SOURCE_DIR)
+if os.path.isdir(os.path.join(_CANDIDATE_ROOT, "public", "assets")):
+    PROJECT_ROOT = _CANDIDATE_ROOT
+else:
+    PROJECT_ROOT = os.path.join(_CANDIDATE_ROOT, "projects", "sundered-compass")
 TEXTURES_DIR = os.path.join(PROJECT_ROOT, "public", "assets", "textures")
 MODELS_DIR = os.path.join(PROJECT_ROOT, "public", "assets", "models")
 PALETTE_ATLAS_PATH = os.path.join(TEXTURES_DIR, "palette_atlas.png")
@@ -568,8 +571,10 @@ def export_objects_to_glb(objects, category: str, filename: str, has_armature: b
 
 
 def save_blend_file(blend_name: str):
-    """Save the current generated category scene to blender-source/<blend_name>.blend."""
-    os.makedirs(BLENDER_SOURCE_DIR, exist_ok=True)
-    out_path = os.path.join(BLENDER_SOURCE_DIR, f"{blend_name}.blend")
+    """Save the current generated category scene to assets-source/blend/<blend_name>.blend."""
+    blend_dir = os.path.join(BLENDER_SOURCE_DIR, "blend")
+    out_dir = blend_dir if os.path.isdir(blend_dir) else BLENDER_SOURCE_DIR
+    os.makedirs(out_dir, exist_ok=True)
+    out_path = os.path.join(out_dir, f"{blend_name}.blend")
     bpy.ops.wm.save_as_mainfile(filepath=out_path)
     return out_path

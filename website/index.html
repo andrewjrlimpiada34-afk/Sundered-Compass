@@ -458,7 +458,9 @@
                     <li><code>Shift</code> — Sprint / Swim fast</li>
                     <li><code>Space</code> — Jump / Climb / Swim Up</li>
                     <li><code>C / Ctrl</code> — Crouch stealth / Dive Down</li>
-                    <li><code>E / F</code> — Interact, Repair, Talk, Board</li>
+                    <li><code>E</code> — Interact, Repair, Talk, Board</li>
+                    <li><code>F / J / Left-Click</code> — Signature Weapon Basic Attack</li>
+                    <li><code>R / 1</code> — Voiced Active Ability (uses Stamina + Cooldown)</li>
                     <li><code>Q</code> Compass Pulse · <code>L</code> Headlamp · <code>T</code> Waystones</li>
                     <li><code>Tab</code> Journal · <code>M</code> World Map · <code>F11</code> Fullscreen · <code>Esc</code> Pause</li>
                   </ul>
@@ -468,9 +470,9 @@
                   <ul>
                     <li><strong>Left Thumbstick</strong> — 360° move (outer ring auto-sprints)</li>
                     <li><strong>Right Screen Drag</strong> — Smooth camera orbit</li>
-                    <li><strong>USE Button</strong> — Smart context Interact / Talk / Repair</li>
-                    <li><strong>JUMP / UP ↑</strong> — Jump, ledge climb, or underwater ascend</li>
-                    <li><strong>DIVE ↓ &amp; LAMP</strong> — Shown automatically in underwater zones</li>
+                    <li><strong>USE Button</strong> — Smart context Talk / Pick / Repair / Read / Board</li>
+                    <li><strong>ATK &amp; SKILL Buttons</strong> — Signature basic attack &amp; voiced active ability (live cooldowns)</li>
+                    <li><strong>Custom Controls Editor</strong> — Relocate, resize &amp; tune opacity in Settings → Controls</li>
                     <li><strong>Hardware Back</strong> — Opens Pause Menu cleanly (never force-quits)</li>
                   </ul>
                 </div>
@@ -517,7 +519,7 @@
       <div class="container footer-inner">
         <div class="footer-brand">
           <img src="./favicon.png" alt="" width="28" height="28" />
-          <span><strong>The Sundered Compass</strong> · v1.1.0 · Built with Three.js, Tauri v2 &amp; Capacitor</span>
+          <span><strong>The Sundered Compass</strong> · v1.2.0 · Built with Three.js, Tauri v2 &amp; Capacitor</span>
         </div>
         <div class="footer-links">
           <a href="#downloads">Installers</a>
@@ -535,6 +537,16 @@
           <button id="btn-close-changelog" class="btn btn-ghost btn-sm" type="button">Close</button>
         </div>
         <div class="changelog-body">
+          <div class="cl-entry" style="margin-bottom:14px;">
+            <div class="cl-ver"><strong>v1.2.0</strong><span>Unique Hero Faces, Signature Weapons, Voiced Abilities &amp; 5-Map Biome Combat</span></div>
+            <ul>
+              <li><strong>Unique Low-Poly 3D Faces &amp; Hair (Bareheaded Default):</strong> Kael (clean-cut spiky hair, zero mustache), Bram (handlebar hunter mustache &amp; cheek scar), Sera (upward-flowing aqua water hair with rising animated droplets), and Lyra (soft feminine face with high flower-adorned ponytail). Also fixed the async stacked-hat race bug in the Avatar Selector.</li>
+              <li><strong>Signature Weapons &amp; Basic Attacks:</strong> Kael wields Twin Climbing Daggers (fast dual melee), Bram swings a Brass Wrench-Hammer (heavy cleave + stagger), Sera casts Water Splash ranged bolts, and Lyra fires Cedar Shortbow arrows — wired to <code>F / J / Click</code> on PC and customizable <code>ATK</code> button on Android.</li>
+              <li><strong>4 Voiced Active Abilities (Stamina + Cooldowns + Low-Poly VFX):</strong> <strong>Tempest Dash</strong> (Kael — wind-ribbon dash, burst &amp; i-frames), <strong>Arc Coil</strong> (Bram — brass gear lightning turret, chain stun &amp; conduit ping), <strong>Riptide Surge</strong> (Sera — 360° wave knockback, slow, 1-hit shield &amp; O2/speed boost in water), and <strong>Bramble Snare</strong> (Lyra — thorny vine root, DoT, HP/stamina siphon &amp; spoor ping). Every hero speaks their ability out loud with a unique voice!</li>
+              <li><strong>28 Escalating Biome Enemies Across All 5 Maps:</strong> Map 1 (2 Drift Stalkers), Map 2 (4: Crag Stalkers &amp; Frost-Wisp Golems), Map 3 (6: Drift Corsairs &amp; Reef Brutes), Map 4 (7: 3D-swimming Trench Lurkers &amp; Abyssal Sentinels), and Map 5 (9: mixed patrol + Drift Warden mini-boss), all grounded cleanly with attack telegraphs and zero quest dead-ends.</li>
+              <li><strong>Expanded HUD &amp; Customizable Touch Combat:</strong> Added 8 faceted weapon/ability SVG icons, HP bar with Sera Water Shield glow, voiced ability callout banner, Avatar Selector Voice Preview button, and movable/resizable Android <code>ATK</code> &amp; <code>SKILL</code> buttons.</li>
+            </ul>
+          </div>
           <div class="cl-entry" style="margin-bottom:14px;">
             <div class="cl-ver"><strong>v1.1.0</strong><span>Faceted Icons, Sundered Compass HUD, Tabbed Menu, Weather Physics &amp; Grounded NPCs</span></div>
             <ul>

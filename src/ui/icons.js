@@ -317,6 +317,72 @@ export const ICON_GLYPHS = {
     <polygon points="33,30 23,44 31,44 27,54 42,38 34,38 38,30" fill="#F3BA42"/>
     <polygon points="33,30 23,44 31,44 34,38 38,30" fill="#FAF0CE"/>
   `,
+
+  // --- Hero Basic Weapons (v1.2.0) ---
+  weapon_daggers: `
+    <polygon points="14,14 24,18 44,38 38,44 18,24" fill="#FAF0CE"/>
+    <polygon points="14,14 24,18 38,44 18,24" fill="#A9BCC6"/>
+    <polygon points="36,36 48,48 44,52 32,40" fill="#C6A577"/>
+    <polygon points="50,14 40,18 20,38 26,44 46,24" fill="#FAF0CE"/>
+    <polygon points="50,14 40,18 26,44 46,24" fill="#66E6DB"/>
+    <polygon points="28,36 16,48 20,52 32,40" fill="#956A59"/>
+  `,
+
+  weapon_wrench: `
+    <polygon points="16,46 38,24 44,30 22,52" fill="#C6A577"/>
+    <polygon points="16,46 38,24 41,27 19,49" fill="#FAF0CE"/>
+    <polygon points="27,16 39,10 53,24 47,36 33,22" fill="#F3BA42"/>
+    <polygon points="27,16 39,10 46,17 33,22" fill="#FAF0CE"/>
+    <polygon points="40,26 52,20 50,32 42,30" fill="#0E2440"/>
+  `,
+
+  weapon_splash: `
+    <polygon points="32,10 45,28 32,33" fill="#8BF3EB"/>
+    <polygon points="32,10 32,33 19,28" fill="#FAF0CE"/>
+    <polygon points="19,28 32,33 32,52 21,44" fill="#369CA3"/>
+    <polygon points="45,28 43,44 32,52 32,33" fill="#1D6770"/>
+    <polygon points="15,16 20,21 15,24 12,20" fill="#EEF8E8"/>
+    <polygon points="50,18 53,23 48,25 46,20" fill="#66E6DB"/>
+  `,
+
+  weapon_bow: `
+    <path d="M22 12 C42 18 42 46 22 52" fill="none" stroke="#E8C670" stroke-width="5.2" stroke-linecap="round"/>
+    <line x1="22" y1="13" x2="22" y2="51" stroke="#FAF0CE" stroke-width="2.2"/>
+    <line x1="16" y1="32" x2="50" y2="32" stroke="#FAF0CE" stroke-width="3.2" stroke-linecap="round"/>
+    <polygon points="54,32 44,26 44,38" fill="#F3BA42"/>
+    <polygon points="12,27 21,32 12,37 16,32" fill="#A2AB74"/>
+  `,
+
+  // --- Hero Signature Active Abilities (v1.2.0) ---
+  ability_tempest: `
+    <polygon points="10,42 36,16 54,14 34,34 46,34 18,52 26,38" fill="#4CD1C8"/>
+    <polygon points="10,42 36,16 54,14 32,28" fill="#FAF0CE"/>
+    <polygon points="46,42 54,38 50,48" fill="#F3BA42"/>
+  `,
+
+  ability_coil: `
+    <circle cx="32" cy="44" r="10" fill="#D99B2E" stroke="#FAF0CE" stroke-width="2.6"/>
+    <circle cx="32" cy="44" r="4.5" fill="#0E2440"/>
+    <polygon points="34,10 21,28 30,28 24,42 43,23 34,23 40,10" fill="#F3BA42"/>
+    <polygon points="34,10 21,28 30,28 34,23 40,10" fill="#FAF0CE"/>
+  `,
+
+  ability_riptide: `
+    <path d="M12 42 C18 22 34 16 46 24 C36 24 32 32 40 36 C46 39 52 34 53 42 L48 50 L16 50 Z" fill="#369CA3"/>
+    <path d="M12 42 C18 22 34 16 46 24 C35 21 26 27 24 38 Z" fill="#66E6DB"/>
+    <polygon points="44,15 51,21 43,24" fill="#FAF0CE"/>
+    <polygon points="22,14 27,18 21,21" fill="#FAF0CE"/>
+  `,
+
+  ability_bramble: `
+    <polygon points="32,12 39,48 25,48" fill="#749374"/>
+    <polygon points="32,12 32,48 25,48" fill="#A2AB74"/>
+    <polygon points="16,22 28,48 16,50" fill="#5D7D5D"/>
+    <polygon points="48,22 48,50 36,48" fill="#8A9D6F"/>
+    <polygon points="32,17 36,22 32,27 28,22" fill="#F3BA42"/>
+    <polygon points="20,16 23,19 20,22 17,19" fill="#FFEF9A"/>
+    <polygon points="45,15 48,18 45,21 42,18" fill="#FFEF9A"/>
+  `,
 };
 
 /**
