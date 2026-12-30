@@ -8,6 +8,7 @@ import { SfxManager } from './audio/sfx.js';
 import { GameScene } from './rendering/scene.js';
 import { ThirdPersonCamera } from './rendering/camera.js';
 import { GraphicsQualityManager } from './rendering/graphics.js';
+import { AtmosphereSystem } from './rendering/atmosphere.js';
 import { QuestEngine } from './simulation/questEngine.js';
 import { WorldManager } from './world/worldManager.js';
 import { PlayerController } from './world/player.js';
@@ -32,6 +33,7 @@ async function bootstrap() {
   const gameScene = new GameScene(canvas);
   const cameraController = new ThirdPersonCamera(window.innerWidth / Math.max(window.innerHeight, 1));
   const graphics = new GraphicsQualityManager(gameScene, cameraController.camera);
+  const atmosphere = new AtmosphereSystem(gameScene, gameState, ambience);
 
   let ui = null;
   let chimePuzzle = null;
@@ -81,6 +83,7 @@ async function bootstrap() {
     },
     onSelectMap: async (mapDef) => {
       await worldManager.loadMap(mapDef.id, { player, graphics, ambience });
+      atmosphere.onBiomeChanged();
     },
     onInteractClick: handleInteract,
     onOpenWaystones: () => {
@@ -109,6 +112,7 @@ async function bootstrap() {
   // Wire GraphicsQualityManager & milestone audio hooks
   graphics.onQualityChange((cfg) => {
     getActiveWorld()?.applyQuality(cfg);
+    atmosphere.applyQuality(cfg);
   });
   gameState.on('graphics', (presetId) => {
     graphics.applyPreset(presetId);
@@ -117,6 +121,7 @@ async function bootstrap() {
   gameState.on('cosmetics', () => player.applyAppearance());
   gameState.on('map', async (mapDef) => {
     await worldManager.loadMap(mapDef.id, { player, graphics, ambience });
+    atmosphere.onBiomeChanged();
   });
   gameState.on('questComplete', () => {
     sfx.playQuestComplete();
@@ -282,6 +287,15 @@ async function bootstrap() {
         onAnglerSpotted: (safePos) => player.teleportTo(safePos),
         onTeleportPlayer: (destPos) => player.teleportTo(destPos),
       });
+      // Dynamic Day/Night astronomical cycle, Rain/Snow & Lightning/Thunder physics!
+      const activeMap = gameState.getMap();
+      const isSubmerged = Boolean(world.isUnderwaterMap || activeMap?.environment?.underwaterMode);
+      atmosphere.update(dt, elapsed, {
+        world,
+        playerPos: player.position,
+        mapId: activeMap?.id,
+        isUnderwater: isSubmerged,
+      });
       gameScene.update(dt, elapsed, player.position);
       cameraController.update(dt, {
         mode: isPlaying ? 'playing' : 'title',
@@ -317,12 +331,14 @@ async function bootstrap() {
       }
 
       // Spatial 3D audio listener sync, crossfading biome ambience & gentle acoustic cues
-      const activeMap = gameState.getMap();
+      gameState.updateHud({
+        atmosphereHud: atmosphere.getHudTelemetry(isSubmerged),
+      });
       sound.updateListener(cameraController.camera);
       ambience.update(dt, elapsed, {
         playerPos: player.position,
         waterLevel: world.waterLevel,
-        isUnderwaterMap: Boolean(world.isUnderwaterMap || activeMap?.environment?.underwaterMode),
+        isUnderwaterMap: isSubmerged,
       });
       sfx.updateMusic(dt, activeMap.id);
       graphics.render();
@@ -338,6 +354,7 @@ async function bootstrap() {
   // Expose lightweight runtime handle for verification & debugging
   window.__sunderedCompass = {
     state: gameState,
+    atmosphere,
     quests,
     graphics,
     player,

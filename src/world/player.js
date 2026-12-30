@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { assets } from '../core/assets.js';
+import { createContactShadow } from './terrainUtils.js';
 
 /**
  * Playable Wayfarer Character Controller wired to avatar_base.glb.
@@ -35,6 +36,10 @@ export class PlayerController {
     this.headlamp = new THREE.PointLight('#FFE8B8', 0, 26, 1.5);
     this.headlamp.position.set(0, 1.68, 0.55);
     this.root.add(this.headlamp);
+
+    // Grounded low-poly contact shadow disc (keeps boots visually planted across slopes & Mid shadows)
+    this.contactShadow = createContactShadow(0.44, 0.035);
+    this.root.add(this.contactShadow);
 
     this.modelRoot = null;
     this.mixer = null;
@@ -248,6 +253,7 @@ export class PlayerController {
 
     // --- Full 3D Buoyancy Underwater Swimming (Map 4: The Abyssal Shelf) ---
     if (this.world?.isUnderwaterMap) {
+      this.contactShadow.visible = false;
       this.isSwimming = true;
       this.isGrounded = false;
       this.isClimbing = false;
@@ -398,11 +404,23 @@ export class PlayerController {
 
     const walkSpeed = (avatar.baseStats.walkSpeed || 4.7) * (this.isCrouching ? 0.58 : 1.0);
     const sprintSpeed = (avatar.baseStats.sprintSpeed || 7.4) * (mods.sprintSpeedMult ?? 1.0);
-    const targetSpeed = this.isSwimming
-      ? 3.4
-      : this.isSprinting
-      ? sprintSpeed
-      : walkSpeed * moveMag;
+    // Slope-aware gravity kinematics: gentle resistance uphill, natural momentum downhill
+    let slopeFactor = 1.0;
+    if (wantsMove && this.isGrounded && !this.isSwimming) {
+      const hNow = this.world.getWalkableHeight(this.position.x, this.position.z);
+      const hAhead = this.world.getWalkableHeight(
+        this.position.x + this._moveDir.x * 0.65,
+        this.position.z + this._moveDir.z * 0.65
+      );
+      const grade = (hAhead - hNow) / 0.65; // tan(slope angle)
+      if (grade > 0.22) {
+        slopeFactor = THREE.MathUtils.clamp(1.0 - (grade - 0.22) * 0.34, 0.76, 1.0);
+      } else if (grade < -0.22) {
+        slopeFactor = THREE.MathUtils.clamp(1.0 + (-grade - 0.22) * 0.16, 1.0, 1.12);
+      }
+    }
+    const targetSpeed =
+      (this.isSwimming ? 3.4 : this.isSprinting ? sprintSpeed : walkSpeed * moveMag) * slopeFactor;
 
     if (wantsMove) {
       this.velocity.x = THREE.MathUtils.lerp(this.velocity.x, this._moveDir.x * targetSpeed, 1 - Math.exp(-12 * dt));
@@ -427,8 +445,8 @@ export class PlayerController {
       this.sfx?.playJump(this.isSwimming);
     }
 
-    // Gravity & water buoyancy
-    const gravity = this.isSwimming ? -6.5 : -21.0;
+    // Gravity & water buoyancy (true parabolic jump kinematics g = 24 m/s^2)
+    const gravity = this.isSwimming ? -6.5 : -24.0;
     this.velocity.y += gravity * dt;
 
     // Integrate position with solid-building, bridge handrail & slope collision resolution
@@ -469,6 +487,17 @@ export class PlayerController {
       } else {
         this.isGrounded = false;
       }
+    }
+
+    // Keep player contact shadow anchored directly to ground surface, shrinking smoothly when airborne
+    if (this.isSwimming || this.world?.skiff?.occupied) {
+      this.contactShadow.visible = false;
+    } else {
+      const airGap = Math.max(0, this.position.y - surfaceY);
+      const shadowScale = Math.max(0.18, 0.44 * (1 - airGap * 0.22));
+      this.contactShadow.visible = airGap < 4.0;
+      this.contactShadow.position.y = surfaceY - this.position.y + 0.032;
+      this.contactShadow.scale.setScalar(shadowScale);
     }
 
     // Surface-aware procedural footsteps & swim strokes

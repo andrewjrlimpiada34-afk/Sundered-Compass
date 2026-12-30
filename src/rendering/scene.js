@@ -36,8 +36,9 @@ export class GameScene {
     this.sunLight.shadow.mapSize.set(2048, 2048);
     this.sunLight.shadow.camera.near = 6;
     this.sunLight.shadow.camera.far = 180;
-    this.sunLight.shadow.bias = -0.00055;
-    this.sunLight.shadow.normalBias = 0.04;
+    // Tightened shadow bias kills "Peter Panning" shadow detachment under NPC & player boots!
+    this.sunLight.shadow.bias = -0.00035;
+    this.sunLight.shadow.normalBias = 0.016;
     this.sunTarget = new THREE.Object3D();
     this.scene.add(this.sunTarget);
     this.sunLight.target = this.sunTarget;
@@ -51,7 +52,14 @@ export class GameScene {
     this.ambientLight = new THREE.AmbientLight('#07215A', 0.32);
     this.scene.add(this.ambientLight);
 
-    // Low-poly gradient sky dome
+    // Low-poly gradient sky dome + cached base biome palette for AtmosphereSystem
+    this.baseEnv = {
+      skyZenith: new THREE.Color('#53ACBE'),
+      skyHorizon: new THREE.Color('#5BBCCD'),
+      fog: new THREE.Color('#AEC3BE'),
+      sunLight: new THREE.Color('#FFE8C2'),
+      shadowAmbient: new THREE.Color('#0B5C6F'),
+    };
     this.skyDome = this._createSkyDome('#53ACBE', '#5BBCCD', '#BCD8D4');
     this.scene.add(this.skyDome);
 
@@ -61,6 +69,7 @@ export class GameScene {
     this.clouds = [];
     this.scene.add(this.cloudGroup);
     this._sunOffset = new THREE.Vector3(52, 46, 38);
+    this._skyTmpColor = new THREE.Color();
   }
 
   _createSkyDome(zenithHex, midHex, horizonHex) {
@@ -98,9 +107,40 @@ export class GameScene {
     return mesh;
   }
 
+  /**
+   * Zero-allocation in-place sky dome vertex color re-tinting for Day/Night, Dawn/Dusk & Lightning!
+   */
+  updateSkyGradient(cZenith, cMid, cHorizon) {
+    if (!this.skyDome?.geometry) return;
+    const pos = this.skyDome.geometry.attributes.position;
+    const col = this.skyDome.geometry.attributes.color;
+    const tmp = this._skyTmpColor;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      const t = THREE.MathUtils.clamp(y / 380, 0, 1);
+      if (t < 0.28) {
+        tmp.copy(cHorizon).lerp(cMid, t / 0.28);
+      } else {
+        tmp.copy(cMid).lerp(cZenith, (t - 0.28) / 0.72);
+      }
+      col.setXYZ(i, tmp.r, tmp.g, tmp.b);
+    }
+    col.needsUpdate = true;
+  }
+
+  setSunOffset(x, y, z) {
+    this._sunOffset.set(x, y, z);
+  }
+
   applyBiomeEnvironment(mapDef) {
     if (!mapDef?.environment) return;
     const env = mapDef.environment;
+    this.baseEnv.skyZenith.set(env.skyZenithHex || '#53ACBE');
+    this.baseEnv.skyHorizon.set(env.skyHorizonHex || '#5BBCCD');
+    this.baseEnv.fog.set(env.fogHex || '#AEC3BE');
+    this.baseEnv.sunLight.set(env.sunLightHex || '#FFE8C2');
+    this.baseEnv.shadowAmbient.set(env.shadowAmbientHex || '#0B5C6F');
+
     this.scene.background = new THREE.Color(env.skyHorizonHex || '#5BBCCD');
     this.scene.fog.color.set(env.fogHex || '#AEC3BE');
     this.sunLight.color.set(env.sunLightHex || '#FFE8C2');
@@ -108,16 +148,7 @@ export class GameScene {
     this.hemiLight.groundColor.set(env.shadowAmbientHex || '#0B5C6F');
     this.ambientLight.color.set(env.shadowAmbientHex || '#07215A');
 
-    // Rebuild sky dome vertex gradient cleanly
-    this.scene.remove(this.skyDome);
-    this.skyDome.geometry.dispose();
-    this.skyDome.material.dispose();
-    this.skyDome = this._createSkyDome(
-      env.skyZenithHex || '#53ACBE',
-      env.skyHorizonHex || '#5BBCCD',
-      env.fogHex || '#AEC3BE'
-    );
-    this.scene.add(this.skyDome);
+    this.updateSkyGradient(this.baseEnv.skyZenith, this.baseEnv.skyHorizon, this.baseEnv.fog);
   }
 
   async populateClouds() {

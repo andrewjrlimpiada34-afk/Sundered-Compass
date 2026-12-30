@@ -127,6 +127,35 @@ body.mobile-perf .touch-stick-base {
   font-size: 0.82rem;
 }
 
+.game-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.btn-with-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.modal-title-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.btn-danger-outline {
+  border-color: rgba(244, 96, 108, 0.58);
+  color: #ffb8be;
+}
+
+.btn-danger-outline:hover {
+  border-color: var(--coral);
+  background: rgba(244, 96, 108, 0.22);
+}
+
 .segmented {
   display: inline-flex;
   background: rgba(4, 15, 44, 0.7);
@@ -152,6 +181,11 @@ body.mobile-perf .touch-stick-base {
 .segmented button.active {
   background: var(--gold);
   color: #0b1636;
+}
+
+.segmented-compact button {
+  padding: 5px 9px;
+  font-size: 0.75rem;
 }
 
 /* ---------- Title Screen ---------- */
@@ -589,14 +623,27 @@ body.mobile-perf .touch-stick-base {
 
 .hud-quest-badge {
   justify-self: start;
-  max-width: 290px;
-  padding: 8px 12px;
+  max-width: 295px;
+  padding: 7px 11px;
   cursor: pointer;
   pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.hud-quest-ico {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+.hud-quest-copy {
+  min-width: 0;
 }
 
 .hud-quest-badge .q-kicker {
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   text-transform: uppercase;
   letter-spacing: 0.12em;
   color: var(--gold);
@@ -604,37 +651,106 @@ body.mobile-perf .touch-stick-base {
 
 .hud-quest-badge .q-title {
   font-weight: 800;
-  font-size: 0.88rem;
-  margin-top: 2px;
+  font-size: 0.86rem;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hud-quest-badge .q-sub {
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   color: var(--cream-muted);
-  margin-top: 2px;
+  margin-top: 1px;
 }
 
+/* Redesigned Live-Rotating Faceted Sundered Compass HUD */
 .hud-compass {
   justify-self: center;
-  min-width: 170px;
-  padding: 6px 14px;
-  text-align: center;
+  min-width: 196px;
+  padding: 5px 12px 5px 7px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--cream);
+  cursor: pointer;
+  pointer-events: auto;
+  text-align: left;
+  background: rgba(10, 29, 66, 0.88);
+  border: 2px solid rgba(232, 223, 190, 0.72);
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+.hud-compass:hover {
+  border-color: var(--gold);
+}
+
+.hud-compass:active {
+  transform: scale(0.97);
+}
+
+.compass-dial-wrap {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.compass-dial-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.compass-meta-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 118px;
 }
 
 .compass-strip {
   display: flex;
-  justify-content: center;
+  justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 0.82rem;
-  letter-spacing: 0.08em;
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+}
+
+.compass-side {
+  color: rgba(232, 223, 190, 0.65);
+  font-size: 0.68rem;
 }
 
 .compass-heading-pill {
   color: var(--gold);
-  font-size: 0.92rem;
+  font-size: 0.88rem;
+}
+
+.compass-sub-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.compass-weather-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--cedar-lit);
+  background: rgba(5, 18, 46, 0.72);
+  border: 1px solid rgba(232, 223, 190, 0.3);
+  border-radius: 99px;
+  padding: 1px 6px;
 }
 
 .hud-top-right {
@@ -645,6 +761,45 @@ body.mobile-perf .touch-stick-base {
   flex-wrap: wrap;
   justify-content: flex-end;
   pointer-events: auto;
+}
+
+/* Faceted Top-Right HUD Icon Tiles matching Audio / Bag / Pause aesthetic */
+.hud-icon-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: #0e2440;
+  border: 2px solid #e8dfbe;
+  color: var(--cream);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.76rem;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  box-shadow: 0 6px 14px rgba(0, 8, 32, 0.42);
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+  pointer-events: auto;
+}
+
+.hud-icon-btn:hover {
+  background: #16365e;
+  border-color: var(--gold);
+  transform: translateY(-1px);
+}
+
+.hud-icon-btn.hud-icon-only {
+  width: 36px;
+  padding: 0;
+}
+
+.hud-icon-btn.hud-pause-tile {
+  background: #122d52;
+  border-color: #f3e6be;
 }
 
 .fps-pill {
@@ -847,16 +1002,62 @@ body.mobile-perf .touch-stick-base {
   pointer-events: none;
 }
 
-/* ---------- Pause / Settings Modal ---------- */
+/* ---------- Enhanced 5-Tab Two-Column Pause / Settings Modal ---------- */
 
 .settings-shell {
-  width: min(490px, 100%);
+  width: min(610px, 100%);
   max-height: 92vh;
   padding: 16px 18px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   overflow: hidden;
+}
+
+.settings-header {
+  padding-bottom: 4px;
+}
+
+.settings-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  background: rgba(4, 15, 44, 0.76);
+  border: 1.5px solid rgba(232, 223, 190, 0.35);
+  border-radius: 11px;
+}
+
+.settings-tab {
+  appearance: none;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: var(--cream-muted);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.74rem;
+  letter-spacing: 0.02em;
+  padding: 7px 6px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.settings-tab:hover {
+  background: rgba(20, 52, 98, 0.72);
+  color: var(--cream);
+}
+
+.settings-tab.active {
+  background: #13355c;
+  border-color: var(--gold);
+  color: var(--gold);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
 }
 
 .settings-body {
@@ -866,13 +1067,149 @@ body.mobile-perf .touch-stick-base {
   flex-direction: column;
   gap: 8px;
   padding-right: 4px;
+  min-height: 200px;
 }
 
-.setting-inline-btns {
+.settings-pane {
   display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 9px;
+}
+
+/* Strict Two-Column Setting Row: Name & Description LEFT | Adjustment Controls RIGHT */
+.setting-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 11px 14px;
+  background: rgba(6, 23, 58, 0.74);
+  border: 1.5px solid rgba(232, 223, 190, 0.24);
+  border-radius: 10px;
+}
+
+.setting-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 2px;
+  min-width: 0;
+}
+
+.setting-label {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: var(--cream);
+  line-height: 1.25;
+}
+
+.setting-sub {
+  font-size: 0.74rem;
+  color: var(--cream-muted);
+  line-height: 1.3;
+}
+
+.setting-control {
+  display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.setting-slider-wrap {
+  min-width: 190px;
+}
+
+.faceted-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 140px;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(3, 13, 36, 0.9);
+  border: 1px solid rgba(232, 223, 190, 0.35);
+  outline: none;
+  cursor: pointer;
+  accent-color: var(--gold);
+}
+
+.faceted-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #faf0ce 0%, #f3ba42 60%, #d99b2e 100%);
+  border: 2px solid #0e2440;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+.faceted-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #faf0ce 0%, #f3ba42 60%, #d99b2e 100%);
+  border: 2px solid #0e2440;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+.setting-val-pill {
+  min-width: 44px;
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--gold);
+  background: rgba(4, 15, 44, 0.85);
+  border: 1px solid rgba(232, 223, 190, 0.32);
+  border-radius: 6px;
+  padding: 3px 6px;
+}
+
+.pause-wayfarer-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, rgba(14, 42, 84, 0.88), rgba(11, 66, 86, 0.72));
+  border: 1.5px solid rgba(255, 209, 92, 0.45);
+}
+
+.pw-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+}
+
+.pw-name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.96rem;
+  color: var(--cream);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pw-perk {
+  font-size: 0.76rem;
+  color: var(--aqua-bright);
+}
+
+.pw-stats {
+  font-size: 0.76rem;
+  color: var(--cream-muted);
+}
+
+.pw-stats strong {
+  color: var(--gold);
 }
 
 .settings-footer-dual {
@@ -970,24 +1307,37 @@ body.mobile-perf .touch-stick-base {
 }
 
 .touch-btn {
-  width: 60px;
-  height: 60px;
+  width: 62px;
+  height: 62px;
   border-radius: 50%;
-  border: 2px solid rgba(223, 206, 154, 0.72);
-  background: rgba(7, 33, 90, 0.78);
+  border: 2px solid #e8dfbe;
+  background: rgba(14, 36, 64, 0.86);
   color: var(--cream);
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 0.7rem;
-  letter-spacing: 0.03em;
+  font-size: 0.6rem;
+  letter-spacing: 0.04em;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
   pointer-events: auto;
   touch-action: none;
   box-shadow: 0 6px 16px rgba(0, 8, 32, 0.45);
   transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.touch-btn .tb-ico {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.touch-btn .tb-lbl {
+  line-height: 1;
+  font-size: 0.56rem;
 }
 
 .touch-btn.primary.tone-idle {
@@ -1132,19 +1482,21 @@ body.mobile-perf .touch-stick-base {
 
 .te-handle {
   position: fixed;
-  width: 60px;
-  height: 60px;
+  width: 62px;
+  height: 62px;
   border-radius: 50%;
   border: 2px dashed rgba(255, 245, 228, 0.8);
-  background: rgba(7, 33, 90, 0.84);
+  background: rgba(14, 36, 64, 0.88);
   color: var(--cream);
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 0.65rem;
+  font-size: 0.58rem;
   text-align: center;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
   cursor: grab;
   touch-action: none;
   padding: 4px;
@@ -1579,8 +1931,14 @@ body.mobile-perf .touch-stick-base {
   }
 
   .hud-quest-badge {
-    max-width: 155px;
-    padding: 6px 8px;
+    max-width: 175px;
+    padding: 5px 8px;
+    gap: 6px;
+  }
+
+  .hud-quest-ico svg {
+    width: 22px;
+    height: 22px;
   }
 
   .hud-quest-badge .q-sub {
@@ -1588,13 +1946,51 @@ body.mobile-perf .touch-stick-base {
   }
 
   .hud-compass {
-    min-width: 112px;
-    padding: 5px 8px;
+    min-width: 165px;
+    padding: 4px 9px 4px 6px;
+    gap: 6px;
+  }
+
+  .compass-dial-wrap {
+    width: 34px;
+    height: 34px;
   }
 
   .compass-strip {
-    gap: 6px;
-    font-size: 0.72rem;
+    gap: 5px;
+    font-size: 0.7rem;
+  }
+
+  .hud-icon-btn {
+    height: 33px;
+    padding: 0 8px;
+  }
+
+  .hud-icon-btn .hud-btn-label {
+    display: none;
+  }
+
+  .settings-shell {
+    padding: 12px 12px;
+    gap: 8px;
+  }
+
+  .settings-tab {
+    font-size: 0.66rem;
+    padding: 6px 3px;
+  }
+
+  .setting-row {
+    gap: 10px;
+    padding: 9px 11px;
+  }
+
+  .setting-slider-wrap {
+    min-width: 148px;
+  }
+
+  .faceted-slider {
+    width: 98px;
   }
 
   .hud-bottom-center {
@@ -1681,9 +2077,54 @@ body.mobile-perf .touch-stick-base {
   }
 
   .touch-btn {
-    width: 54px;
-    height: 54px;
-    font-size: 0.64rem;
+    width: 56px;
+    height: 56px;
+    font-size: 0.54rem;
+  }
+
+  .touch-btn .tb-ico svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .settings-shell {
+    max-height: 95vh;
+    padding: 10px 12px;
+    gap: 7px;
+  }
+
+  .settings-tabs {
+    padding: 3px;
+    gap: 4px;
+  }
+
+  .settings-tab {
+    flex-direction: row;
+    padding: 5px 6px;
+    font-size: 0.68rem;
+    gap: 4px;
+  }
+
+  .settings-tab svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .settings-body {
+    min-height: 120px;
+  }
+
+  .setting-row {
+    padding: 8px 11px;
+  }
+
+  .settings-footer-dual {
+    padding-top: 7px;
+  }
+
+  .settings-footer-dual .btn {
+    padding: 8px 12px;
+    font-size: 0.86rem;
   }
 
   .title-actions .btn {

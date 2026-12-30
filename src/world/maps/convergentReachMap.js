@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { assets } from '../../core/assets.js';
 import { WorldCollision } from '../collision.js';
+import { TerrainGrounder, createContactShadow } from '../terrainUtils.js';
 import driftLoreData from '../../data/driftLore.json' with { type: 'json' };
 
 function createQuestMarkerTexture(symbol) {
@@ -164,6 +165,18 @@ export class ConvergentReachMap {
    *  - Sunken Trench Dive Mode: Submerged shelf canyon (-18.5m to -24.5m).
    */
   getTerrainHeight(x, z) {
+    if (!this.inTrenchDive && this.grounder) {
+      return this.grounder.sampleHeight(x, z);
+    }
+    return this._analyticalTerrainHeight(x, z);
+  }
+
+  sampleGroundNormalY(x, z) {
+    if (this.inTrenchDive || !this.grounder) return 1;
+    return this.grounder.sampleSurface(x, z, this._surfScratch || (this._surfScratch = { y: 0, normalY: 1, hit: false })).normalY;
+  }
+
+  _analyticalTerrainHeight(x, z) {
     if (this.inTrenchDive) {
       const northT = THREE.MathUtils.clamp((-46 - z) / 46, 0, 1);
       let th = -18.5 - northT * 5.8 + Math.sin(x * 0.14) * 0.9 + Math.cos(z * 0.12) * 0.8;
@@ -404,7 +417,9 @@ export class ConvergentReachMap {
     const terrainMesh = new THREE.Mesh(nonIndexed, mat);
     terrainMesh.receiveShadow = true;
     terrainMesh.name = 'ConvergentReachTerrain';
+    this.terrainMesh = terrainMesh;
     this.surfaceGroup.add(terrainMesh);
+    this.grounder = new TerrainGrounder(terrainMesh, (x, z) => this._analyticalTerrainHeight(x, z));
     geo.dispose();
   }
 
@@ -1082,8 +1097,9 @@ export class ConvergentReachMap {
         if (n.isMesh) n.material = mat;
       });
       const y = this.getTerrainHeight(sp.x, sp.z);
-      rig.position.set(sp.x, y, sp.z);
+      rig.position.set(sp.x, y - 0.025, sp.z);
       rig.rotation.y = sp.rotY;
+      rig.add(createContactShadow(0.46, 0.048));
       this.surfaceGroup.add(rig);
 
       const head = rig.getObjectByName('socket_head');
@@ -1157,8 +1173,10 @@ export class ConvergentReachMap {
     ];
     const startStop = Math.min(2, this.quests.getProgress('q05_02'));
     pipRig.position.copy(routeStops[startStop]);
-    pipRig.position.y = this.getTerrainHeight(pipRig.position.x, pipRig.position.z);
+    pipRig.position.y = this.getTerrainHeight(pipRig.position.x, pipRig.position.z) - 0.025;
+    pipRig.add(createContactShadow(0.46, 0.048));
     muleMesh.position.copy(pipRig.position).add(new THREE.Vector3(1.8, 0, 1.4));
+    muleMesh.position.y = this.getTerrainHeight(muleMesh.position.x, muleMesh.position.z);
 
     this.merchant = {
       rig: pipRig,
@@ -2107,7 +2125,7 @@ export class ConvergentReachMap {
         const step = Math.min(dist, 3.1 * dt);
         this.merchant.rig.position.x += (dx / dist) * step;
         this.merchant.rig.position.z += (dz / dist) * step;
-        this.merchant.rig.position.y = this.getTerrainHeight(this.merchant.rig.position.x, this.merchant.rig.position.z);
+        this.merchant.rig.position.y = this.getTerrainHeight(this.merchant.rig.position.x, this.merchant.rig.position.z) - 0.025;
         this.merchant.rig.rotation.y = Math.atan2(dx, dz);
       }
       const mx = this.merchant.rig.position.x - Math.sin(this.merchant.rig.rotation.y) * 2.1;

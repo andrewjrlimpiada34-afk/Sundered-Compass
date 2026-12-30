@@ -517,7 +517,7 @@
       <div class="container footer-inner">
         <div class="footer-brand">
           <img src="./favicon.png" alt="" width="28" height="28" />
-          <span><strong>The Sundered Compass</strong> · v1.0.1 · Built with Three.js, Tauri v2 &amp; Capacitor</span>
+          <span><strong>The Sundered Compass</strong> · v1.1.0 · Built with Three.js, Tauri v2 &amp; Capacitor</span>
         </div>
         <div class="footer-links">
           <a href="#downloads">Installers</a>
@@ -535,6 +535,16 @@
           <button id="btn-close-changelog" class="btn btn-ghost btn-sm" type="button">Close</button>
         </div>
         <div class="changelog-body">
+          <div class="cl-entry" style="margin-bottom:14px;">
+            <div class="cl-ver"><strong>v1.1.0</strong><span>Faceted Icons, Sundered Compass HUD, Tabbed Menu, Weather Physics &amp; Grounded NPCs</span></div>
+            <ul>
+              <li><strong>40+ Low-Poly Faceted Game Icons:</strong> Upgraded HUD tiles, Title buttons, Touch controls (including live contextual <code>TALK</code> / <code>PICK</code> / <code>REPAIR</code> / <code>READ</code> / <code>BOARD</code> icon swaps), quick Audio mute, and Menu tabs with crisp flat-shaded navy/cream/gold/teal vector icons.</li>
+              <li><strong>Redesigned Sundered Compass HUD:</strong> Live-rotating octagonal low-poly Compass Rose with coral-north needle, orbiting 360° golden objective pip, cardinal readout, atmospheric time/weather chip, and tap-to-pulse shortcut.</li>
+              <li><strong>Organized 5-Tab Two-Column Menu:</strong> Rebuilt Pause &amp; Settings into 5 clean tabs (<strong>Display</strong>, <strong>Audio</strong>, <strong>Controls</strong>, <strong>Wayfarer</strong>, <strong>System</strong>) with left-aligned labels, right-aligned custom sliders/toggles, and the pinned <strong>Save / Quit</strong> footer.</li>
+              <li><strong>Atmospheric Physics &amp; Science:</strong> Added an astronomical 24h Day/Night solar &amp; lunar arc, starry night sky with glowing nocturnal windows/lanterns, wind-angled rain &amp; alpine snowfall, jagged lightning bolts with physically delayed speed-of-sound thunder (<code>c = 343 m/s</code>), and slope-aware gravity kinematics.</li>
+              <li><strong>Zero-Float NPCs &amp; Performance Optimization:</strong> New <code>O(1)</code> spatial-grid triangulated mesh grounder + shared low-poly contact shadows + tightened shadow bias keep all NPCs, wildlife, props, and Wayfarers flush on every slope across all 5 maps, while hoisting per-frame allocations out of render loops.</li>
+            </ul>
+          </div>
           <div class="cl-entry" style="margin-bottom:14px;">
             <div class="cl-ver"><strong>v1.0.1</strong><span>Android UX Polish, Custom Touch Controls &amp; Mobile Performance</span></div>
             <ul>

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { assets } from '../../core/assets.js';
 import { WorldCollision } from '../collision.js';
+import { TerrainGrounder, createContactShadow } from '../terrainUtils.js';
 
 function createQuestMarkerTexture(symbol) {
   const canvas = document.createElement('canvas');
@@ -119,6 +120,10 @@ export class SolisCayMap {
       particleRatio: 1.0,
     };
 
+    this._dummy = new THREE.Object3D();
+    this._surfScratch = { y: 0, normalY: 1, hit: false };
+    this.grounder = null;
+
     this._buildArchipelagoTerrain();
     this._buildOceanWater();
     this._buildWeatherParticles();
@@ -132,6 +137,15 @@ export class SolisCayMap {
    *   - Northeast Reef Islet for Diving Bell & Tidegate Arch (36, -42)
    */
   getTerrainHeight(x, z) {
+    if (this.grounder) return this.grounder.sampleHeight(x, z);
+    return this._analyticalTerrainHeight(x, z);
+  }
+
+  sampleGroundNormalY(x, z) {
+    return this.grounder ? this.grounder.sampleSurface(x, z, this._surfScratch).normalY : 1;
+  }
+
+  _analyticalTerrainHeight(x, z) {
     let h = -3.4; // Turquoise lagoon seabed default
 
     const addIsland = (ix, iz, radius, peakH, flatTop = 0.45) => {
@@ -351,6 +365,7 @@ export class SolisCayMap {
     this.terrainMesh = new THREE.Mesh(flatGeo, mat);
     this.terrainMesh.receiveShadow = true;
     this.root.add(this.terrainMesh);
+    this.grounder = new TerrainGrounder(this.terrainMesh, (x, z) => this._analyticalTerrainHeight(x, z));
   }
 
   _buildOceanWater() {
@@ -1065,8 +1080,9 @@ export class SolisCayMap {
       if (n.isMesh) n.material = tintedMat;
     });
     const y = this.getTerrainHeight(x, z);
-    npcRoot.position.set(x, y, z);
+    npcRoot.position.set(x, y - 0.025, z);
     npcRoot.rotation.y = rotY;
+    npcRoot.add(createContactShadow(0.46, 0.048));
     this.root.add(npcRoot);
     this.collision.addCircle(x, z, 0.55);
 
@@ -1219,15 +1235,10 @@ export class SolisCayMap {
     this.state.runtime.tideLabel = this.tideLabel;
     this.state.runtime.isSailing = this.skiff.occupied;
 
-    // 2. Squall Storm weather transitions (sky, fog, sun & AmbienceManager storm audio!)
+    // 2. Squall Storm quest blend factor (composed seamlessly with AtmosphereSystem!)
     const targetStorm = this.stormActive ? 1.0 : 0.0;
     if (Math.abs(this.stormBlend - targetStorm) > 0.002) {
       this.stormBlend = THREE.MathUtils.lerp(this.stormBlend, targetStorm, Math.min(1, dt * 1.1));
-      this.scene.background.copy(this._cSunBg).lerp(this._cStormBg, this.stormBlend);
-      if (this.scene.fog) this.scene.fog.color.copy(this._cSunFog).lerp(this._cStormFog, this.stormBlend);
-      this.gameScene.sunLight.color.copy(this._cSunLight).lerp(this._cStormLight, this.stormBlend);
-      this.gameScene.sunLight.intensity = THREE.MathUtils.lerp(2.25, 1.05, this.stormBlend);
-      this.ambience?.setStormIntensity(this.stormBlend);
     }
 
     // 3. Animated Ocean Waves + Tide height + Drifting Cargo Crates + Unoccupied Skiff Bob
@@ -1265,7 +1276,7 @@ export class SolisCayMap {
     // 4. Weather particles (gentle golden spray on sunny day -> diagonal driving rain in squall!)
     if (this.particleMesh) {
       this.weatherMat.color.set(this.stormBlend > 0.35 ? '#C4E4F2' : '#FFF0D6');
-      const dummy = new THREE.Object3D();
+      const dummy = this._dummy;
       const isRain = this.stormBlend > 0.2;
       for (let i = 0; i < this.particleMesh.count; i++) {
         const p = this._particleData[i];

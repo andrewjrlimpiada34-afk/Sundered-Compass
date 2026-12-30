@@ -2,6 +2,7 @@ import { GRAPHICS_PRESETS } from '../rendering/graphics.js';
 import { AvatarPreviewRenderer } from './avatarPreview.js';
 import { TouchLayoutEditor } from './touchLayoutEditor.js';
 import { resolveContextualVerb, stripMobileKeyHints } from './interactVerbs.js';
+import { renderIcon, renderCompassDialSvg } from './icons.js';
 import driftLoreData from '../data/driftLore.json' with { type: 'json' };
 
 const CARDINAL_LABELS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -36,6 +37,9 @@ export class UIManager {
 
     this._journalTab = 'quests'; // 'quests' | 'lore' | 'epilogue'
     this._journalRegionId = null;
+    this._settingsTab = 'display'; // 'display' | 'audio' | 'controls' | 'wayfarer' | 'system'
+    this._savedMasterBeforeMute = 0.85;
+    this._resetArmedUntil = 0;
 
     this.avatarPreview = null;
     this._buildDom();
@@ -67,10 +71,22 @@ export class UIManager {
         <div class="title-bottom">
           <div id="title-wayfarer-chip" class="panel title-wayfarer-chip"></div>
           <div class="title-actions">
-            <button id="btn-title-play" class="btn btn-primary" type="button">Play Adventure</button>
-            <button id="btn-title-avatar" class="btn" type="button">Wayfarer &amp; Cosmetics</button>
-            <button id="btn-title-worldmap" class="btn" type="button">World Map</button>
-            <button id="btn-title-settings" class="btn btn-ghost" type="button">Settings</button>
+            <button id="btn-title-play" class="btn btn-primary btn-with-icon" type="button">
+              ${renderIcon('play', { size: 18 })}
+              <span id="btn-title-play-text">Play Adventure</span>
+            </button>
+            <button id="btn-title-avatar" class="btn btn-with-icon" type="button">
+              ${renderIcon('bag', { size: 18 })}
+              <span>Wayfarer &amp; Cosmetics</span>
+            </button>
+            <button id="btn-title-worldmap" class="btn btn-with-icon" type="button">
+              ${renderIcon('map', { size: 18 })}
+              <span>World Map</span>
+            </button>
+            <button id="btn-title-settings" class="btn btn-ghost btn-with-icon" type="button">
+              ${renderIcon('settings', { size: 18 })}
+              <span>Settings</span>
+            </button>
           </div>
         </div>
       </section>
@@ -88,8 +104,8 @@ export class UIManager {
 
           <div class="avatar-config-col">
             <div class="modal-header">
-              <h2>Choose Your Wayfarer</h2>
-              <button id="btn-avatar-back" class="btn btn-ghost btn-sm" type="button">Back</button>
+              <h2 class="modal-title-icon">${renderIcon('bag', { size: 24, framed: true })}<span>Choose Your Wayfarer</span></h2>
+              <button id="btn-avatar-back" class="btn btn-ghost btn-sm btn-with-icon" type="button">${renderIcon('back', { size: 15 })}<span>Back</span></button>
             </div>
 
             <div id="wayfarer-grid" class="wayfarer-grid"></div>
@@ -110,7 +126,7 @@ export class UIManager {
             </div>
 
             <div class="avatar-footer">
-              <button id="btn-avatar-embark" class="btn btn-primary" type="button">Confirm &amp; Enter Briarhaven</button>
+              <button id="btn-avatar-embark" class="btn btn-primary btn-with-icon" type="button">${renderIcon('play', { size: 17 })}<span>Confirm &amp; Enter Briarhaven</span></button>
             </div>
           </div>
         </div>
@@ -120,8 +136,8 @@ export class UIManager {
       <section id="screen-worldmap" class="screen-modal hidden">
         <div class="panel worldmap-shell">
           <div class="modal-header">
-            <h2>World Map &amp; Waygate Seals</h2>
-            <button id="btn-worldmap-close" class="btn btn-ghost btn-sm" type="button">Close</button>
+            <h2 class="modal-title-icon">${renderIcon('map', { size: 24, framed: true })}<span>World Map &amp; Waygate Seals</span></h2>
+            <button id="btn-worldmap-close" class="btn btn-ghost btn-sm btn-with-icon" type="button">${renderIcon('close', { size: 14 })}<span>Close</span></button>
           </div>
           <div class="worldmap-rule">
             Strict Progression Rule: Complete <strong>100% of quests</strong> in a region and claim its
@@ -135,30 +151,54 @@ export class UIManager {
       <section id="hud-layer" class="hud-layer hidden">
         <div class="hud-top">
           <div id="hud-quest-badge" class="panel hud-quest-badge" title="Click or press Tab for Quest Log">
-            <div id="hud-quest-kicker" class="q-kicker">Active Quest · Tab</div>
-            <div id="hud-quest-title" class="q-title">First Bearing</div>
-            <div id="hud-quest-sub" class="q-sub">0 / 3 · Briarhaven Town</div>
+            <div class="hud-quest-ico">${renderIcon('quest', { size: 28, framed: true })}</div>
+            <div class="hud-quest-copy">
+              <div id="hud-quest-kicker" class="q-kicker">Active Quest · Tab</div>
+              <div id="hud-quest-title" class="q-title">First Bearing</div>
+              <div id="hud-quest-sub" class="q-sub">0 / 3 · Briarhaven Town</div>
+            </div>
           </div>
 
-          <div class="panel hud-compass">
-            <div class="compass-strip">
-              <span id="compass-left">NW</span>
-              <span id="compass-center" class="compass-heading-pill">N · 0°</span>
-              <span id="compass-right">NE</span>
+          <!-- Redesigned Live-Rotating Faceted Sundered Compass HUD -->
+          <button id="hud-compass" class="panel hud-compass" type="button" title="Tap or press Q for Compass Pulse">
+            <div class="compass-dial-wrap">${renderCompassDialSvg()}</div>
+            <div class="compass-meta-col">
+              <div class="compass-strip">
+                <span id="compass-left" class="compass-side">NW</span>
+                <span id="compass-center" class="compass-heading-pill">N · 0°</span>
+                <span id="compass-right" class="compass-side">NE</span>
+              </div>
+              <div class="compass-sub-row">
+                <span id="compass-obj-tag" class="compass-obj-tag hidden">★ Objective</span>
+                <span id="compass-weather-chip" class="compass-weather-chip">
+                  <span id="compass-weather-icon">${renderIcon('weather_day', { size: 13 })}</span>
+                  <span id="compass-weather-text">10:00</span>
+                </span>
+              </div>
             </div>
-            <div id="compass-obj-tag" class="compass-obj-tag hidden">★ Objective</div>
-          </div>
+          </button>
 
           <div class="hud-top-right">
             <div id="hud-fps-pill" class="panel fps-pill hidden">60 FPS</div>
-            <button id="btn-hud-waystones" class="panel quality-chip hidden" type="button" title="Waystone Fast Travel (T)">
-              ✦ Waystones
+            <button id="btn-hud-waystones" class="hud-icon-btn hidden" type="button" title="Waystone Fast Travel (T)">
+              ${renderIcon('waystone', { size: 18 })}
+              <span class="hud-btn-label">Warp</span>
             </button>
-            <button id="btn-hud-quality" class="panel quality-chip" type="button" title="Toggle Mid / High Graphics">
-              GFX: High
+            <button id="btn-hud-quality" class="hud-icon-btn" type="button" title="Toggle Mid / High Graphics">
+              <span id="hud-quality-icon">${renderIcon('gfx_high', { size: 18 })}</span>
+              <span id="hud-quality-label" class="hud-btn-label">High</span>
             </button>
-            <button id="btn-hud-map" class="btn btn-ghost btn-sm" type="button">Map</button>
-            <button id="btn-hud-pause" class="btn btn-sm" type="button">Menu</button>
+            <button id="btn-hud-audio" class="hud-icon-btn hud-icon-only" type="button" title="Mute / Unmute Audio" aria-label="Toggle Audio">
+              <span id="hud-audio-icon">${renderIcon('audio', { size: 20 })}</span>
+            </button>
+            <button id="btn-hud-map" class="hud-icon-btn" type="button" title="World Map (M)">
+              ${renderIcon('map', { size: 18 })}
+              <span class="hud-btn-label">Map</span>
+            </button>
+            <button id="btn-hud-pause" class="hud-icon-btn hud-pause-tile" type="button" title="Pause &amp; Settings (Esc)" aria-label="Pause Menu">
+              ${renderIcon('pause', { size: 20 })}
+              <span class="hud-btn-label">Menu</span>
+            </button>
           </div>
         </div>
 
@@ -166,8 +206,8 @@ export class UIManager {
         <section id="quest-drawer" class="screen-modal modal-animated hidden" role="dialog" aria-modal="true" aria-label="Wayfarer Journal">
           <div class="panel quest-modal-shell">
             <div class="modal-header">
-              <h2 style="font-size:1.15rem;">Wayfarer Journal</h2>
-              <button id="btn-quest-close" class="btn btn-ghost btn-sm" type="button">Close</button>
+              <h2 class="modal-title-icon" style="font-size:1.15rem;">${renderIcon('quest', { size: 22, framed: true })}<span>Wayfarer Journal</span></h2>
+              <button id="btn-quest-close" class="btn btn-ghost btn-sm btn-with-icon" type="button">${renderIcon('close', { size: 13 })}<span>Close</span></button>
             </div>
             <div id="journal-tabs" class="segmented journal-tabs">
               <button type="button" data-jtab="quests" class="active">Quests</button>
@@ -211,7 +251,7 @@ export class UIManager {
         </div>
       </section>
 
-      <!-- 5. ANDROID / TOUCH CONTROLS OVERLAY (Customizable Positions & Scale) -->
+      <!-- 5. ANDROID / TOUCH CONTROLS OVERLAY (Customizable Positions & Faceted Icons) -->
       <section id="touch-overlay" class="touch-overlay hidden">
         <div id="touch-orbit-zone" class="touch-orbit-zone" aria-label="Camera Orbit Drag Zone"></div>
 
@@ -221,12 +261,30 @@ export class UIManager {
           </div>
         </div>
 
-        <button id="touch-btn-quest" class="touch-btn custom-touch-ctrl" data-cid="quest" type="button">QUEST</button>
-        <button id="touch-btn-sprint" class="touch-btn custom-touch-ctrl" data-cid="sprint" type="button">SPRINT</button>
-        <button id="touch-btn-interact" class="touch-btn primary custom-touch-ctrl tone-idle" data-cid="interact" type="button">USE</button>
-        <button id="touch-btn-jump" class="touch-btn custom-touch-ctrl" data-cid="jump" type="button">JUMP</button>
-        <button id="touch-btn-dive" class="touch-btn custom-touch-ctrl hidden" data-cid="dive" type="button">DIVE ↓</button>
-        <button id="touch-btn-lamp" class="touch-btn custom-touch-ctrl hidden" data-cid="lamp" type="button">LAMP</button>
+        <button id="touch-btn-quest" class="touch-btn custom-touch-ctrl" data-cid="quest" type="button" aria-label="Quest Journal">
+          <span class="tb-ico">${renderIcon('bag', { size: 22 })}</span>
+          <span class="tb-lbl">QUEST</span>
+        </button>
+        <button id="touch-btn-sprint" class="touch-btn custom-touch-ctrl" data-cid="sprint" type="button" aria-label="Sprint">
+          <span class="tb-ico">${renderIcon('sprint', { size: 22 })}</span>
+          <span class="tb-lbl">SPRINT</span>
+        </button>
+        <button id="touch-btn-interact" class="touch-btn primary custom-touch-ctrl tone-idle" data-cid="interact" type="button" aria-label="Interact">
+          <span id="touch-interact-ico" class="tb-ico">${renderIcon('use', { size: 24 })}</span>
+          <span id="touch-interact-lbl" class="tb-lbl">USE</span>
+        </button>
+        <button id="touch-btn-jump" class="touch-btn custom-touch-ctrl" data-cid="jump" type="button" aria-label="Jump">
+          <span id="touch-jump-ico" class="tb-ico">${renderIcon('jump', { size: 22 })}</span>
+          <span id="touch-jump-lbl" class="tb-lbl">JUMP</span>
+        </button>
+        <button id="touch-btn-dive" class="touch-btn custom-touch-ctrl hidden" data-cid="dive" type="button" aria-label="Dive Down">
+          <span class="tb-ico">${renderIcon('dive', { size: 22 })}</span>
+          <span class="tb-lbl">DIVE</span>
+        </button>
+        <button id="touch-btn-lamp" class="touch-btn custom-touch-ctrl hidden" data-cid="lamp" type="button" aria-label="Headlamp">
+          <span id="touch-lamp-ico" class="tb-ico">${renderIcon('lamp_bright', { size: 22 })}</span>
+          <span class="tb-lbl">LAMP</span>
+        </button>
       </section>
 
       <!-- 6. NPC DIALOGUE -->
@@ -299,103 +357,276 @@ export class UIManager {
         </div>
       </section>
 
-      <!-- 8. PAUSE / SETTINGS MODAL -->
+      <!-- 8. ENHANCED 5-TAB TWO-COLUMN PAUSE / SETTINGS MODAL -->
       <section id="screen-pause" class="screen-modal modal-animated hidden">
         <div class="panel settings-shell">
-          <div class="modal-header">
-            <h2 id="pause-modal-title">Pause &amp; Settings</h2>
-            <button id="btn-pause-resume" class="btn btn-primary btn-sm" type="button">Resume</button>
+          <div class="modal-header settings-header">
+            <h2 class="modal-title-icon">
+              ${renderIcon('pause', { size: 24, framed: true })}
+              <span id="pause-modal-title">Pause &amp; Settings</span>
+            </h2>
+            <button id="btn-pause-resume" class="btn btn-primary btn-sm btn-with-icon" type="button">
+              ${renderIcon('resume', { size: 15 })}
+              <span id="btn-pause-resume-text">Resume</span>
+            </button>
+          </div>
+
+          <!-- Organized 5-Tab Bar with Faceted Low-Poly Icons -->
+          <div id="settings-tabs" class="settings-tabs" role="tablist" aria-label="Settings Categories">
+            <button type="button" role="tab" class="settings-tab active" data-stab="display">
+              ${renderIcon('display', { size: 18 })}
+              <span>Display</span>
+            </button>
+            <button type="button" role="tab" class="settings-tab" data-stab="audio">
+              ${renderIcon('audio', { size: 18 })}
+              <span>Audio</span>
+            </button>
+            <button type="button" role="tab" class="settings-tab" data-stab="controls">
+              ${renderIcon('controls', { size: 18 })}
+              <span>Controls</span>
+            </button>
+            <button type="button" role="tab" class="settings-tab" data-stab="wayfarer">
+              ${renderIcon('bag', { size: 18 })}
+              <span>Wayfarer</span>
+            </button>
+            <button type="button" role="tab" class="settings-tab" data-stab="system">
+              ${renderIcon('system', { size: 18 })}
+              <span>System</span>
+            </button>
           </div>
 
           <div class="settings-body">
-            <div class="setting-row">
-              <div>
-                <span class="setting-label">Graphics Preset</span>
-                <span id="settings-gfx-desc" class="setting-sub"></span>
+            <!-- TAB 1: DISPLAY & WORLD PHYSICS -->
+            <div class="settings-pane" data-stab-pane="display">
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-label">Graphics Preset</span>
+                  <span id="settings-gfx-desc" class="setting-sub"></span>
+                </div>
+                <div class="setting-control">
+                  <div class="segmented" data-quality-group="pause">
+                    <button type="button" data-quality="mid">Mid</button>
+                    <button type="button" data-quality="high">High</button>
+                  </div>
+                </div>
               </div>
-              <div class="segmented" data-quality-group="pause">
-                <button type="button" data-quality="mid">Mid</button>
-                <button type="button" data-quality="high">High</button>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-label">Atmosphere &amp; Time</span>
+                  <span class="setting-sub">Day/Night solar arc, wind rain &amp; thunder</span>
+                </div>
+                <div class="setting-control">
+                  <div class="segmented segmented-compact" id="atmosphere-mode-group">
+                    <button type="button" data-atmo="auto">Auto</button>
+                    <button type="button" data-atmo="day">Day</button>
+                    <button type="button" data-atmo="dusk">Dusk</button>
+                    <button type="button" data-atmo="night">Night</button>
+                    <button type="button" data-atmo="storm">Storm</button>
+                  </div>
+                </div>
               </div>
-            </div>
 
-            <div class="setting-row">
-              <span class="setting-label">Master Volume <span id="val-master" class="setting-sub">85%</span></span>
-              <input id="slider-master" type="range" min="0" max="100" value="85" />
-            </div>
-
-            <div class="setting-row">
-              <span class="setting-label">Environment / Ambience <span id="val-ambience" class="setting-sub">75%</span></span>
-              <input id="slider-ambience" type="range" min="0" max="100" value="75" />
-            </div>
-
-            <div class="setting-row">
-              <span class="setting-label">SFX Volume <span id="val-sfx" class="setting-sub">85%</span></span>
-              <input id="slider-sfx" type="range" min="0" max="100" value="85" />
-            </div>
-
-            <div class="setting-row">
-              <span class="setting-label">Music Volume <span id="val-music" class="setting-sub">65%</span></span>
-              <input id="slider-music" type="range" min="0" max="100" value="65" />
-            </div>
-
-            <div class="setting-row">
-              <div>
-                <span class="setting-label">Touch Controls</span>
-                <span class="setting-sub">Auto-shows on Android / touch screens</span>
-              </div>
-              <div class="segmented" id="touch-mode-group">
-                <button type="button" data-touch="auto">Auto</button>
-                <button type="button" data-touch="on">On</button>
-                <button type="button" data-touch="off">Off</button>
-              </div>
-            </div>
-
-            <div id="row-custom-touch" class="setting-row">
-              <div>
-                <span class="setting-label">Custom Touch Layout</span>
-                <span class="setting-sub">Relocate &amp; resize Android buttons</span>
-              </div>
-              <button id="btn-customize-touch" class="btn btn-sm" type="button">Customize</button>
-            </div>
-
-            <div class="setting-row">
-              <div>
-                <span class="setting-label">FPS Readout</span>
-                <span class="setting-sub">Lightweight HUD framerate counter</span>
-              </div>
-              <div class="segmented" id="fps-mode-group">
-                <button type="button" data-fps="off">Off</button>
-                <button type="button" data-fps="on">On</button>
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-label">FPS Readout</span>
+                  <span class="setting-sub">Lightweight HUD framerate counter</span>
+                </div>
+                <div class="setting-control">
+                  <div class="segmented" id="fps-mode-group">
+                    <button type="button" data-fps="off">Off</button>
+                    <button type="button" data-fps="on">On</button>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div class="setting-row">
-              <div>
-                <span class="setting-label">Wayfarer &amp; Cosmetics</span>
-                <span class="setting-sub">Switch class, outfit tint, hat &amp; pack</span>
+            <!-- TAB 2: AUDIO -->
+            <div class="settings-pane hidden" data-stab-pane="audio">
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-label">Master Volume</span>
+                  <span class="setting-sub">Overall game loudness</span>
+                </div>
+                <div class="setting-control setting-slider-wrap">
+                  <input id="slider-master" class="faceted-slider" type="range" min="0" max="100" value="85" />
+                  <span id="val-master" class="setting-val-pill">85%</span>
+                </div>
               </div>
-              <button id="btn-open-avatar-pause" class="btn btn-sm" type="button">Wayfarer</button>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-label">Environment / Ambience</span>
+                  <span class="setting-sub">Wind, brooks, rain, thunder &amp; wildlife</span>
+                </div>
+                <div class="setting-control setting-slider-wrap">
+                  <input id="slider-ambience" class="faceted-slider" type="range" min="0" max="100" value="75" />
+                  <span id="val-ambience" class="setting-val-pill">75%</span>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-label">SFX Volume</span>
+                  <span class="setting-sub">Footsteps, chimes, dialogue &amp; tools</span>
+                </div>
+                <div class="setting-control setting-slider-wrap">
+                  <input id="slider-sfx" class="faceted-slider" type="range" min="0" max="100" value="85" />
+                  <span id="val-sfx" class="setting-val-pill">85%</span>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-label">Music Volume</span>
+                  <span class="setting-sub">Gentle regional acoustic cues</span>
+                </div>
+                <div class="setting-control setting-slider-wrap">
+                  <input id="slider-music" class="faceted-slider" type="range" min="0" max="100" value="65" />
+                  <span id="val-music" class="setting-val-pill">65%</span>
+                </div>
+              </div>
             </div>
 
-            <div class="setting-row">
-              <div>
-                <span class="setting-label">Save Backup</span>
-                <span class="setting-sub">Export, import, or reset local save</span>
+            <!-- TAB 3: CONTROLS -->
+            <div class="settings-pane hidden" data-stab-pane="controls">
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-label">Touch Controls</span>
+                  <span class="setting-sub">Auto-shows on Android &amp; touchscreens</span>
+                </div>
+                <div class="setting-control">
+                  <div class="segmented" id="touch-mode-group">
+                    <button type="button" data-touch="auto">Auto</button>
+                    <button type="button" data-touch="on">On</button>
+                    <button type="button" data-touch="off">Off</button>
+                  </div>
+                </div>
               </div>
-              <div class="setting-inline-btns">
-                <button id="btn-export-save" class="btn btn-ghost btn-sm" type="button">Export</button>
-                <button id="btn-import-save" class="btn btn-ghost btn-sm" type="button">Import</button>
-                <button id="btn-reset-save" class="btn btn-ghost btn-sm" type="button">Reset</button>
-                <input id="input-import-save" type="file" accept=".json,application/json" class="hidden" />
+
+              <div id="row-custom-touch" class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-label">Custom Touch Layout</span>
+                  <span class="setting-sub">Relocate &amp; resize Android buttons</span>
+                </div>
+                <div class="setting-control">
+                  <button id="btn-customize-touch" class="btn btn-sm btn-with-icon" type="button">
+                    ${renderIcon('controls', { size: 15 })}
+                    <span>Customize</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-label">Camera Sensitivity</span>
+                  <span class="setting-sub">Orbit turn speed (mouse, touch, pad)</span>
+                </div>
+                <div class="setting-control setting-slider-wrap">
+                  <input id="slider-sensitivity" class="faceted-slider" type="range" min="50" max="200" value="100" />
+                  <span id="val-sensitivity" class="setting-val-pill">100%</span>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-label">Invert Camera Y</span>
+                  <span class="setting-sub">Flip vertical camera pitch drag</span>
+                </div>
+                <div class="setting-control">
+                  <div class="segmented" id="inverty-mode-group">
+                    <button type="button" data-inverty="off">Off</button>
+                    <button type="button" data-inverty="on">On</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 4: WAYFARER & BAG -->
+            <div class="settings-pane hidden" data-stab-pane="wayfarer">
+              <div id="pause-wayfarer-summary" class="pause-wayfarer-card"></div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-label">Wayfarer &amp; Cosmetics</span>
+                  <span class="setting-sub">Switch class, outfit tint, hat &amp; pack</span>
+                </div>
+                <div class="setting-control">
+                  <button id="btn-open-avatar-pause" class="btn btn-sm btn-with-icon" type="button">
+                    ${renderIcon('bag', { size: 15 })}
+                    <span>Open</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-label">Wayfarer Journal &amp; Lore</span>
+                  <span class="setting-sub">Inspect quests, seals &amp; Drift journals</span>
+                </div>
+                <div class="setting-control">
+                  <button id="btn-open-journal-pause" class="btn btn-sm btn-with-icon" type="button">
+                    ${renderIcon('quest', { size: 15 })}
+                    <span>Journal</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 5: SYSTEM & SAVE -->
+            <div class="settings-pane hidden" data-stab-pane="system">
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-label">Export Save Backup</span>
+                  <span class="setting-sub">Download local progress as JSON</span>
+                </div>
+                <div class="setting-control">
+                  <button id="btn-export-save" class="btn btn-ghost btn-sm btn-with-icon" type="button">
+                    ${renderIcon('export', { size: 15 })}
+                    <span>Export</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-label">Import Save Backup</span>
+                  <span class="setting-sub">Restore progress from a JSON file</span>
+                </div>
+                <div class="setting-control">
+                  <button id="btn-import-save" class="btn btn-ghost btn-sm btn-with-icon" type="button">
+                    ${renderIcon('import', { size: 15 })}
+                    <span>Import</span>
+                  </button>
+                  <input id="input-import-save" type="file" accept=".json,application/json" class="hidden" />
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-label">Reset Local Save</span>
+                  <span class="setting-sub">Start a fresh Orelia adventure</span>
+                </div>
+                <div class="setting-control">
+                  <button id="btn-reset-save" class="btn btn-ghost btn-sm btn-with-icon btn-danger-outline" type="button">
+                    ${renderIcon('reset', { size: 15 })}
+                    <span id="btn-reset-save-text">Reset</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
 
           <!-- Strictly 2 bottom-most buttons: Save & Quit -->
           <div class="settings-footer-dual">
-            <button id="btn-save-now" class="btn" type="button">Save</button>
-            <button id="btn-quit-game" class="btn btn-primary" type="button">Quit</button>
+            <button id="btn-save-now" class="btn btn-with-icon" type="button">
+              ${renderIcon('save', { size: 17 })}
+              <span>Save</span>
+            </button>
+            <button id="btn-quit-game" class="btn btn-primary btn-with-icon" type="button">
+              ${renderIcon('quit', { size: 17 })}
+              <span id="btn-quit-game-text">Quit</span>
+            </button>
           </div>
         </div>
       </section>
@@ -438,6 +669,10 @@ export class UIManager {
       compassCenter: this.root.querySelector('#compass-center'),
       compassRight: this.root.querySelector('#compass-right'),
       compassObj: this.root.querySelector('#compass-obj-tag'),
+      compassRoseNeedle: this.root.querySelector('#compass-rose-needle'),
+      compassObjPip: this.root.querySelector('#compass-obj-pip'),
+      compassWeatherIcon: this.root.querySelector('#compass-weather-icon'),
+      compassWeatherText: this.root.querySelector('#compass-weather-text'),
       staminaFill: this.root.querySelector('#gauge-stamina-fill'),
       btnWaystones: this.root.querySelector('#btn-hud-waystones'),
       gaugeWarmth: this.root.querySelector('#gauge-warmth'),
@@ -454,9 +689,14 @@ export class UIManager {
       promptSub: this.root.querySelector('#hud-interact-sub'),
       fpsPill: this.root.querySelector('#hud-fps-pill'),
       touchInteract: this.root.querySelector('#touch-btn-interact'),
+      touchInteractIco: this.root.querySelector('#touch-interact-ico'),
+      touchInteractLbl: this.root.querySelector('#touch-interact-lbl'),
       touchJump: this.root.querySelector('#touch-btn-jump'),
+      touchJumpIco: this.root.querySelector('#touch-jump-ico'),
+      touchJumpLbl: this.root.querySelector('#touch-jump-lbl'),
       touchDive: this.root.querySelector('#touch-btn-dive'),
       touchLamp: this.root.querySelector('#touch-btn-lamp'),
+      touchLampIco: this.root.querySelector('#touch-lamp-ico'),
       touchControls: {
         stick: this.root.querySelector('#touch-stick-zone'),
         interact: this.root.querySelector('#touch-btn-interact'),
@@ -585,6 +825,20 @@ export class UIManager {
       this.state.setGraphicsQuality(next);
       this.state.showToast(`Graphics Quality switched to ${GRAPHICS_PRESETS[next].label}`);
     });
+    this.root.querySelector('#hud-compass').addEventListener('click', () => {
+      this.input.triggerAction('pulse');
+    });
+    this.root.querySelector('#btn-hud-audio').addEventListener('click', () => {
+      const cur = this.state.data.settings.masterVolume ?? 0.85;
+      if (cur > 0.01) {
+        this._savedMasterBeforeMute = cur;
+        this.state.updateSettings({ masterVolume: 0 });
+        this.state.showToast('Audio muted.');
+      } else {
+        this.state.updateSettings({ masterVolume: this._savedMasterBeforeMute || 0.85 });
+        this.state.showToast('Audio restored.');
+      }
+    });
     this.root.querySelector('#hud-interact-prompt').addEventListener('click', () => {
       this.onInteractClick?.();
     });
@@ -620,7 +874,12 @@ export class UIManager {
       this.sfx?.playUiClick(isBack ? 'back' : 'click');
     });
 
-    // Pause / Settings controls
+    // Pause / Settings Tabs & Controls
+    this.root.querySelectorAll('#settings-tabs [data-stab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this._setSettingsTab(btn.getAttribute('data-stab'));
+      });
+    });
     this.root.querySelector('#btn-pause-resume').addEventListener('click', () => {
       this.state.setScreen(this._pauseReturnScreen || 'playing');
     });
@@ -636,7 +895,24 @@ export class UIManager {
     this.root.querySelector('#slider-music').addEventListener('input', (e) => {
       this.state.updateSettings({ musicVolume: Number(e.target.value) / 100 });
     });
+    this.root.querySelector('#slider-sensitivity').addEventListener('input', (e) => {
+      this.state.updateSettings({ cameraSensitivity: Number(e.target.value) / 100 });
+    });
 
+    this.root.querySelectorAll('#atmosphere-mode-group [data-atmo]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.getAttribute('data-atmo');
+        this.state.updateSettings({ atmosphereMode: mode });
+        const labels = {
+          auto: 'Dynamic Day/Night & Weather Auto Cycle',
+          day: 'Clear Sunlit Day',
+          dusk: 'Golden Twilight Dusk',
+          night: 'Starry Moonlit Night',
+          storm: 'Rain & Thunderstorm Physics',
+        };
+        this.state.showToast(`Atmosphere: ${labels[mode] || mode}`);
+      });
+    });
     this.root.querySelectorAll('#touch-mode-group [data-touch]').forEach((btn) => {
       btn.addEventListener('click', () => {
         this.state.updateSettings({ touchControlsMode: btn.getAttribute('data-touch') });
@@ -646,6 +922,15 @@ export class UIManager {
       btn.addEventListener('click', () => {
         this.state.updateSettings({ showFps: btn.getAttribute('data-fps') === 'on' });
       });
+    });
+    this.root.querySelectorAll('#inverty-mode-group [data-inverty]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.state.updateSettings({ invertY: btn.getAttribute('data-inverty') === 'on' });
+      });
+    });
+    this.root.querySelector('#btn-open-journal-pause').addEventListener('click', () => {
+      this.state.setScreen('playing');
+      this.state.toggleQuestLog(true);
     });
 
     this.root.querySelector('#btn-save-now').addEventListener('click', () => {
@@ -691,6 +976,16 @@ export class UIManager {
       this.state.setScreen('avatar');
     });
     this.root.querySelector('#btn-reset-save').addEventListener('click', () => {
+      const now = Date.now();
+      const lbl = this.root.querySelector('#btn-reset-save-text');
+      if (now > this._resetArmedUntil) {
+        this._resetArmedUntil = now + 4500;
+        if (lbl) lbl.textContent = 'Confirm?';
+        this.state.showToast('Tap Reset again within 4s to confirm wiping save data.');
+        return;
+      }
+      this._resetArmedUntil = 0;
+      if (lbl) lbl.textContent = 'Reset';
       this.state.resetSave();
       this.state.showToast('Save data reset.');
     });
@@ -838,11 +1133,49 @@ export class UIManager {
     if (screen === 'paused') {
       const fromTitle = this._pauseReturnScreen === 'title';
       this.root.querySelector('#pause-modal-title').textContent = fromTitle ? 'Settings' : 'Paused & Settings';
-      this.root.querySelector('#btn-pause-resume').textContent = fromTitle ? 'Back' : 'Resume';
-      this.root.querySelector('#btn-quit-game').textContent = fromTitle ? 'Close' : 'Quit';
+      const resumeTxt = this.root.querySelector('#btn-pause-resume-text');
+      if (resumeTxt) resumeTxt.textContent = fromTitle ? 'Back' : 'Resume';
+      const quitTxt = this.root.querySelector('#btn-quit-game-text');
+      if (quitTxt) quitTxt.textContent = fromTitle ? 'Close' : 'Quit';
+      this._resetArmedUntil = 0;
+      const rstTxt = this.root.querySelector('#btn-reset-save-text');
+      if (rstTxt) rstTxt.textContent = 'Reset';
+      this.renderPauseWayfarerCard();
+      this._setSettingsTab(this._settingsTab);
     }
 
     this._syncTouchOverlayVisibility();
+  }
+
+  _setSettingsTab(tabId = 'display') {
+    this._settingsTab = tabId;
+    this.root.querySelectorAll('#settings-tabs [data-stab]').forEach((btn) => {
+      const active = btn.getAttribute('data-stab') === tabId;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    this.root.querySelectorAll('.settings-pane[data-stab-pane]').forEach((pane) => {
+      pane.classList.toggle('hidden', pane.getAttribute('data-stab-pane') !== tabId);
+    });
+  }
+
+  renderPauseWayfarerCard() {
+    const el = this.root.querySelector('#pause-wayfarer-summary');
+    if (!el) return;
+    const av = this.state.getAvatar();
+    const map = this.state.getMap();
+    const totalDone = this.state.data.completedQuestIds.length;
+    const totalQ = this.state.questsData.quests.length;
+    const seals = this.state.data.unlockedSealIds.length;
+    const shards = this.state.data.inventory.compassShards || 0;
+    el.innerHTML = `
+      <div class="pw-icon">${renderIcon('bag', { size: 42, framed: true })}</div>
+      <div class="pw-info">
+        <div class="pw-name">${av.name} <span class="wf-badge">${av.classTitle}</span></div>
+        <div class="pw-perk">${av.perk.name} · ${map.name}</div>
+        <div class="pw-stats">Seals: <strong>${seals}/5</strong> · Shards: <strong>${shards}</strong> · Quests: <strong>${totalDone}/${totalQ}</strong></div>
+      </div>
+    `;
   }
 
   _syncTouchOverlayVisibility() {
@@ -877,8 +1210,8 @@ export class UIManager {
     const av = this.state.getAvatar();
     const map = this.state.getMap();
     const prog = this.state.getMapProgress(map.id);
-    const playBtn = this.root.querySelector('#btn-title-play');
-    playBtn.textContent = this.state.hasExistingSave ? 'Continue Adventure' : 'Play Adventure';
+    const playTxt = this.root.querySelector('#btn-title-play-text');
+    if (playTxt) playTxt.textContent = this.state.hasExistingSave ? 'Continue Adventure' : 'Play Adventure';
     const epilogueBadge = this.state.data.epilogueUnlocked ? ' · ★ Free-Roam Epilogue' : '';
     this.root.querySelector('#title-wayfarer-chip').innerHTML = `
       <div>Wayfarer: <strong>${av.name} (${av.classTitle})</strong>${epilogueBadge}</div>
@@ -1021,9 +1354,18 @@ export class UIManager {
       btn.classList.toggle('active', btn.getAttribute('data-quality') === s.graphicsQuality);
     });
     this.root.querySelector('#settings-gfx-desc').textContent = presetCfg.description;
-    this.root.querySelector('#btn-hud-quality').textContent = `GFX: ${presetCfg.label}`;
+    const gfxLbl = this.root.querySelector('#hud-quality-label');
+    if (gfxLbl) gfxLbl.textContent = presetCfg.label;
+    const gfxIco = this.root.querySelector('#hud-quality-icon');
+    if (gfxIco) gfxIco.innerHTML = renderIcon(s.graphicsQuality === 'high' ? 'gfx_high' : 'gfx_mid', { size: 18 });
 
-    // Audio sliders (Master, Environment/Ambience, SFX, Music)
+    // Atmosphere & Time mode selector
+    const atmoMode = s.atmosphereMode || 'auto';
+    this.root.querySelectorAll('#atmosphere-mode-group [data-atmo]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-atmo') === atmoMode);
+    });
+
+    // Audio sliders (Master, Environment/Ambience, SFX, Music) + HUD Quick Audio icon
     const masterPct = Math.round((s.masterVolume ?? 0.85) * 100);
     const ambPct = Math.round((s.ambienceVolume ?? 0.75) * 100);
     const sPct = Math.round((s.sfxVolume ?? 0.85) * 100);
@@ -1036,6 +1378,17 @@ export class UIManager {
     this.root.querySelector('#val-sfx').textContent = `${sPct}%`;
     this.root.querySelector('#slider-music').value = String(mPct);
     this.root.querySelector('#val-music').textContent = `${mPct}%`;
+    const audioIco = this.root.querySelector('#hud-audio-icon');
+    if (audioIco) audioIco.innerHTML = renderIcon(masterPct <= 0 ? 'audio_muted' : 'audio', { size: 20 });
+
+    // Camera Sensitivity & Invert Y (Controls tab)
+    const sensPct = Math.round((s.cameraSensitivity ?? 1.0) * 100);
+    this.root.querySelector('#slider-sensitivity').value = String(sensPct);
+    this.root.querySelector('#val-sensitivity').textContent = `${sensPct}%`;
+    this.root.querySelectorAll('#inverty-mode-group [data-inverty]').forEach((btn) => {
+      const on = btn.getAttribute('data-inverty') === 'on';
+      btn.classList.toggle('active', on === Boolean(s.invertY));
+    });
 
     // Touch controls toggle
     this.root.querySelectorAll('#touch-mode-group [data-touch]').forEach((btn) => {
@@ -1049,6 +1402,7 @@ export class UIManager {
     });
     this.root.querySelector('#hud-fps-pill').classList.toggle('hidden', !s.showFps);
 
+    this.renderPauseWayfarerCard();
     this._syncTouchOverlayVisibility();
   }
 
@@ -1213,7 +1567,7 @@ export class UIManager {
     const C = this._hudCache;
     const isTouch = this.state.shouldShowTouchControls();
 
-    // 1. Compass heading ribbon (dirty-checked)
+    // 1. Live-Rotating Faceted Sundered Compass Rose + Cardinal Ribbon (dirty-checked!)
     const deg = Math.round(rt.compassHeadingDeg || 0);
     if (C.deg !== deg) {
       C.deg = deg;
@@ -1221,19 +1575,47 @@ export class UIManager {
       H.compassLeft.textContent = CARDINAL_LABELS[(idx + 7) % 8];
       H.compassCenter.textContent = `${CARDINAL_LABELS[idx]} · ${deg}°`;
       H.compassRight.textContent = CARDINAL_LABELS[(idx + 1) % 8];
+      if (H.compassRoseNeedle) {
+        H.compassRoseNeedle.style.transform = `rotate(${-deg}deg)`;
+      }
     }
 
-    // 2. Objective directional tag
+    // 2. Orbiting Objective Bearing Pip & Distance Tag
     let objTag = '';
+    let objDeg = null;
     if (rt.objectiveBearing) {
       const { relDeg, distMeters } = rt.objectiveBearing;
       const arrow = relDeg < -22 ? '◄' : relDeg > 22 ? '►' : '▲';
       objTag = `${arrow} ★ ${Math.round(distMeters)}m`;
+      objDeg = Math.round(relDeg);
     }
-    if (C.objTag !== objTag) {
+    if (C.objTag !== objTag || C.objDeg !== objDeg) {
       C.objTag = objTag;
+      C.objDeg = objDeg;
       H.compassObj.textContent = objTag;
       H.compassObj.classList.toggle('hidden', !objTag);
+      if (H.compassObjPip) {
+        H.compassObjPip.classList.toggle('hidden', objDeg === null);
+        if (objDeg !== null) {
+          H.compassObjPip.style.transform = `rotate(${objDeg}deg)`;
+        }
+      }
+    }
+
+    // 2b. Compact Atmosphere / Time Chip inside Compass HUD
+    const atmo = rt.atmosphereHud;
+    if (atmo) {
+      const atmoSig = `${atmo.icon}|${atmo.label}|${atmo.timeLabel}`;
+      if (C.atmoSig !== atmoSig) {
+        C.atmoSig = atmoSig;
+        if (H.compassWeatherIcon) H.compassWeatherIcon.innerHTML = renderIcon(atmo.icon, { size: 13 });
+        if (H.compassWeatherText) {
+          H.compassWeatherText.textContent =
+            atmo.label === 'STORM' || atmo.label === 'RAIN' || atmo.label === 'DEEP'
+              ? atmo.label
+              : atmo.timeLabel;
+        }
+      }
     }
 
     // 3. Stamina gauge
@@ -1279,7 +1661,8 @@ export class UIManager {
       C.isUnderwater = isUnderwater;
       H.gaugeOxygen.classList.toggle('hidden', !isUnderwater);
       H.btnLamp.classList.toggle('hidden', !isUnderwater);
-      H.touchJump.textContent = isUnderwater ? 'UP ↑' : 'JUMP';
+      if (H.touchJumpLbl) H.touchJumpLbl.textContent = isUnderwater ? 'UP' : 'JUMP';
+      if (H.touchJumpIco) H.touchJumpIco.innerHTML = renderIcon(isUnderwater ? 'swim_up' : 'jump', { size: 22 });
       H.touchDive.classList.toggle('hidden', !isUnderwater);
       H.touchLamp.classList.toggle('hidden', !isUnderwater);
     }
@@ -1294,10 +1677,11 @@ export class UIManager {
       if (C.lampBright !== bright) {
         C.lampBright = bright;
         H.lampText.textContent = bright ? '☀ LAMP: BRIGHT' : '☾ LAMP: DIM';
+        if (H.touchLampIco) H.touchLampIco.innerHTML = renderIcon(bright ? 'lamp_bright' : 'lamp_dim', { size: 22 });
       }
     }
 
-    // 5. Contextual Interaction Prompt + Dynamic Touch Action Button (TALK / PICK / REPAIR / READ / BOARD / USE)
+    // 5. Contextual Interaction Prompt + Dynamic Touch Action Button (Faceted Icon + Verb!)
     const activePrompt = rt.interactionPrompt && !rt.dialogue ? rt.interactionPrompt : null;
     const rawLabel = activePrompt ? activePrompt.label : '';
     const rawSub = activePrompt ? activePrompt.sublabel || '' : '';
@@ -1316,7 +1700,11 @@ export class UIManager {
       }
 
       const ctx = resolveContextualVerb(rawLabel);
-      H.touchInteract.textContent = ctx.verb;
+      if (H.touchInteractLbl) H.touchInteractLbl.textContent = ctx.verb;
+      if (H.touchInteractIco && C.interactIcon !== ctx.icon) {
+        C.interactIcon = ctx.icon;
+        H.touchInteractIco.innerHTML = renderIcon(ctx.icon || 'use', { size: 24 });
+      }
       H.touchInteract.classList.remove('tone-idle', 'tone-talk', 'tone-pick', 'tone-repair', 'tone-read', 'tone-action');
       H.touchInteract.classList.add(`tone-${ctx.tone}`);
       H.touchInteract.classList.toggle('ctx-ready', ctx.active);

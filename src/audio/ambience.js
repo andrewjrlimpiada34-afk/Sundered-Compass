@@ -20,12 +20,14 @@ export class AmbienceManager {
     this.stemGains = {};
     this.spatialEmitters = []; // { type, position, panner, gain, nodes[], extra }
 
-    this.stormIntensity = 0.0; // Map 3 storm quest intensity (0..1)
+    this.stormIntensity = 0.0; // Dynamic storm rain intensity (0..1)
     this.duskAmount = 0.25; // Map 1 subtle dusk fog hum factor (0..1)
+    this.nightAmount = 0.0; // Astronomical night factor (0..1) for crickets/owls
 
     // Timers for organic one-shot environmental events
     this._timers = {
       bird: 2.5,
+      cricket: 3.0,
       bell: 16.0,
       eagle: 9.0,
       pebble: 7.0,
@@ -307,6 +309,52 @@ export class AmbienceManager {
     }
   }
 
+  setNightAmount(amount) {
+    this.nightAmount = THREE.MathUtils.clamp(amount, 0, 1);
+  }
+
+  /**
+   * Speed-of-sound delayed spatial thunder triggered by AtmosphereSystem after (d / 343 m/s).
+   * Models atmospheric high-frequency absorption: closer bolts crack crisply (360Hz cutoff),
+   * distant bolts roll low and muffled (110Hz cutoff), panned cleanly toward the strike azimuth!
+   */
+  triggerSpatialThunder(azimuthRad = 0, distMeters = 900, strength = 0.85) {
+    if (!this.started || !this.sound.ctx) return;
+    const ctx = this.sound.ctx;
+    const now = ctx.currentTime;
+    const distNorm = THREE.MathUtils.clamp((distMeters - 350) / 1800, 0, 1);
+
+    const src = this.sound.createNoiseSource('pink');
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    const startFreq = THREE.MathUtils.lerp(420, 130, distNorm);
+    const endFreq = THREE.MathUtils.lerp(75, 42, distNorm);
+    const dur = THREE.MathUtils.lerp(2.4, 4.4, distNorm);
+
+    lp.frequency.setValueAtTime(startFreq, now);
+    lp.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+
+    const g = ctx.createGain();
+    const peak = Math.max(0.14, 0.48 * strength);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(peak, now + (distNorm < 0.25 ? 0.08 : 0.42));
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    // Stereo pan toward the horizon azimuth of the lightning bolt
+    let outNode = this.sound.ambienceGain;
+    if (typeof ctx.createStereoPanner === 'function') {
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = THREE.MathUtils.clamp(Math.sin(azimuthRad) * 0.78, -0.85, 0.85);
+      pan.connect(this.sound.ambienceGain);
+      outNode = pan;
+      setTimeout(() => pan.disconnect(), (dur + 0.3) * 1000);
+    }
+
+    src.connect(lp).connect(g).connect(outNode);
+    src.start(now);
+    src.stop(now + dur + 0.1);
+  }
+
   _applyBedWeights(weights, fadeSec = 0.6) {
     this._weights = { ...weights };
     if (!this.sound.ctx) return;
@@ -470,17 +518,28 @@ export class AmbienceManager {
       this.beds.briarhaven.humGain.gain.setTargetAtTime(duskOsc, now, 0.4);
     }
 
-    // 4. Organic spatial biome one-shots
+    // 4. Organic spatial biome one-shots (morning birds fade out at night; nocturnal crickets awaken!)
     if (this._weights.briarhaven > 0.2) {
-      this._timers.bird -= dt;
-      if (this._timers.bird <= 0) {
-        this._timers.bird = 4.2 + Math.random() * 5.8;
-        this._triggerMorningBird(playerPos);
+      if (this.nightAmount < 0.45 && this.stormIntensity < 0.55) {
+        this._timers.bird -= dt;
+        if (this._timers.bird <= 0) {
+          this._timers.bird = 4.2 + Math.random() * 5.8;
+          this._triggerMorningBird(playerPos);
+        }
       }
       this._timers.bell -= dt;
       if (this._timers.bell <= 0) {
         this._timers.bell = 28.0 + Math.random() * 14.0;
         this._triggerTownBell(this._clocktowerPos);
+      }
+    }
+
+    // Nocturnal crickets on outdoor land biomes during starry nights
+    if (this.nightAmount > 0.42 && !isUnderwaterMap && this.stormIntensity < 0.5) {
+      this._timers.cricket -= dt;
+      if (this._timers.cricket <= 0) {
+        this._timers.cricket = 2.6 + Math.random() * 3.8;
+        this._triggerNightCricket(playerPos);
       }
     }
 
@@ -558,6 +617,35 @@ export class AmbienceManager {
   }
 
   // --- Procedural Spatial Ambient Event Synthesizers ---
+
+  _triggerNightCricket(playerPos) {
+    const ctx = this.sound.ctx;
+    const now = ctx.currentTime;
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 6 + Math.random() * 14;
+    const pos = new THREE.Vector3(
+      playerPos.x + Math.cos(ang) * dist,
+      playerPos.y + 0.5,
+      playerPos.z + Math.sin(ang) * dist
+    );
+    const panner = this.sound.createPanner(pos, { refDistance: 5, maxDistance: 32 });
+    panner.connect(this.sound.ambienceGain);
+
+    for (let i = 0; i < 3; i++) {
+      const t0 = now + i * 0.11;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 4150 + (i % 2) * 180;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.022 * this.nightAmount, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.075);
+      osc.connect(g).connect(panner);
+      osc.start(t0);
+      osc.stop(t0 + 0.085);
+    }
+    setTimeout(() => panner.disconnect(), 600);
+  }
 
   _triggerMorningBird(playerPos) {
     const ctx = this.sound.ctx;

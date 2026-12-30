@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { assets } from '../../core/assets.js';
 import { WorldCollision } from '../collision.js';
+import { TerrainGrounder, createContactShadow } from '../terrainUtils.js';
 
 function createQuestMarkerTexture(symbol) {
   const canvas = document.createElement('canvas');
@@ -98,6 +99,9 @@ export class AbyssalShelfMap {
       particleRatio: 1.0,
     };
 
+    this._dummy = new THREE.Object3D();
+    this._surfScratch = { y: 0, normalY: 1, hit: false };
+    this.grounder = null;
     this._buildSeabedTerrain();
     this._buildCausticCeiling();
     this._buildBubbleParticles();
@@ -108,6 +112,15 @@ export class AbyssalShelfMap {
    * down into the deep Trench Vault canyon (z=-48, y=-25m).
    */
   getTerrainHeight(x, z) {
+    if (this.grounder) return this.grounder.sampleHeight(x, z);
+    return this._analyticalTerrainHeight(x, z);
+  }
+
+  sampleGroundNormalY(x, z) {
+    return this.grounder ? this.grounder.sampleSurface(x, z, this._surfScratch).normalY : 1;
+  }
+
+  _analyticalTerrainHeight(x, z) {
     const southToNorth = THREE.MathUtils.clamp((48 - z) / 96, 0, 1);
     let h = -12.5 - southToNorth * 12.5;
     h += Math.sin(x * 0.07) * 1.4 + Math.cos(z * 0.08) * 1.2;
@@ -222,6 +235,7 @@ export class AbyssalShelfMap {
     this.terrainMesh = new THREE.Mesh(flatGeo, mat);
     this.terrainMesh.receiveShadow = true;
     this.root.add(this.terrainMesh);
+    this.grounder = new TerrainGrounder(this.terrainMesh, (x, z) => this._analyticalTerrainHeight(x, z));
   }
 
   _buildCausticCeiling() {
@@ -890,8 +904,9 @@ export class AbyssalShelfMap {
       if (n.isMesh) n.material = tintedMat;
     });
     const y = this.getTerrainHeight(x, z);
-    npcRoot.position.set(x, y, z);
+    npcRoot.position.set(x, y - 0.025, z);
     npcRoot.rotation.y = rotY;
+    npcRoot.add(createContactShadow(0.46, 0.048));
     this.root.add(npcRoot);
     if (hatPath) {
       const sock = npcRoot.getObjectByName('socket_head');
@@ -1118,7 +1133,7 @@ export class AbyssalShelfMap {
 
     // 6. Rising bioluminescent bubble particles
     if (this.particleMesh) {
-      const dummy = new THREE.Object3D();
+      const dummy = this._dummy;
       for (let i = 0; i < this.particleMesh.count; i++) {
         const p = this._particleData[i];
         const y = -26 + ((elapsed * p.riseSpd + p.phase * 4) % 24);

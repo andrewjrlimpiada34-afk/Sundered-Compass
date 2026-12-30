@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { assets } from '../../core/assets.js';
 import { WorldCollision } from '../collision.js';
+import { TerrainGrounder, createContactShadow } from '../terrainUtils.js';
 
 function createQuestMarkerTexture(symbol) {
   const canvas = document.createElement('canvas');
@@ -120,6 +121,9 @@ export class BriarhavenMap {
     this._cDaySun = new THREE.Color('#FFE8C2');
     this._cDuskSun = new THREE.Color('#FF9E68');
     this._tmpColor = new THREE.Color();
+    this._dummy = new THREE.Object3D();
+    this._surfScratch = { y: 0, normalY: 1, hit: false };
+    this.grounder = null;
 
     this._buildFlatTerrain();
     this._buildWaterBrook();
@@ -131,6 +135,15 @@ export class BriarhavenMap {
   }
 
   getTerrainHeight(x, z) {
+    if (this.grounder) return this.grounder.sampleHeight(x, z);
+    return this._analyticalTerrainHeight(x, z);
+  }
+
+  sampleGroundNormalY(x, z) {
+    return this.grounder ? this.grounder.sampleSurface(x, z, this._surfScratch).normalY : 1;
+  }
+
+  _analyticalTerrainHeight(x, z) {
     const brookX = this.getBrookCenterX(z);
     const distBrook = Math.abs(x - brookX);
 
@@ -297,6 +310,7 @@ export class BriarhavenMap {
     this.terrainMesh.name = 'BriarhavenTerrain';
     this.terrainMesh.receiveShadow = true;
     this.root.add(this.terrainMesh);
+    this.grounder = new TerrainGrounder(this.terrainMesh, (x, z) => this._analyticalTerrainHeight(x, z));
   }
 
   _buildWaterBrook() {
@@ -1128,8 +1142,9 @@ export class BriarhavenMap {
     });
 
     const y = this.getTerrainHeight(x, z);
-    npcRoot.position.set(x, y, z);
+    npcRoot.position.set(x, y - 0.025, z);
     npcRoot.rotation.y = rotY;
+    npcRoot.add(createContactShadow(0.46, 0.048));
     this.root.add(npcRoot);
     this.collision.addCircle(x, z, 0.55);
 
@@ -1328,18 +1343,9 @@ export class BriarhavenMap {
       }
     }
 
-    // 2. Live Dusk Fog & Lighting Shift for Quest 8 (Lanterns on the Dock)
+    // 2. Smooth Dusk Quest 8 blend factor (composed harmoniously by AtmosphereSystem!)
     if (Math.abs(this.duskBlend - this.targetDuskBlend) > 0.002) {
       this.duskBlend = THREE.MathUtils.lerp(this.duskBlend, this.targetDuskBlend, Math.min(1, dt * 1.4));
-      this.scene.background.copy(this._cDayBg).lerp(this._cDuskBg, this.duskBlend);
-      if (this.scene.fog) {
-        this.scene.fog.color.copy(this._cDayFog).lerp(this._cDuskFog, this.duskBlend);
-      }
-      this.gameScene.sunLight.color.copy(this._cDaySun).lerp(this._cDuskSun, this.duskBlend);
-      this.gameScene.sunLight.intensity = THREE.MathUtils.lerp(2.25, 1.25, this.duskBlend);
-      if (this.ambience) {
-        this.ambience.duskAmount = 0.25 + this.duskBlend * 1.2;
-      }
     }
 
     // 3. Animated aqua brook water + shoreline foam
@@ -1375,7 +1381,7 @@ export class BriarhavenMap {
 
     // 5. Floating sunlit dust motes
     if (this.particleMesh) {
-      const dummy = new THREE.Object3D();
+      const dummy = this._dummy;
       for (let i = 0; i < this.particleMesh.count; i++) {
         const p = this._particleData[i];
         dummy.position.set(

@@ -1,6 +1,6 @@
 [package]
 name = "the-sundered-compass"
-version = "1.0.1"
+version = "1.1.0"
 description = "The Sundered Compass — Flat-Shaded Low-Poly 3D Adventure"
 authors = ["Wayfarer Studio"]
 edition = "2021"

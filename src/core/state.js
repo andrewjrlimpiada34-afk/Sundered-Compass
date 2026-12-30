@@ -115,6 +115,7 @@ function createDefaultSave() {
       musicVolume: 0.65,
       touchControlsMode: 'auto', // 'auto' | 'on' | 'off'
       touchLayout: cloneTouchLayout(DEFAULT_TOUCH_LAYOUT),
+      atmosphereMode: 'auto', // 'auto' | 'day' | 'dusk' | 'night' | 'storm'
       showFps: false,
       cameraSensitivity: 1.0,
       invertY: false,
@@ -147,6 +148,7 @@ class GameStateStore {
       oxygen: 45,
       maxOxygen: 45,
       compassHeadingDeg: 0,
+      atmosphereHud: { icon: 'weather_day', label: 'DAY', timeLabel: '10:00' },
       interactionPrompt: null, // { label, sublabel }
       fps: 60,
       frameTimeMs: 16.6,

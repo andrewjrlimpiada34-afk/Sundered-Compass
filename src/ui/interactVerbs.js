@@ -6,25 +6,25 @@
  */
 export function resolveContextualVerb(label = '') {
   const raw = String(label || '').trim();
-  if (!raw) return { verb: 'USE', active: false, tone: 'idle' };
+  if (!raw) return { verb: 'USE', active: false, tone: 'idle', icon: 'use' };
 
   const l = raw.toLowerCase();
   if (/^(talk|speak|trade|greet|ask|chat|hail)\b/.test(l)) {
-    return { verb: 'TALK', active: true, tone: 'talk' };
+    return { verb: 'TALK', active: true, tone: 'talk', icon: 'talk' };
   }
   if (/^(pick|take|gather|collect|harvest|pluck|salvage|recover|grab|find|scoop)\b/.test(l)) {
-    return { verb: 'PICK', active: true, tone: 'pick' };
+    return { verb: 'PICK', active: true, tone: 'pick', icon: 'pick' };
   }
   if (/^(repair|patch|seal|bolt|fix|hammer|bleed|tune|mend|stabilize)\b/.test(l)) {
-    return { verb: 'REPAIR', active: true, tone: 'repair' };
+    return { verb: 'REPAIR', active: true, tone: 'repair', icon: 'repair' };
   }
   if (/^(read|transcribe|sketch|inspect|examine|record|log|survey)\b/.test(l)) {
-    return { verb: 'READ', active: true, tone: 'read' };
+    return { verb: 'READ', active: true, tone: 'read', icon: 'read' };
   }
   if (/^(board|ride|descend|ascend|dive|climb|sail|enter|exit)\b/.test(l)) {
-    return { verb: 'BOARD', active: true, tone: 'action' };
+    return { verb: 'BOARD', active: true, tone: 'action', icon: 'board' };
   }
-  return { verb: 'USE', active: true, tone: 'action' };
+  return { verb: 'USE', active: true, tone: 'action', icon: 'use' };
 }
 
 export function stripMobileKeyHints(text = '') {

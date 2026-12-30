@@ -1,13 +1,14 @@
 import { cloneTouchLayout, TOUCH_LAYOUT_PRESETS } from '../core/state.js';
+import { renderIcon } from './icons.js';
 
 const CONTROL_META = [
   { id: 'stick', label: 'MOVE', shape: 'stick', hint: 'Virtual Thumbstick' },
-  { id: 'interact', label: 'TALK / PICK', shape: 'primary', hint: 'Contextual Action Button' },
-  { id: 'jump', label: 'JUMP / UP', shape: 'btn', hint: 'Jump / Climb / Swim Up' },
-  { id: 'sprint', label: 'SPRINT', shape: 'btn', hint: 'Sprint Toggle' },
-  { id: 'quest', label: 'QUEST', shape: 'btn', hint: 'Wayfarer Journal' },
-  { id: 'dive', label: 'DIVE ↓', shape: 'btn', hint: 'Underwater Dive Down' },
-  { id: 'lamp', label: 'LAMP', shape: 'btn', hint: 'Underwater Headlamp' },
+  { id: 'interact', label: 'USE', icon: 'talk', shape: 'primary', hint: 'Contextual Action Button' },
+  { id: 'jump', label: 'JUMP', icon: 'jump', shape: 'btn', hint: 'Jump / Climb / Swim Up' },
+  { id: 'sprint', label: 'SPRINT', icon: 'sprint', shape: 'btn', hint: 'Sprint Toggle' },
+  { id: 'quest', label: 'QUEST', icon: 'quest', shape: 'btn', hint: 'Wayfarer Journal' },
+  { id: 'dive', label: 'DIVE', icon: 'dive', shape: 'btn', hint: 'Underwater Dive Down' },
+  { id: 'lamp', label: 'LAMP', icon: 'lamp_bright', shape: 'btn', hint: 'Underwater Headlamp' },
 ];
 
 /**
@@ -90,7 +91,7 @@ export class TouchLayoutEditor {
       node.innerHTML =
         meta.shape === 'stick'
           ? `<div class="te-stick-ring"><div class="te-stick-dot"></div><span>MOVE</span></div>`
-          : `<span>${meta.label}</span>`;
+          : `${renderIcon(meta.icon || 'use', { size: 22 })}<span>${meta.label}</span>`;
       this._bindHandleDrag(node, meta);
       this.canvas.appendChild(node);
       this._nodeMap.set(meta.id, node);
