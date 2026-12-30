@@ -1,10 +1,11 @@
 """
 Headless Blender 5.2 Real 3D Flat-Shaded Biome Diorama Screenshot Renderer
-for The Sundered Compass website gallery (Maps 2, 3, 4, and 5).
+for The Sundered Compass website gallery (Maps 1, 2, 3, 4, and 5).
 Imports actual exported .glb game assets and renders crisp 960x540 flat-shaded
 stills matching docs/art-bible.md warm sunlight vs cool indigo shadow lighting.
 """
 import math
+import sys
 from pathlib import Path
 import bpy
 from mathutils import Vector
@@ -28,11 +29,11 @@ def clear_scene():
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.cycles.samples = 18
+    scene.cycles.samples = 24
     scene.cycles.max_bounces = 3
     scene.cycles.diffuse_bounces = 2
     scene.cycles.glossy_bounces = 1
-    scene.cycles.use_denoising = False
+    scene.cycles.use_denoising = True
     scene.render.resolution_x = 960
     scene.render.resolution_y = 540
     scene.render.resolution_percentage = 100
@@ -138,6 +139,126 @@ def save_render(filename):
     for extra in OUT_DIRS[1:]:
         extra.mkdir(parents=True, exist_ok=True)
         (extra / filename).write_bytes(first.read_bytes())
+
+
+def render_briarhaven():
+    """Authentic Briarhaven Town (Map 1) using the game's actual exported .glb assets."""
+    clear_scene()
+    setup_world_and_lights("#5BBCCD", "#FFE6BC", 4.6, (math.radians(48), 0, math.radians(-36)), 0.85)
+
+    # Sculpted meadow valley with carved winding brook channel & sandstone riverbanks
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=42, y_subdivisions=42, size=150, location=(0, 14, 0.0))
+    terrain = bpy.context.active_object
+    mat_grass = make_flat_mat("BriarMeadow", "#93A46E")
+    mat_bank = make_flat_mat("BriarSandBank", "#E2B07E")
+    mat_path = make_flat_mat("BriarDirtPath", "#C6A16B")
+    terrain.data.materials.append(mat_grass)
+    terrain.data.materials.append(mat_bank)
+    terrain.data.materials.append(mat_path)
+
+    def brook_cx(y):
+        return 1.2 + math.sin(y * 0.11) * 3.4
+
+    for v in terrain.data.vertices:
+        wx = v.co.x
+        wy = v.co.y + 14.0
+        dist_b = abs(wx - brook_cx(wy))
+        h = 1.65 + math.sin(wx * 0.08) * 0.45 + math.cos(wy * 0.07) * 0.4
+        # Gentle low valley rolling horizon so distant mountain peaks shine clearly
+        if wy > 42:
+            h += min(4.2, ((wy - 42) / 34.0) ** 2 * 2.2)
+        if dist_b < 5.6 and wy < 50:
+            t = max(0.0, min(1.0, (dist_b - 2.1) / 3.5))
+            t = t * t * (3 - 2 * t)
+            fade_back = max(0.0, min(1.0, (50 - wy) / 10.0))
+            h = (-0.95 * (1 - t) + h * t) * fade_back + h * (1 - fade_back)
+        v.co.z = h
+
+    for p in terrain.data.polygons:
+        p.use_smooth = False
+        c = p.center
+        wx, wy, wz = c.x, c.y + 14.0, c.z
+        dist_b = abs(wx - brook_cx(wy))
+        if dist_b < 5.2 and wz < 1.35:
+            p.material_index = 1
+        elif -9.5 < wx < 2.0 and 2.5 < wy < 14.0 and abs(wx + 5.5) < 2.1:
+            p.material_index = 2
+        else:
+            p.material_index = 0
+
+    # Winding aqua brook water plane
+    bpy.ops.mesh.primitive_plane_add(size=140, location=(0, 14, 0.05))
+    brook = bpy.context.active_object
+    brook.data.materials.append(make_flat_mat("BriarBrookWater", "#56B8C4"))
+
+    # Iconic Briarhaven Structures (matching the live in-game Briarhaven composition!)
+    # Bridge spans cleanly ACROSS the aqua brook from left meadow bank to right cottage bank
+    place_glb("structures/bridge_wood.glb", (brook_cx(12.2), 12.2, 0.55), math.pi * 0.5 + 0.08, 1.2)
+    place_glb("structures/briarhaven_cottage.glb", (12.2, 8.2, 1.65), -2.35, 1.05)
+    place_glb("structures/briarhaven_cottage.glb", (-11.6, 17.2, 1.68), 0.52, 0.98)
+    place_glb("structures/briarhaven_cottage.glb", (-5.8, 24.5, 1.82), 0.2, 0.95)
+    place_glb("structures/briarhaven_clocktower.glb", (-15.2, 9.2, 1.68), 0.42, 1.02)
+    place_glb("structures/briarhaven_guildhall.glb", (16.5, 22.0, 1.85), -1.1, 0.92)
+    place_glb("structures/gate_seal.glb", (brook_cx(33.5) + 0.8, 33.5, 2.05), -0.08, 1.15)
+
+    # Market Lane stalls, fences, crates, Waystone & glowing dock lanterns on the banks
+    place_glb("structures/market_stall.glb", (-9.6, 10.2, 1.65), 0.35, 1.0)
+    place_glb("structures/market_stall.glb", (-6.4, 12.6, 1.62), 0.28, 1.0)
+    place_glb("structures/market_stall.glb", (-3.8, 15.2, 1.6), 0.15, 0.98)
+    place_glb("structures/waystone_beacon.glb", (-11.8, 6.2, 1.65), 0.0, 1.0)
+    place_glb("structures/dock_lantern.glb", (brook_cx(7.5) + 4.3, 7.5, 1.52), 0.0, 1.05)
+    place_glb("structures/dock_lantern.glb", (brook_cx(18.5) - 4.4, 18.5, 1.55), 0.0, 1.05)
+    place_glb("structures/fence_wood.glb", (-2.6, 18.8, 1.58), 0.35, 1.0)
+    place_glb("structures/fence_wood.glb", (9.2, 17.0, 1.68), -0.4, 1.0)
+    place_glb("structures/crate_wood.glb", (-4.8, 8.8, 1.62), 0.4, 1.0)
+    place_glb("structures/crate_wood.glb", (7.8, 12.6, 1.62), -0.2, 0.95)
+
+    # Wayfarer (with Scout hat!), Baker Tomas & living Briarhaven wildlife
+    place_glb("characters/avatar_base.glb", (-4.6, 6.4, 1.62), 0.48, 1.0)
+    place_glb("characters/hat_scout_brim.glb", (-4.6, 6.4, 3.24), 0.48, 1.0)
+    place_glb("characters/avatar_base.glb", (-7.9, 8.2, 1.65), -0.55, 1.0)
+    place_glb("wildlife/wildlife_sheepdog.glb", (-2.5, 8.4, 1.58), 0.9, 1.05)
+    place_glb("wildlife/wildlife_fox.glb", (7.6, 15.6, 1.65), -1.1, 1.05)
+    place_glb("wildlife/wildlife_chicken.glb", (9.0, 14.2, 1.65), 0.5, 1.1)
+    place_glb("wildlife/wildlife_gull.glb", (-3.5, 22.0, 11.2), 0.35, 1.1)
+    place_glb("wildlife/wildlife_gull.glb", (6.5, 26.0, 12.5), -0.25, 1.0)
+
+    # Clustered birch & oak trees, river cattails, lily pads, flowers, distant jagged peaks & puffy clouds
+    for path, lx, ly, lz, sc in [
+        ("nature/tree_birch_a.glb", -13.2, 13.5, 1.68, 1.18),
+        ("nature/tree_oak_a.glb", -8.8, 21.8, 1.78, 1.12),
+        ("nature/tree_birch_b.glb", -1.8, 27.5, 1.85, 1.18),
+        ("nature/tree_oak_b.glb", 12.5, 15.5, 1.72, 1.15),
+        ("nature/tree_birch_a.glb", 16.0, 11.5, 1.72, 1.2),
+        ("nature/tree_oak_a.glb", 6.5, 27.5, 1.85, 1.15),
+        ("nature/tree_birch_b.glb", -16.2, 23.0, 1.85, 1.25),
+        ("nature/bush_a.glb", 8.2, 6.2, 1.55, 1.0),
+        ("nature/bush_b.glb", -6.4, 5.2, 1.62, 1.0),
+        ("nature/flower_meadow_a.glb", 6.8, 4.4, 1.52, 1.2),
+        ("nature/flower_meadow_b.glb", -3.2, 4.6, 1.6, 1.2),
+        ("nature/plant_cattails.glb", brook_cx(5.6) - 2.3, 5.6, 0.08, 1.15),
+        ("nature/plant_cattails.glb", brook_cx(8.6) + 2.2, 8.6, 0.08, 1.1),
+        ("nature/plant_lilypad.glb", brook_cx(6.8) + 0.5, 6.8, 0.08, 1.25),
+        ("nature/plant_lilypad.glb", brook_cx(9.6) - 0.7, 9.6, 0.08, 1.2),
+    ]:
+        place_glb(path, (lx, ly, lz), lx * 0.37, sc)
+
+    # Distant low-poly mountain silhouettes & floating clouds (clouds shadowless so hills stay sunny!)
+    place_glb("nature/mountain_peak_a.glb", (-34, 82, 0.5), 0.25, 1.55)
+    place_glb("nature/mountain_peak_b.glb", (8, 88, 0.5), -0.35, 1.75)
+    place_glb("nature/mountain_peak_a.glb", (42, 78, 0.5), 0.5, 1.45)
+    for c_path, c_loc, c_rot, c_sc in [
+        ("nature/cloud_puff_a.glb", (-20, 62, 23), 0.1, 1.8),
+        ("nature/cloud_puff_b.glb", (18, 66, 25), -0.2, 1.7),
+        ("nature/cloud_puff_a.glb", (-1, 74, 28), 0.4, 1.5),
+    ]:
+        cp = place_glb(c_path, c_loc, c_rot, c_sc)
+        if cp:
+            for ch in cp.children_recursive:
+                ch.visible_shadow = False
+
+    setup_camera((1.6, -6.5, 6.0), (-0.6, 16.0, 4.6), lens=28)
+    save_render("map1_briarhaven.png")
 
 
 def render_ironpeak():
@@ -248,8 +369,18 @@ def render_convergent():
 
 
 if __name__ == "__main__":
-    render_ironpeak()
-    render_solis_cay()
-    render_abyssal()
-    render_convergent()
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    only = argv[0].lower() if argv else "all"
+    targets = {
+        "briarhaven": render_briarhaven,
+        "ironpeak": render_ironpeak,
+        "solis": render_solis_cay,
+        "abyssal": render_abyssal,
+        "convergent": render_convergent,
+    }
+    if only in targets:
+        targets[only]()
+    else:
+        for fn in targets.values():
+            fn()
     print("BLENDER_REAL_SCREENSHOTS_OK")
