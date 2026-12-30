@@ -132,8 +132,11 @@ export class RustUIBridge {
       btnCreditsReplay: q('btn-credits-replay'),
 
       touchLayer: q('touch-controls-layer'),
+      touchOrbitZone: q('touch-orbit-zone'),
       touchStickZone: q('touch-stick-zone'),
+      touchStickBase: q('touch-stick-base'),
       touchStickKnob: q('touch-stick-knob'),
+      btnPauseReplayIntro: q('btn-pause-replay-intro'),
       touchBtnAttack: q('touch-btn-attack'),
       touchBtnAbility: q('touch-btn-ability'),
       touchBtnInteract: q('touch-btn-interact'),
@@ -206,7 +209,7 @@ export class RustUIBridge {
       this.el.avatarDrawer.classList.add('hidden');
     });
 
-    // Hero pedestal column clicks
+    // Hero pedestal column clicks -> spotlight, flourish & speak unique hero greeting!
     this.el.avatarCards.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-avatar-id]');
       if (!btn) return;
@@ -215,6 +218,8 @@ export class RustUIBridge {
       this.state.setAvatar(id, true);
       this._syncRustAndDom();
       this.avatarStage.syncAppearance();
+      this.avatarStage.triggerSelectFlourish?.(id);
+      this.callbacks.onSelectHeroVoice?.(id);
     });
 
     // Delegated bottom bar buttons (Voice Preview + Confirm & Enter Region)
@@ -410,6 +415,11 @@ export class RustUIBridge {
       this.state.setScreen('playing');
       this.state.toggleQuestLog(true);
     });
+    this.el.btnPauseReplayIntro?.addEventListener('click', () => {
+      this._clickSfx('confirm');
+      this.state.setScreen('title');
+      this.callbacks.onReplayIntro?.();
+    });
 
     // Save Export / Import (uses Rust validation & native Tauri backup when available!)
     this.el.btnPauseExport.addEventListener('click', async () => {
@@ -579,9 +589,11 @@ export class RustUIBridge {
   }
 
   _bindTouchControls() {
-    this.input.bindTouchElements({
+    this.input.bindTouchOverlay({
       stickZone: this.el.touchStickZone,
+      stickBase: this.el.touchStickBase || this.el.touchStickZone,
       stickKnob: this.el.touchStickKnob,
+      orbitZone: this.el.touchOrbitZone,
       btnAttack: this.el.touchBtnAttack,
       btnAbility: this.el.touchBtnAbility,
       btnInteract: this.el.touchBtnInteract,

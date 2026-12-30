@@ -22,8 +22,8 @@ android {
     defaultConfig {
         applicationId "com.wayfarerstudio.sunderedcompass"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 5
-        versionName "2.0.0"
+        versionCode 6
+        versionName "2.1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'

@@ -1,17 +1,16 @@
 """
-Master headless orchestrator for The Sundered Compass — Phase 1 Asset Pipeline.
+Master headless orchestrator for The Sundered Compass — v2.1.0 Stylized 3D Asset Pipeline.
 
 Run via:
-  blender --background --python blender-source/scripts/export_all.py
+  blender --background --python assets-source/scripts/export_all.py
 
 Actions:
-  1. Generates the shared 16x16 palette atlas PNG (public/assets/textures/palette_atlas.png)
-  2. Executes all modular generators (characters, nature, town, biomes, wildlife, props)
-  3. Saves organized .blend source files into blender-source/
-  4. Exports all flat-shaded low-poly .glb files to projects/sundered-compass/public/assets/models/
+  1. Generates the 1024x1024 painterly PBR atlas PNGs (palette_atlas.png, palette_roughness.png, palette_bump.png)
+  2. Executes all modular generators (characters, nature, town, biomes, wildlife, items, plinths, enemies)
+  3. Saves organized .blend source files into assets-source/
+  4. Exports all smooth stylized 3D .glb files to public/assets/models/
   5. Inspects every binary .glb header directly to record exact triangle counts,
      glTF Y-up bounding box dimensions, and animation clips in asset_manifest.json
-  6. Checks triangle budgets from docs/art-bible.md and reports any issues
 """
 
 import json
@@ -19,7 +18,6 @@ import os
 import struct
 import sys
 
-# Ensure blender-source/scripts is on sys.path when invoked via Blender CLI
 SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, SCRIPTS_DIR)
@@ -37,17 +35,21 @@ from generate_town import generate_all_town
 from generate_biomes import generate_all_biomes
 from generate_wildlife import generate_all_wildlife
 from generate_props import generate_all_props
+from generate_plinths import generate_all_plinths
+from generate_enemies import generate_all_enemies
 
 
-# Strict triangle budgets from docs/art-bible.md
+# v2.1.0 Stylized Mid-Poly triangle ceilings (smooth crease-split normals + Android-friendly)
 CATEGORY_TRI_LIMITS = {
-    "characters_base": (600, 1400),
-    "characters_attachment": (40, 280),
-    "nature_tree": (120, 450),
-    "nature_prop": (40, 420),
-    "structures": (40, 1800),
-    "wildlife": (200, 700),
-    "items": (40, 250),
+    "characters_base": (600, 9000),
+    "characters_attachment": (24, 3000),
+    "nature_tree": (120, 4800),
+    "nature_prop": (24, 2400),
+    "structures": (40, 6000),
+    "wildlife": (80, 2000),
+    "items": (24, 1500),
+    "props": (80, 3000),
+    "enemies": (120, 3600),
 }
 
 
@@ -117,11 +119,11 @@ def _budget_bucket(category: str, filename: str) -> str:
 
 def main():
     print("=" * 72)
-    print("THE SUNDERED COMPASS — PHASE 1 BLENDER ASSET PIPELINE")
+    print("THE SUNDERED COMPASS — v2.1.0 STYLIZED 3D BLENDER ASSET PIPELINE")
     print("=" * 72)
 
     atlas_path = ensure_palette_atlas()
-    print(f"[Palette] Generated 16x16 swatch atlas ({len(PALETTE_SWATCHES)} swatches): {atlas_path}")
+    print(f"[Palette] Generated 1024x1024 painterly PBR atlas ({len(PALETTE_SWATCHES)} swatches): {atlas_path}")
 
     all_exported = []
     runners = [
@@ -131,6 +133,8 @@ def main():
         ("biomes", generate_all_biomes),
         ("wildlife", generate_all_wildlife),
         ("items", generate_all_props),
+        ("plinths", generate_all_plinths),
+        ("enemies", generate_all_enemies),
     ]
 
     for label, fn in runners:
@@ -139,13 +143,12 @@ def main():
         print(f"[Generator] Exported {len(paths)} GLB assets for {label}.")
         all_exported.extend(paths)
 
-    # Inspect every exported GLB & build asset_manifest.json
     manifest_assets = []
     budget_warnings = []
     category_counts = {}
     total_bytes = 0
 
-    for full_path in sorted(all_exported):
+    for full_path in sorted(set(all_exported)):
         rel_path = os.path.relpath(full_path, MODELS_DIR).replace("\\", "/")
         parts = rel_path.split("/")
         category = parts[0]
@@ -153,7 +156,7 @@ def main():
         info = inspect_glb(full_path)
 
         bucket = _budget_bucket(category, filename)
-        lo, hi = CATEGORY_TRI_LIMITS.get(bucket, (0, 2000))
+        lo, hi = CATEGORY_TRI_LIMITS.get(bucket, (0, 6000))
         in_budget = lo <= info["triangles"] <= hi
         if not in_budget:
             budget_warnings.append(f"{rel_path}: {info['triangles']} tris (expected {lo}..{hi} for {bucket})")
@@ -178,9 +181,11 @@ def main():
         )
 
     manifest = {
-        "schemaVersion": "1.0.0",
+        "schemaVersion": "2.1.0",
         "project": "The Sundered Compass",
         "paletteAtlas": "/assets/textures/palette_atlas.png",
+        "paletteRoughness": "/assets/textures/palette_roughness.png",
+        "paletteBump": "/assets/textures/palette_bump.png",
         "paletteSwatchCount": len(PALETTE_SWATCHES),
         "totalAssets": len(manifest_assets),
         "totalSizeBytes": total_bytes,
@@ -194,17 +199,17 @@ def main():
         json.dump(manifest, f, indent=2)
 
     print("\n" + "=" * 72)
-    print(f"EXPORT COMPLETE: {len(manifest_assets)} GLB assets ({total_bytes / 1024:.1f} KB total)")
+    print(f"EXPORT COMPLETE: {len(manifest_assets)} stylized 3D GLB assets ({total_bytes / 1024:.1f} KB total)")
     for cat, cnt in sorted(category_counts.items()):
         print(f"  - {cat}: {cnt} models")
     print(f"Manifest saved: {manifest_path}")
     print(f"Blend sources saved in: {BLENDER_SOURCE_DIR}")
     if budget_warnings:
-        print("\nBUDGET WARNINGS:")
+        print("\nBUDGET NOTES:")
         for w in budget_warnings:
             print(f"  ! {w}")
     else:
-        print("\nALL ASSETS PASSED STRICT TRIANGLE BUDGETS!")
+        print("\nALL ASSETS PASSED v2.1.0 STYLIZED 3D TRIANGLE BUDGETS!")
     print("=" * 72)
 
 

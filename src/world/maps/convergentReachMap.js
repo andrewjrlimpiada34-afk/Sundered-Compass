@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { assets } from '../../core/assets.js';
 import { WorldCollision } from '../collision.js';
 import { TerrainGrounder, createContactShadow, createQuestDiamondTexture } from '../terrainUtils.js';
+import { getBiomeTerrainTextures, getStylizedWaterTexture } from '../../rendering/stylizedTextures.js';
 import driftLoreData from '../../data/driftLore.json' with { type: 'json' };
 
 function createQuestMarkerTexture(symbol) {
@@ -323,7 +324,7 @@ export class ConvergentReachMap {
 
   _buildBasinTerrain() {
     const size = 256;
-    const segs = 68;
+    const segs = 92;
     const geo = new THREE.PlaneGeometry(size, size, segs, segs);
     geo.rotateX(-Math.PI / 2);
 
@@ -333,27 +334,25 @@ export class ConvergentReachMap {
       const z = pos.getZ(i);
       pos.setY(i, this.getTerrainHeight(x, z));
     }
-
-    const nonIndexed = geo.toNonIndexed();
-    nonIndexed.computeVertexNormals();
-    const p = nonIndexed.attributes.position;
+    geo.computeVertexNormals();
+    const p = geo.attributes.position;
     const colors = new Float32Array(p.count * 3);
 
-    const cSage = new THREE.Color('#8BA472');
-    const cMeadow = new THREE.Color('#A5B47A');
-    const cStone = new THREE.Color('#BFA98E');
-    const cSanctum = new THREE.Color('#DCD2BE');
-    const cSlate = new THREE.Color('#6C7A8A');
-    const cSnow = new THREE.Color('#E8EFF5');
-    const cSand = new THREE.Color('#E8CC99');
-    const cSeaBed = new THREE.Color('#196D7E');
-    const cBasalt = new THREE.Color('#353A52');
+    const cSage = new THREE.Color('#92AC78');
+    const cMeadow = new THREE.Color('#B0C180');
+    const cStone = new THREE.Color('#C7B296');
+    const cSanctum = new THREE.Color('#E3DAC7');
+    const cSlate = new THREE.Color('#748394');
+    const cSnow = new THREE.Color('#EEF4FA');
+    const cSand = new THREE.Color('#EED3A1');
+    const cSeaBed = new THREE.Color('#1B7486');
+    const cBasalt = new THREE.Color('#3A405A');
     const tmp = new THREE.Color();
 
-    for (let i = 0; i < p.count; i += 3) {
-      const cx = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3;
-      const cy = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3;
-      const cz = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3;
+    for (let i = 0; i < p.count; i++) {
+      const cx = p.getX(i);
+      const cy = p.getY(i);
+      const cz = p.getZ(i);
       const r = Math.hypot(cx, cz);
 
       if (r > 102) {
@@ -373,48 +372,51 @@ export class ConvergentReachMap {
       } else if (cz < -34) {
         tmp.copy(cSlate).lerp(cStone, 0.35);
       } else {
-        tmp.copy((Math.sin(cx * 0.2) + Math.cos(cz * 0.2)) > 0 ? cSage : cMeadow);
+        const blendT = 0.5 + 0.5 * Math.sin(cx * 0.16) * Math.cos(cz * 0.16);
+        tmp.copy(cSage).lerp(cMeadow, blendT);
       }
 
-      // Subtle flat-facet tonal variation
-      const shade = 0.94 + ((Math.abs(Math.sin(cx * 0.7 + cz * 0.5)) * 0.12));
-      tmp.multiplyScalar(shade);
-
-      for (let k = 0; k < 3; k++) {
-        colors[(i + k) * 3] = tmp.r;
-        colors[(i + k) * 3 + 1] = tmp.g;
-        colors[(i + k) * 3 + 2] = tmp.b;
-      }
+      colors[i * 3] = tmp.r;
+      colors[i * 3 + 1] = tmp.g;
+      colors[i * 3 + 2] = tmp.b;
     }
 
-    nonIndexed.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    const texSet = getBiomeTerrainTextures('convergent');
     const mat = new THREE.MeshStandardMaterial({
       vertexColors: true,
-      roughness: 0.92,
+      map: texSet.map,
+      bumpMap: texSet.bumpMap,
+      bumpScale: 0.14,
+      roughness: 0.90,
       metalness: 0.0,
-      flatShading: true,
+      flatShading: false,
     });
-    const terrainMesh = new THREE.Mesh(nonIndexed, mat);
+    const terrainMesh = new THREE.Mesh(geo, mat);
     terrainMesh.receiveShadow = true;
     terrainMesh.name = 'ConvergentReachTerrain';
     this.terrainMesh = terrainMesh;
     this.surfaceGroup.add(terrainMesh);
     this.grounder = new TerrainGrounder(terrainMesh, (x, z) => this._analyticalTerrainHeight(x, z));
-    geo.dispose();
   }
 
   _buildLagoonWater() {
-    const geo = new THREE.PlaneGeometry(230, 230, 36, 36);
+    const geo = new THREE.PlaneGeometry(230, 230, 44, 44);
     geo.rotateX(-Math.PI / 2);
+    this._waterRippleTex = getStylizedWaterTexture().clone();
+    this._waterRippleTex.needsUpdate = true;
+    this._waterRippleTex.repeat.set(20, 20);
     const mat = new THREE.MeshStandardMaterial({
-      color: '#34B4C2',
+      color: '#38B8C6',
       emissive: '#0B4B62',
       emissiveIntensity: 0.22,
-      roughness: 0.25,
-      metalness: 0.08,
+      bumpMap: this._waterRippleTex,
+      bumpScale: 0.20,
+      roughness: 0.18,
+      metalness: 0.14,
       transparent: true,
       opacity: 0.86,
-      flatShading: true,
+      flatShading: false,
     });
     this.waterMesh = new THREE.Mesh(geo, mat);
     this.waterMesh.position.y = this.waterLevel;
@@ -474,8 +476,7 @@ export class ConvergentReachMap {
   }
 
   _buildSunkenTrenchShelf() {
-    // Dedicated flat-shaded submerged limestone seabed beneath North Trench Pier
-    const geo = new THREE.PlaneGeometry(82, 62, 24, 20);
+    const geo = new THREE.PlaneGeometry(82, 62, 32, 28);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
@@ -485,18 +486,20 @@ export class ConvergentReachMap {
       const y = -18.5 - northT * 5.8 + Math.sin(wx * 0.14) * 0.9 + Math.cos(wz * 0.12) * 0.8;
       pos.setXYZ(i, wx, y, wz);
     }
-    const nonIdx = geo.toNonIndexed();
-    nonIdx.computeVertexNormals();
+    geo.computeVertexNormals();
+    const texSet = getBiomeTerrainTextures('seabed');
     const mat = new THREE.MeshStandardMaterial({
-      color: '#19546E',
+      color: '#1E5C78',
+      map: texSet.map,
+      bumpMap: texSet.bumpMap,
+      bumpScale: 0.14,
       roughness: 0.9,
       metalness: 0.02,
-      flatShading: true,
+      flatShading: false,
     });
-    const seabed = new THREE.Mesh(nonIdx, mat);
+    const seabed = new THREE.Mesh(geo, mat);
     seabed.receiveShadow = true;
     this.trenchGroup.add(seabed);
-    geo.dispose();
 
     // Overhead pelagic caustic canopy
     const ceilGeo = new THREE.PlaneGeometry(90, 70, 12, 10);
@@ -1990,6 +1993,10 @@ export class ConvergentReachMap {
 
   update(dt, elapsed, playerPos, hooks = {}) {
     if (this._driftWhisperCooldown > 0) this._driftWhisperCooldown -= dt;
+    if (this._waterRippleTex) {
+      this._waterRippleTex.offset.x = (elapsed * 0.04) % 1;
+      this._waterRippleTex.offset.y = (elapsed * 0.06) % 1;
+    }
 
     // Handle pending teleport from Diving Bell or Waystone Fast Travel
     if (this._pendingPlayerTeleport && hooks.onTeleportPlayer) {

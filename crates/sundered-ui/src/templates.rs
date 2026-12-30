@@ -53,16 +53,68 @@ pub fn render_ui_shell_html(state: &GameState) -> String {
     }
 
     format!(
-        r#"
+        r##"
       <!-- Subtle Zero-Cost Filmic Edge Vignette & Dialogue Cinema Letterbox Bars -->
       <div class="cine-vignette" aria-hidden="true"></div>
       <div id="cine-letterbox-top" class="cine-letterbox cine-letterbox-top" aria-hidden="true"></div>
       <div id="cine-letterbox-bot" class="cine-letterbox cine-letterbox-bot" aria-hidden="true"></div>
 
+      <!-- 0. ANIMATED GRAND COMPASS LOGO INTRO + SKIPPABLE 4-SCENE STORY CLIP -->
+      <section id="screen-intro" class="screen-overlay cine-intro-screen hidden" aria-label="Opening Intro">
+        <div id="intro-act-logo" class="cine-intro-act cine-intro-logo-act">
+          <div class="intro-dust-layer" aria-hidden="true"></div>
+          <div class="intro-compass-stage">
+            <div class="intro-flare-ring"></div>
+            <svg class="intro-compass-svg" viewBox="0 0 220 220" width="210" height="210" aria-hidden="true">
+              <defs>
+                <radialGradient id="introGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#FFF5D4" stop-opacity="0.95"/>
+                  <stop offset="60%" stop-color="#F3BA42" stop-opacity="0.45"/>
+                  <stop offset="100%" stop-color="#F3BA42" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <circle cx="110" cy="110" r="96" fill="url(#introGlow)" class="intro-core-glow"/>
+              <circle cx="110" cy="110" r="76" fill="none" stroke="#E8C97E" stroke-width="2.4" stroke-dasharray="8 6" class="intro-ring-outer"/>
+              <circle cx="110" cy="110" r="56" fill="rgba(12,26,48,0.88)" stroke="#F5CA63" stroke-width="3" class="intro-ring-inner"/>
+              <g class="intro-shard shard-1"><polygon points="110,16 126,96 110,110 94,96" fill="#F4606C" stroke="#FFF2CC" stroke-width="1.6"/></g>
+              <g class="intro-shard shard-2"><polygon points="204,110 124,126 110,110 124,94" fill="#4CD1C8" stroke="#FFF2CC" stroke-width="1.6"/></g>
+              <g class="intro-shard shard-3"><polygon points="110,204 94,124 110,110 126,124" fill="#F3BA42" stroke="#FFF2CC" stroke-width="1.6"/></g>
+              <g class="intro-shard shard-4"><polygon points="16,110 96,94 110,110 96,126" fill="#68C889" stroke="#FFF2CC" stroke-width="1.6"/></g>
+              <g class="intro-shard shard-5"><polygon points="110,88 132,110 110,132 88,110" fill="#FFF4CC" stroke="#D99B30" stroke-width="2"/></g>
+            </svg>
+          </div>
+          <div class="intro-brand-kicker">WAYFARER STUDIO · RUST ENGINE v2.1</div>
+          <h1 class="cine-gold-title intro-brand-title">THE SUNDERED COMPASS</h1>
+          {divider}
+          <p class="intro-brand-sub">Five Sealed Worlds · Four Wayfarers · One True North</p>
+        </div>
+
+        <div id="intro-act-story" class="cine-intro-act cine-intro-story-act hidden">
+          <div id="intro-story-backdrop" class="intro-story-backdrop"></div>
+          <div id="intro-story-fx" class="intro-story-fx" aria-hidden="true"></div>
+          <div class="intro-letterbox-bar intro-lb-top"></div>
+          <div class="intro-letterbox-bar intro-lb-bot"></div>
+          <div class="intro-story-caption-wrap">
+            <span id="intro-story-chapter" class="intro-story-chapter">CHAPTER I · THE AGE OF TRUE NORTH</span>
+            <p id="intro-story-subtitle" class="intro-story-subtitle"></p>
+            <div class="intro-story-progress-dots" id="intro-story-dots">
+              <span class="dot active"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-intro-sound" class="cine-btn cine-btn-ghost cine-btn-sm intro-sound-btn hidden" type="button">
+          {ico_audio_sm}<span>Tap for Voice &amp; Sound</span>
+        </button>
+        <button id="btn-intro-skip" class="cine-btn cine-btn-gold cine-btn-sm intro-skip-btn" type="button">
+          <span>Skip Intro ⏭</span>
+        </button>
+      </section>
+
       <!-- 1. CINEMATIC TITLE SCREEN (4 Bottom Gold-Beveled Action Buttons) -->
       <section id="screen-title" class="screen-overlay cine-title-screen">
         <div class="title-hero-top">
-          <div class="title-badge">ORELIA ARCHIPELAGO · RUST ENGINE v2.0</div>
+          <div class="title-badge">ORELIA ARCHIPELAGO · RUST ENGINE v2.1</div>
           <h1 class="game-title cine-gold-title">THE SUNDERED COMPASS</h1>
           {divider}
           <p class="game-subtitle">
@@ -258,8 +310,9 @@ pub fn render_ui_shell_html(state: &GameState) -> String {
 
         <!-- Picture-2 Ornate Gold Thumbstick & Tiered Jewel-Toned Android Touch Controls -->
         <div id="touch-controls-layer" class="touch-layer hidden">
+          <div id="touch-orbit-zone" class="touch-orbit-zone" aria-hidden="true"></div>
           <div id="touch-stick-zone" class="cine-touch-stick-zone" data-touch-id="stick">
-            <div class="cine-stick-outer-ring">
+            <div id="touch-stick-base" class="cine-stick-outer-ring">
               <span class="cine-stick-tick tick-n"></span>
               <span class="cine-stick-tick tick-e"></span>
               <span class="cine-stick-tick tick-s"></span>
@@ -481,6 +534,12 @@ pub fn render_ui_shell_html(state: &GameState) -> String {
 
             <div class="settings-tab-panel" data-tab-panel="system">
               <div class="setting-row">
+                <div class="setting-meta"><strong>Opening Story Intro</strong><small>Replay the animated Grand Compass &amp; Orelia story intro.</small></div>
+                <div class="setting-control">
+                  <button id="btn-pause-replay-intro" class="cine-btn cine-btn-navy cine-btn-sm btn-with-icon" type="button">{ico_play}<span>Watch Intro</span></button>
+                </div>
+              </div>
+              <div class="setting-row">
                 <div class="setting-meta"><strong>Save Backup (JSON)</strong><small>Validated by Rust sundered-core · export or restore anytime.</small></div>
                 <div class="setting-control setting-btn-pair">
                   <button id="btn-pause-export" class="cine-btn cine-btn-navy cine-btn-sm btn-with-icon" type="button">{ico_export}<span>Export</span></button>
@@ -553,7 +612,7 @@ pub fn render_ui_shell_html(state: &GameState) -> String {
           <p class="panel-sub" id="credits-subtitle">All Five Waygate Seals shine across Orelia.</p>
           <div id="credits-stats" class="credits-stats"></div>
           <div class="credits-scroll">
-            <p><strong>THE SUNDERED COMPASS v2.0</strong> — Rust + Three.js Low-Poly Adventure</p>
+            <p><strong>THE SUNDERED COMPASS v2.1</strong> — Rust + Three.js Stylized Hand-Painted 3D Adventure</p>
             <p><strong>Regions Restored:</strong> Briarhaven Town · Ironpeak Ridge · Solis Cay · The Abyssal Shelf · The Convergent Reach</p>
             <p><strong>Wayfarers:</strong> Kael (Path-Scout) · Bram (Guild Tinker) · Sera (Tide-Mariner) · Lyra (Wild-Naturalist)</p>
             <p><strong>Free-Roam Epilogue Unlocked:</strong> All cosmetics are now available, Drift Mists have lifted, and any quest can be replayed from your Journal.</p>
@@ -564,7 +623,7 @@ pub fn render_ui_shell_html(state: &GameState) -> String {
           </div>
         </div>
       </section>
-    "#,
+    "##,
         divider = divider,
         av_name = escape_html(&av.name),
         av_role = escape_html(&av.class_title),

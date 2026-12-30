@@ -21,17 +21,17 @@ export class GameScene {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.06;
+    this.renderer.toneMappingExposure = 1.12;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#5BBCCD');
-    this.scene.fog = new THREE.Fog('#AEC3BE', 110, 330);
+    this.scene.background = new THREE.Color('#70C5DC');
+    this.scene.fog = new THREE.Fog('#C4D9D8', 110, 340);
 
-    // Warm key sunlight (elevation ~36 deg, azimuth ~42 deg)
-    this.sunLight = new THREE.DirectionalLight('#FFE8C2', 2.25);
-    this.sunLight.position.set(52, 46, 38);
+    // Warm storybook golden-hour key sunlight (matching Picture 2 Briarhaven glow!)
+    this.sunLight = new THREE.DirectionalLight('#FFF0D0', 2.55);
+    this.sunLight.position.set(52, 48, 38);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(2048, 2048);
     this.sunLight.shadow.camera.near = 6;
@@ -44,12 +44,12 @@ export class GameScene {
     this.sunLight.target = this.sunTarget;
     this.scene.add(this.sunLight);
 
-    // Sky/ground cool bounce
-    this.hemiLight = new THREE.HemisphereLight('#69C5D1', '#0B5C6F', 0.92);
+    // Lush sunlit sky / warm meadow hemisphere bounce
+    this.hemiLight = new THREE.HemisphereLight('#94D8EA', '#4D7354', 1.05);
     this.scene.add(this.hemiLight);
 
-    // Deep indigo shadow floor (ensures shadows never turn neutral gray)
-    this.ambientLight = new THREE.AmbientLight('#07215A', 0.32);
+    // Subtle cool-indigo shadow fill
+    this.ambientLight = new THREE.AmbientLight('#183666', 0.28);
     this.scene.add(this.ambientLight);
 
     // Low-poly gradient sky dome + cached base biome palette for AtmosphereSystem

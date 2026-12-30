@@ -3,10 +3,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 const PALETTE_GRID = 16;
-const CELL_PX = 16;
+const CELL_PX = 64; // Matches v2.1.0 1024x1024 Stylized Hand-Painted PBR Atlas!
 
-// Swatch grid positions matching blender-source/scripts/palette.py
-// (flannel_coral = idx 31 -> col 15, row 1; cloth_indigo = idx 40 -> col 8, row 2; wood_cedar_lit = idx 23 -> col 7, row 1)
+// Swatch grid positions matching assets-source/scripts/palette.py
 const TINT_CELLS = {
   primary: { col: 15, row: 1 }, // flannel_coral -> tunic primary
   secondary: { col: 8, row: 2 }, // cloth_indigo -> stripes & trousers
@@ -14,8 +13,9 @@ const TINT_CELLS = {
 };
 
 /**
- * Shared GLB + Palette Atlas loader enforcing flat-shaded matte aesthetics
- * and ultra-low material/draw-call overhead across desktop and Android.
+ * Shared GLB + Stylized Hand-Painted PBR Atlas loader (v2.1.0).
+ * Combines smooth crease-split normals with our 1024x1024 painterly albedo,
+ * roughness, and bump maps while keeping draw calls ultra-low on PC & Android!
  */
 class AssetManager {
   constructor() {
@@ -23,6 +23,8 @@ class AssetManager {
     this._gltfCache = new Map();
     this._paletteImage = null;
     this._paletteTexture = null;
+    this._roughnessTexture = null;
+    this._bumpTexture = null;
     this._sharedMaterials = null;
     this._tintMaterialCache = new Map();
   }
@@ -32,54 +34,76 @@ class AssetManager {
     return assetPath.startsWith('/') ? `.${assetPath}` : assetPath;
   }
 
-  async ensureSharedPalette() {
-    if (this._sharedMaterials) return this._sharedMaterials;
-
-    const img = await new Promise((resolve, reject) => {
+  _loadImage(path, optional = false) {
+    return new Promise((resolve, reject) => {
       const el = new Image();
       el.crossOrigin = 'anonymous';
       el.onload = () => resolve(el);
-      el.onerror = reject;
-      el.src = this.resolveUrl('/assets/textures/palette_atlas.png');
+      el.onerror = (err) => (optional ? resolve(null) : reject(err));
+      el.src = this.resolveUrl(path);
     });
+  }
+
+  async ensureSharedPalette() {
+    if (this._sharedMaterials) return this._sharedMaterials;
+
+    const [img, roughImg, bumpImg] = await Promise.all([
+      this._loadImage('/assets/textures/palette_atlas.png', false),
+      this._loadImage('/assets/textures/palette_roughness.png', true),
+      this._loadImage('/assets/textures/palette_bump.png', true),
+    ]);
 
     this._paletteImage = img;
-    const tex = new THREE.Texture(img);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.magFilter = THREE.NearestFilter;
-    tex.minFilter = THREE.NearestFilter;
-    tex.generateMipmaps = false;
-    tex.flipY = false; // glTF UV convention
-    tex.needsUpdate = true;
+    const makeTex = (image, isColor) => {
+      if (!image) return null;
+      const t = new THREE.Texture(image);
+      if (isColor) t.colorSpace = THREE.SRGBColorSpace;
+      t.magFilter = THREE.LinearFilter;
+      t.minFilter = THREE.LinearMipmapLinearFilter;
+      t.generateMipmaps = true;
+      t.anisotropy = 4;
+      t.flipY = false; // glTF UV convention
+      t.needsUpdate = true;
+      return t;
+    };
+
+    const tex = makeTex(img, true);
+    const roughTex = makeTex(roughImg, false);
+    const bumpTex = makeTex(bumpImg, false);
     this._paletteTexture = tex;
+    this._roughnessTexture = roughTex;
+    this._bumpTexture = bumpTex;
 
     const matte = new THREE.MeshStandardMaterial({
-      name: 'SharedPaletteMatte',
+      name: 'SharedStylizedPBR',
       map: tex,
-      flatShading: true,
-      roughness: 0.9,
-      metalness: 0.0,
+      roughnessMap: roughTex || null,
+      bumpMap: bumpTex || null,
+      bumpScale: 0.032,
+      flatShading: false,
+      roughness: roughTex ? 1.0 : 0.78,
+      metalness: 0.06,
     });
 
     const emissive = new THREE.MeshStandardMaterial({
-      name: 'SharedPaletteEmissive',
+      name: 'SharedStylizedEmissive',
       map: tex,
       emissiveMap: tex,
-      emissive: new THREE.Color(0xffffff),
-      emissiveIntensity: 1.45,
-      flatShading: true,
-      roughness: 0.55,
-      metalness: 0.05,
+      emissive: new THREE.Color(0xfff4d6),
+      emissiveIntensity: 1.65,
+      flatShading: false,
+      roughness: 0.45,
+      metalness: 0.08,
     });
 
     const glass = new THREE.MeshStandardMaterial({
-      name: 'SharedPaletteGlass',
+      name: 'SharedStylizedGlass',
       map: tex,
-      flatShading: true,
-      roughness: 0.2,
-      metalness: 0.08,
+      flatShading: false,
+      roughness: 0.16,
+      metalness: 0.12,
       transparent: true,
-      opacity: 0.5,
+      opacity: 0.56,
       depthWrite: false,
     });
 
@@ -88,8 +112,8 @@ class AssetManager {
   }
 
   /**
-   * Build/retrieve a custom 256x256 palette canvas material for Wayfarer outfit tints
-   * without touching skin, hair, eyes, or leather palette swatches!
+   * Build/retrieve a tinted 1024x1024 painterly palette material for Wayfarer outfits
+   * preserving warm-top / cool-bottom cloth brushwork on every swatch!
    */
   async getTintedAvatarMaterial(tint) {
     await this.ensureSharedPalette();
@@ -98,16 +122,29 @@ class AssetManager {
     const key = `${tint.primaryHex}_${tint.secondaryHex}_${tint.trimHex}`;
     if (this._tintMaterialCache.has(key)) return this._tintMaterialCache.get(key);
 
+    const w = this._paletteImage.width || PALETTE_GRID * CELL_PX;
+    const h = this._paletteImage.height || PALETTE_GRID * CELL_PX;
+    const cellW = Math.floor(w / PALETTE_GRID);
+    const cellH = Math.floor(h / PALETTE_GRID);
+
     const canvas = document.createElement('canvas');
-    canvas.width = PALETTE_GRID * CELL_PX;
-    canvas.height = PALETTE_GRID * CELL_PX;
+    canvas.width = w;
+    canvas.height = h;
     const ctx = canvas.getContext('2d');
-    ctx.drawImage(this._paletteImage, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(this._paletteImage, 0, 0, w, h);
 
     const paintCell = (cell, hex) => {
       if (!hex) return;
+      const x = cell.col * cellW;
+      const y = cell.row * cellH;
       ctx.fillStyle = hex;
-      ctx.fillRect(cell.col * CELL_PX, cell.row * CELL_PX, CELL_PX, CELL_PX);
+      ctx.fillRect(x, y, cellW, cellH);
+      const grad = ctx.createLinearGradient(x, y, x, y + cellH);
+      grad.addColorStop(0, 'rgba(255, 248, 224, 0.16)');
+      grad.addColorStop(0.55, 'rgba(255, 255, 255, 0.0)');
+      grad.addColorStop(1, 'rgba(12, 26, 54, 0.18)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, y, cellW, cellH);
     };
     paintCell(TINT_CELLS.primary, tint.primaryHex);
     paintCell(TINT_CELLS.secondary, tint.secondaryHex);
@@ -115,18 +152,22 @@ class AssetManager {
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.magFilter = THREE.NearestFilter;
-    tex.minFilter = THREE.NearestFilter;
-    tex.generateMipmaps = false;
+    tex.magFilter = THREE.LinearFilter;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.generateMipmaps = true;
+    tex.anisotropy = 4;
     tex.flipY = false;
     tex.needsUpdate = true;
 
     const mat = new THREE.MeshStandardMaterial({
       name: `WayfarerTint_${tint.id}`,
       map: tex,
-      flatShading: true,
-      roughness: 0.9,
-      metalness: 0.0,
+      roughnessMap: this._roughnessTexture || null,
+      bumpMap: this._bumpTexture || null,
+      bumpScale: 0.028,
+      flatShading: false,
+      roughness: this._roughnessTexture ? 1.0 : 0.78,
+      metalness: 0.06,
     });
     this._tintMaterialCache.set(key, mat);
     return mat;

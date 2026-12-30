@@ -47,8 +47,10 @@ if (withDemo) {
   const gameDist = path.join(REPO_ROOT, 'dist');
   const demoDest = path.join(PUBLIC_DIR, 'demo');
   if (fs.existsSync(gameDist)) {
+    // Purge stale hashed Vite/WASM demo bundles before copying fresh v2.1.0 dist/
+    fs.rmSync(demoDest, { recursive: true, force: true });
     const n = copyDirRecursive(gameDist, demoDest);
-    console.log(`Staged browser demo (${n} files) into website/public/demo/`);
+    console.log(`Staged clean browser demo (${n} files) into website/public/demo/`);
   }
 }
 

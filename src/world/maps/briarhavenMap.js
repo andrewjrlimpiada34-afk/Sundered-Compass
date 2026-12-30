@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { assets } from '../../core/assets.js';
 import { WorldCollision } from '../collision.js';
 import { TerrainGrounder, createContactShadow, createQuestDiamondTexture } from '../terrainUtils.js';
+import { getBiomeTerrainTextures, getCobblestoneTextures, getStylizedWaterTexture } from '../../rendering/stylizedTextures.js';
 
 function createQuestMarkerTexture(symbol) {
   return createQuestDiamondTexture(symbol);
@@ -201,54 +202,46 @@ export class BriarhavenMap {
 
   _buildFlatTerrain() {
     const size = 154;
-    const segs = 70;
+    const segs = 92;
     const geo = new THREE.PlaneGeometry(size, size, segs, segs);
     geo.rotateX(-Math.PI / 2);
 
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
-      let x = pos.getX(i);
-      let z = pos.getZ(i);
-      if (Math.abs(x) < size * 0.48 && Math.abs(z) < size * 0.48) {
-        x += Math.sin(x * 1.37 + z * 0.71) * 0.38;
-        z += Math.cos(x * 0.83 - z * 1.19) * 0.38;
-      }
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
       pos.setXYZ(i, x, this.getTerrainHeight(x, z), z);
     }
+    geo.computeVertexNormals();
 
-    const flatGeo = geo.toNonIndexed();
-    geo.dispose();
-    flatGeo.computeVertexNormals();
-
-    const fPos = flatGeo.attributes.position;
-    const fNorm = flatGeo.attributes.normal;
+    const fPos = geo.attributes.position;
+    const fNorm = geo.attributes.normal;
     const colors = new Float32Array(fPos.count * 3);
 
-    const cMeadowLit = new THREE.Color('#A2AB74');
-    const cMeadowMid = new THREE.Color('#8A9D6F');
-    const cMeadowShade = new THREE.Color('#6C745D');
-    const cSandPeach = new THREE.Color('#F8B07E');
-    const cSandTan = new THREE.Color('#D7AF82');
-    const cClay = new THREE.Color('#B07D68');
-    const cDirt = new THREE.Color('#BC9762');
-    const cCobble = new THREE.Color('#B7B09C');
-    const cHillCool = new THREE.Color('#749374');
+    const cMeadowLit = new THREE.Color('#B4C77B');
+    const cMeadowMid = new THREE.Color('#8BA86A');
+    const cMeadowShade = new THREE.Color('#668255');
+    const cSandPeach = new THREE.Color('#F5B886');
+    const cSandTan = new THREE.Color('#D9B487');
+    const cClay = new THREE.Color('#AD806A');
+    const cDirt = new THREE.Color('#C9A570');
+    const cCobble = new THREE.Color('#CBC3AF');
+    const cHillCool = new THREE.Color('#789A72');
     const tmp = new THREE.Color();
 
-    for (let i = 0; i < fPos.count; i += 3) {
-      const cx = (fPos.getX(i) + fPos.getX(i + 1) + fPos.getX(i + 2)) / 3;
-      const cy = (fPos.getY(i) + fPos.getY(i + 1) + fPos.getY(i + 2)) / 3;
-      const cz = (fPos.getZ(i) + fPos.getZ(i + 1) + fPos.getZ(i + 2)) / 3;
+    for (let i = 0; i < fPos.count; i++) {
+      const cx = fPos.getX(i);
+      const cy = fPos.getY(i);
+      const cz = fPos.getZ(i);
       const ny = fNorm.getY(i);
       const nx = fNorm.getX(i);
 
       const distBrook = Math.abs(cx - this.getBrookCenterX(cz));
-      // Dirt footpaths linking Clocktower Square -> Bridge -> Coop & Dawnbreak Gate & Dock
       const onBridgeRoad =
-        Math.abs((cx + 5) * 0.74 + (cz - 12) * 0.67) < 1.95 && cz < 15 && cz > -6 && cx > -13 && cx < 11;
-      const onGateRoad = Math.abs(cx - 10) < 2.0 && cz < -4 && cz > -42;
-      const onDockRoad = Math.abs(cx - 0.5) < 1.8 && cz > 12 && cz < 23;
-      const onSquareCobble = Math.hypot(cx + 10, cz - 15) < 6.4;
+        Math.abs((cx + 5) * 0.74 + (cz - 12) * 0.67) < 2.25 && cz < 16 && cz > -6 && cx > -14 && cx < 11;
+      const onGateRoad = Math.abs(cx - 10) < 2.2 && cz < -4 && cz > -42;
+      const onDockRoad = Math.abs(cx - 0.5) < 2.0 && cz > 12 && cz < 23;
+      const onSquareCobble = Math.hypot(cx + 10, cz - 15) < 7.2;
 
       if (cy < 0.15) {
         tmp.copy(cClay);
@@ -263,34 +256,106 @@ export class BriarhavenMap {
       } else if (ny < 0.88) {
         tmp.copy(cMeadowShade);
       } else {
-        const patch = Math.sin(cx * 0.24) * Math.cos(cz * 0.24);
-        tmp.copy(patch > -0.1 ? cMeadowLit : cMeadowMid);
+        const patch = 0.5 + 0.5 * Math.sin(cx * 0.18) * Math.cos(cz * 0.18);
+        tmp.copy(cMeadowMid).lerp(cMeadowLit, patch);
       }
 
-      for (let k = 0; k < 3; k++) {
-        colors[(i + k) * 3] = tmp.r;
-        colors[(i + k) * 3 + 1] = tmp.g;
-        colors[(i + k) * 3 + 2] = tmp.b;
-      }
+      colors[i * 3] = tmp.r;
+      colors[i * 3 + 1] = tmp.g;
+      colors[i * 3 + 2] = tmp.b;
     }
 
-    flatGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    const texSet = getBiomeTerrainTextures('meadow');
     const mat = new THREE.MeshStandardMaterial({
       vertexColors: true,
-      flatShading: true,
+      map: texSet.map,
+      bumpMap: texSet.bumpMap,
+      bumpScale: 0.12,
+      flatShading: false,
       roughness: 0.92,
       metalness: 0.0,
     });
 
-    this.terrainMesh = new THREE.Mesh(flatGeo, mat);
+    this.terrainMesh = new THREE.Mesh(geo, mat);
     this.terrainMesh.name = 'BriarhavenTerrain';
     this.terrainMesh.receiveShadow = true;
     this.root.add(this.terrainMesh);
     this.grounder = new TerrainGrounder(this.terrainMesh, (x, z) => this._analyticalTerrainHeight(x, z));
+    this._buildCobblestoneVillageRoads();
+  }
+
+  _buildCobblestoneVillageRoads() {
+    // Hand-painted storybook cobblestone road strips matching Picture 2!
+    const cobble = getCobblestoneTextures();
+    const roadMat = new THREE.MeshStandardMaterial({
+      map: cobble.map,
+      bumpMap: cobble.bumpMap,
+      bumpScale: 0.15,
+      roughness: 0.88,
+      metalness: 0.02,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+
+    const addRibbon = (waypoints, width) => {
+      const segs = 28;
+      const verts = [];
+      const uvs = [];
+      const indices = [];
+      const curve = new THREE.CatmullRomCurve3(waypoints.map(([x, z]) => new THREE.Vector3(x, 0, z)));
+      const len = curve.getLength();
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const p = curve.getPoint(t);
+        const tan = curve.getTangent(t);
+        const nx = -tan.z;
+        const nz = tan.x;
+        const lX = p.x + nx * (width * 0.5);
+        const lZ = p.z + nz * (width * 0.5);
+        const rX = p.x - nx * (width * 0.5);
+        const rZ = p.z - nz * (width * 0.5);
+        const lY = this._analyticalTerrainHeight(lX, lZ) + 0.045;
+        const rY = this._analyticalTerrainHeight(rX, rZ) + 0.045;
+        verts.push(lX, lY, lZ, rX, rY, rZ);
+        uvs.push(0, t * (len / 2.6), width / 2.6, t * (len / 2.6));
+        if (i < segs) {
+          const base = i * 2;
+          indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      g.setIndex(indices);
+      g.computeVertexNormals();
+      const mesh = new THREE.Mesh(g, roadMat);
+      mesh.receiveShadow = true;
+      this.root.add(mesh);
+    };
+
+    // Main Market Lane -> Arched Stone-and-Timber Footbridge
+    addRibbon([[-11.5, 16.5], [-6.0, 12.2], [-1.5, 8.2], [2.4, 2.5], [5.4, -3.5]], 3.3);
+    // Clocktower Square -> Brookside Dock Lane
+    addRibbon([[-9.5, 15.5], [-3.5, 16.0], [0.6, 19.5]], 2.6);
+    // Clocktower Square Plaza Circle
+    const plazaGeo = new THREE.CircleGeometry(6.8, 28);
+    plazaGeo.rotateX(-Math.PI / 2);
+    const pPos = plazaGeo.attributes.position;
+    for (let i = 0; i < pPos.count; i++) {
+      const wx = pPos.getX(i) - 10.0;
+      const wz = pPos.getZ(i) + 15.0;
+      pPos.setXYZ(i, wx, this._analyticalTerrainHeight(wx, wz) + 0.04, wz);
+    }
+    plazaGeo.computeVertexNormals();
+    const plazaMesh = new THREE.Mesh(plazaGeo, roadMat);
+    plazaMesh.receiveShadow = true;
+    this.root.add(plazaMesh);
   }
 
   _buildWaterBrook() {
-    const geo = new THREE.PlaneGeometry(34, 146, 22, 54);
+    const geo = new THREE.PlaneGeometry(34, 146, 26, 64);
     geo.rotateX(-Math.PI / 2);
 
     const pos = geo.attributes.position;
@@ -303,11 +368,19 @@ export class BriarhavenMap {
     }
     geo.computeVertexNormals();
 
+    this._waterRippleTex = getStylizedWaterTexture().clone();
+    this._waterRippleTex.needsUpdate = true;
+    this._waterRippleTex.repeat.set(6, 22);
+
     this.waterMaterial = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#63B3BC'),
-      flatShading: true,
-      roughness: 0.18,
-      metalness: 0.16,
+      color: new THREE.Color('#48B4C2'),
+      emissive: new THREE.Color('#134A5E'),
+      emissiveIntensity: 0.16,
+      bumpMap: this._waterRippleTex,
+      bumpScale: 0.18,
+      flatShading: false,
+      roughness: 0.14,
+      metalness: 0.18,
       transparent: true,
       opacity: 0.88,
     });
@@ -318,7 +391,7 @@ export class BriarhavenMap {
 
     // High-preset animated pale-mint shoreline foam ribbons
     this.foamGroup = new THREE.Group();
-    const foamMat = new THREE.MeshBasicMaterial({ color: '#E2EEC8', transparent: true, opacity: 0.72 });
+    const foamMat = new THREE.MeshBasicMaterial({ color: '#E8F4D8', transparent: true, opacity: 0.68 });
     this.foamPatches = [];
     for (let z = -54; z <= 54; z += 4.5) {
       const cx = this.getBrookCenterX(z);
@@ -1339,6 +1412,10 @@ export class BriarhavenMap {
       }
       pos.needsUpdate = true;
       if (this._qualityConfig.waterHighDetail) this.waterMesh.geometry.computeVertexNormals();
+      if (this._waterRippleTex) {
+        this._waterRippleTex.offset.y = (elapsed * 0.16) % 1;
+        this._waterRippleTex.offset.x = Math.sin(elapsed * 0.35) * 0.08;
+      }
     }
     if (this.foamGroup && this.foamGroup.visible) {
       for (const fp of this.foamPatches) {

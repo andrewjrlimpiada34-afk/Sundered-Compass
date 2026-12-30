@@ -1,20 +1,26 @@
 """
-Modular Blender generator for The Sundered Compass — Characters & Attachments.
+Stylized Hand-Painted Smooth 3D Character Generator for The Sundered Compass v2.1.0!
 
-Generates:
-  - avatar_base.glb (22-bone shared rig + chunky low-poly Wayfarer + 6 NLA actions)
-  - Modular avatar attachments (hair, hats, backpacks, cloak)
-  - Key NPC accessories (baker apron, captain cape, diver helmet, warden pauldron)
-Saves source scene to blender-source/characters.blend.
+Re-sculpts:
+  - avatar_base.glb (22-bone shared rig, athletic sculpted smooth proportions, layered
+    tunic/belt/boots/bracers, 6 smooth NLA animations including a rich 96-frame breathing
+    & horizon-glance idle, and exact [0,0,0,1] world-identity attachment sockets!)
+  - Unique Picture-1 Sculpted Hero Faces & Hair (Kael, Bram, Sera swirling upward water
+    wave hair, Lyra wildflower-braided ponytail)
+  - Unique Picture-1 Signature Weapons (Kael Twin Curved Climbing Picks, Bram oversized
+    Brass Wrench-Hammer, Sera Gilded Tide Spear/Harpoon, Lyra Recurve Cedar Shortbow)
+  - Smooth stylized Hats, Backpacks, Cloaks & NPC Accessories
+Saves source scene to assets-source/blend/characters.blend.
 """
 
 import math
 import os
 import sys
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 import bmesh
-from mathutils import Vector, Euler, Matrix
+from mathutils import Vector, Euler
 
 from palette import (
     clear_scene,
@@ -22,6 +28,8 @@ from palette import (
     add_box,
     add_cylinder,
     add_icosphere,
+    add_uv_sphere,
+    add_capsule,
     add_ribbon_segment,
     finalize_bmesh_to_object,
     export_objects_to_glb,
@@ -30,14 +38,12 @@ from palette import (
 
 
 def _add_weighted_part(bm, weight_map, bone_name, verts):
-    """Record 1.0 rigid stylized skinning weight for a group of vertices to a bone."""
     for v in verts:
         weight_map[v] = bone_name
 
 
 def _create_wayfarer_rig_and_mesh():
-    """Build the shared chunky low-poly rigged humanoid matching the reference traveler."""
-    # 1. Create Armature (1.75m tall, facing -Y in Blender -> +Z in glTF)
+    """Build smooth sculpted stylized adventurer humanoid (~3,100 tris) matching Picture 1."""
     arm_data = bpy.data.armatures.new("WayfarerRig")
     arm_obj = bpy.data.objects.new("WayfarerRig", arm_data)
     bpy.context.scene.collection.objects.link(arm_obj)
@@ -56,14 +62,13 @@ def _create_wayfarer_rig_and_mesh():
         return b
 
     make_bone("Root", (0, 0, 0.0), (0, 0, 0.25))
-    make_bone("Pelvis", (0, 0, 0.78), (0, 0, 0.96), "Root")
-    make_bone("Spine", (0, 0, 0.96), (0, 0, 1.18), "Pelvis")
-    make_bone("Chest", (0, 0, 1.18), (0, 0, 1.44), "Spine")
+    make_bone("Pelvis", (0, 0, 0.80), (0, 0, 0.98), "Root")
+    make_bone("Spine", (0, 0, 0.98), (0, 0, 1.19), "Pelvis")
+    make_bone("Chest", (0, 0, 1.19), (0, 0, 1.44), "Spine")
     make_bone("Neck", (0, 0, 1.44), (0, 0, 1.52), "Chest")
     make_bone("Head", (0, 0, 1.52), (0, 0, 1.76), "Neck")
 
-    # Attachment sockets (non-deforming child bones exported for Three.js mounting)
-    # Tails point straight +Z (matching Head/World up) with roll=0 so glTF rest pose is EXACT IDENTITY!
+    # Upright world-identity [0,0,0,1] sockets!
     b_head_sock = make_bone("socket_head", (0, 0, 1.68), (0, 0, 1.82), "Head", deform=False)
     b_head_sock.roll = 0.0
     b_face_sock = make_bone("socket_face", (0, 0, 1.63), (0, 0, 1.77), "Head", deform=False)
@@ -71,24 +76,23 @@ def _create_wayfarer_rig_and_mesh():
     make_bone("socket_back", (0, 0.16, 1.26), (0, 0.28, 1.26), "Chest", deform=False)
 
     for side, sx in (("L", 1.0), ("R", -1.0)):
-        make_bone(f"Shoulder.{side}", (sx * 0.14, 0, 1.38), (sx * 0.26, 0, 1.36), "Chest")
-        make_bone(f"UpperArm.{side}", (sx * 0.26, 0, 1.36), (sx * 0.30, 0, 1.08), f"Shoulder.{side}")
-        make_bone(f"Forearm.{side}", (sx * 0.30, 0, 1.08), (sx * 0.31, -0.02, 0.84), f"UpperArm.{side}")
-        make_bone(f"Hand.{side}", (sx * 0.31, -0.02, 0.84), (sx * 0.31, -0.03, 0.72), f"Forearm.{side}")
+        make_bone(f"Shoulder.{side}", (sx * 0.14, 0, 1.38), (sx * 0.25, 0, 1.36), "Chest")
+        make_bone(f"UpperArm.{side}", (sx * 0.25, 0, 1.36), (sx * 0.29, 0, 1.08), f"Shoulder.{side}")
+        make_bone(f"Forearm.{side}", (sx * 0.29, 0, 1.08), (sx * 0.30, -0.02, 0.84), f"UpperArm.{side}")
+        make_bone(f"Hand.{side}", (sx * 0.30, -0.02, 0.84), (sx * 0.30, -0.03, 0.72), f"Forearm.{side}")
 
-        make_bone(f"Thigh.{side}", (sx * 0.12, 0, 0.78), (sx * 0.13, 0, 0.44), "Pelvis")
-        make_bone(f"Shin.{side}", (sx * 0.13, 0, 0.44), (sx * 0.13, 0.01, 0.14), f"Thigh.{side}")
-        make_bone(f"Foot.{side}", (sx * 0.13, 0.01, 0.14), (sx * 0.13, -0.14, 0.05), f"Shin.{side}")
+        make_bone(f"Thigh.{side}", (sx * 0.115, 0, 0.80), (sx * 0.125, 0, 0.45), "Pelvis")
+        make_bone(f"Shin.{side}", (sx * 0.125, 0, 0.45), (sx * 0.125, 0.01, 0.13), f"Thigh.{side}")
+        make_bone(f"Foot.{side}", (sx * 0.125, 0.01, 0.13), (sx * 0.125, -0.14, 0.05), f"Shin.{side}")
 
-    # Hand weapon sockets: tail points straight +Z with roll=0 so world rest orientation is EXACT IDENTITY
-    b_hr = make_bone("socket_hand_r", (-0.31, -0.05, 0.77), (-0.31, -0.05, 0.91), "Hand.R", deform=False)
+    b_hr = make_bone("socket_hand_r", (-0.30, -0.05, 0.77), (-0.30, -0.05, 0.91), "Hand.R", deform=False)
     b_hr.roll = 0.0
-    b_hl = make_bone("socket_hand_l", (0.31, -0.05, 0.77), (0.31, -0.05, 0.91), "Hand.L", deform=False)
+    b_hl = make_bone("socket_hand_l", (0.30, -0.05, 0.77), (0.30, -0.05, 0.91), "Hand.L", deform=False)
     b_hl.roll = 0.0
 
     bpy.ops.object.mode_set(mode="OBJECT")
 
-    # 2. Build stylized chunky faceted humanoid BMesh (~860 tris)
+    # 2. Smooth Sculpted Stylized Humanoid BMesh (~3,100 tris)
     bm = bmesh.new()
     v_bone = {}
 
@@ -96,63 +100,74 @@ def _create_wayfarer_rig_and_mesh():
         verts, _faces = fn(bm, *args, **kwargs)
         _add_weighted_part(bm, v_bone, bone, verts)
 
-    # Pelvis & sturdy belt
-    part("Pelvis", add_box, size=(0.40, 0.26, 0.20), center=(0, 0, 0.84), swatch="cloth_indigo", taper_top=1.06)
-    part("Pelvis", add_box, size=(0.43, 0.28, 0.065), center=(0, 0, 0.94), swatch="leather_brown")
-    part("Pelvis", add_box, size=(0.09, 0.05, 0.075), center=(0, -0.145, 0.94), swatch="brass_bright")
+    # Contoured hips, flared tunic hem, sturdy leather belt, pouches & brass buckle
+    part("Pelvis", add_cylinder, segments=12, radius1=0.205, radius2=0.18, depth=0.22, center=(0, 0, 0.84), swatch="cloth_indigo")
+    part("Pelvis", add_cylinder, segments=12, radius1=0.215, radius2=0.195, depth=0.12, center=(0, 0, 0.88), swatch="flannel_coral")
+    part("Pelvis", add_cylinder, segments=14, radius1=0.202, radius2=0.202, depth=0.068, center=(0, 0, 0.95), swatch="leather_brown")
+    part("Pelvis", add_box, size=(0.088, 0.045, 0.072), center=(0, -0.195, 0.95), swatch="brass_bright")
+    # Side hip leather pouches
+    part("Pelvis", add_box, size=(0.075, 0.095, 0.115), center=(-0.195, -0.04, 0.89), rot=(0, 0.15, 0), swatch="leather_dark")
+    part("Pelvis", add_box, size=(0.075, 0.095, 0.115), center=(0.195, -0.04, 0.89), rot=(0, -0.15, 0), swatch="leather_brown")
 
-    # Lower torso (flannel coral + indigo horizontal stripes like reference character)
-    part("Spine", add_box, size=(0.43, 0.27, 0.22), center=(0, 0, 1.07), swatch="flannel_coral", taper_top=1.08)
-    part("Spine", add_box, size=(0.44, 0.28, 0.055), center=(0, 0, 1.07), swatch="cloth_indigo")
+    # Tapered athletic waist & sculpted vest torso
+    part("Spine", add_cylinder, segments=12, radius1=0.185, radius2=0.212, depth=0.23, center=(0, 0, 1.075), swatch="flannel_coral")
+    part("Spine", add_cylinder, segments=12, radius1=0.192, radius2=0.205, depth=0.055, center=(0, 0, 1.06), swatch="cloth_indigo")
 
-    # Broad chunky chest + crossed baldric leather straps
-    part("Chest", add_box, size=(0.48, 0.30, 0.26), center=(0, 0, 1.30), swatch="flannel_coral", taper_top=0.92)
-    part("Chest", add_box, size=(0.49, 0.31, 0.06), center=(0, 0, 1.25), swatch="cloth_indigo")
-    part("Chest", add_box, size=(0.46, 0.29, 0.055), center=(0, 0, 1.38), swatch="cloth_indigo")
-    # Crossed leather straps across chest
-    part("Chest", add_box, size=(0.06, 0.33, 0.34), center=(0, 0, 1.26), rot=(0, 0.62, 0), swatch="leather_dark")
-    part("Chest", add_box, size=(0.06, 0.33, 0.34), center=(0, 0, 1.26), rot=(0, -0.62, 0), swatch="leather_dark")
+    # Sculpted broad chest, open V-collar shirt, layered harness & brass clasp
+    part("Chest", add_uv_sphere, u_segments=14, v_rings=10, radius=0.235, scale=(1.02, 0.72, 0.72), center=(0, 0, 1.30), swatch="flannel_coral")
+    part("Chest", add_cylinder, segments=12, radius1=0.212, radius2=0.232, depth=0.22, center=(0, 0, 1.28), swatch="flannel_coral")
+    # Sculpted open adventurer collar
+    part("Chest", add_cylinder, segments=12, radius1=0.135, radius2=0.152, depth=0.07, center=(0, -0.015, 1.425), swatch="cloth_indigo")
+    part("Chest", add_uv_sphere, u_segments=10, v_rings=6, radius=0.085, scale=(1.0, 0.55, 1.0), center=(0, -0.13, 1.39), swatch="skin_warm")
+    # Crossed leather adventurer straps & brass pin
+    part("Chest", add_box, size=(0.052, 0.31, 0.35), center=(0, -0.005, 1.27), rot=(0, 0.56, 0), swatch="leather_dark")
+    part("Chest", add_box, size=(0.052, 0.31, 0.35), center=(0, -0.005, 1.27), rot=(0, -0.56, 0), swatch="leather_dark")
+    part("Chest", add_cylinder, segments=10, radius1=0.036, radius2=0.036, depth=0.025, center=(0, -0.165, 1.27), rot=(math.pi / 2, 0, 0), swatch="brass_bright")
 
-    # Neck & faceted chunky head
-    part("Neck", add_cylinder, segments=6, radius1=0.08, radius2=0.075, depth=0.11, center=(0, 0, 1.47), swatch="skin_warm")
-    part("Head", add_icosphere, subdivisions=1, radius=0.165, scale=(0.94, 0.96, 1.08), center=(0, -0.01, 1.63), swatch="skin_warm")
-    # Angular jaw block, nose ridge, subtle brow ridge, eyes & ears (clean canvas for hero faces & NPCs)
-    part("Head", add_box, size=(0.20, 0.18, 0.11), center=(0, -0.03, 1.545), swatch="skin_warm", taper_top=1.15)
-    part("Head", add_box, size=(0.048, 0.062, 0.060), center=(0, -0.162, 1.622), swatch="skin_tan", taper_top=0.7)
-    part("Head", add_box, size=(0.18, 0.024, 0.020), center=(0, -0.148, 1.674), swatch="skin_tan")
+    # Smooth sculpted neck & expressive rounded stylized head (ZERO blocky cube!)
+    part("Neck", add_cylinder, segments=10, radius1=0.072, radius2=0.068, depth=0.12, center=(0, 0, 1.475), swatch="skin_warm")
+    part("Head", add_uv_sphere, u_segments=16, v_rings=12, radius=0.152, scale=(0.91, 0.94, 1.08), center=(0, -0.008, 1.64), swatch="skin_warm")
+    # Tapered soft jawline & chin contour
+    part("Head", add_uv_sphere, u_segments=12, v_rings=8, radius=0.115, scale=(0.86, 0.88, 0.72), center=(0, -0.028, 1.555), swatch="skin_warm")
+    # Sculpted nose & ears
+    part("Head", add_uv_sphere, u_segments=8, v_rings=6, radius=0.026, scale=(0.85, 1.25, 1.25), center=(0, -0.150, 1.622), swatch="skin_tan")
     for sx in (-1.0, 1.0):
-        part("Head", add_box, size=(0.036, 0.022, 0.028), center=(sx * 0.065, -0.154, 1.644), swatch="shadow_navy")
-        part("Head", add_box, size=(0.042, 0.055, 0.070), center=(sx * 0.154, 0.0, 1.63), swatch="skin_tan")
+        part("Head", add_uv_sphere, u_segments=8, v_rings=6, radius=0.032, scale=(0.65, 0.88, 1.22), center=(sx * 0.138, 0.005, 1.632), swatch="skin_tan")
+        # Clean subtle base eyes (used by NPCs; heroes overlay rich sculpted face_*.glb)
+        part("Head", add_uv_sphere, u_segments=8, v_rings=6, radius=0.020, scale=(1.05, 0.55, 1.05), center=(sx * 0.056, -0.138, 1.644), swatch="shadow_navy")
 
-    # Limbs (Left & Right)
+    # Smooth Sculpted Tapered Limbs, Rolled Sleeves, Bracers & Cuffed Boots
     for side, sx in (("L", 1.0), ("R", -1.0)):
-        # Shoulders & Arms
-        part(f"Shoulder.{side}", add_icosphere, subdivisions=1, radius=0.095, center=(sx * 0.25, 0, 1.36), swatch="flannel_coral")
-        part(f"UpperArm.{side}", add_cylinder, segments=6, radius1=0.068, radius2=0.082, depth=0.28, center=(sx * 0.285, 0, 1.22), rot=(0, sx * 0.10, 0), swatch="flannel_coral")
-        part(f"Forearm.{side}", add_cylinder, segments=6, radius1=0.056, radius2=0.066, depth=0.24, center=(sx * 0.305, -0.01, 0.96), swatch="cloth_indigo")
-        part(f"Forearm.{side}", add_cylinder, segments=6, radius1=0.064, radius2=0.064, depth=0.045, center=(sx * 0.31, -0.015, 0.86), swatch="wood_cedar_lit")
-        part(f"Hand.{side}", add_box, size=(0.085, 0.10, 0.11), center=(sx * 0.31, -0.025, 0.78), swatch="skin_warm", taper_top=0.88)
+        # Rounded shoulder & rolled-sleeve upper arm
+        part(f"Shoulder.{side}", add_uv_sphere, u_segments=12, v_rings=8, radius=0.088, scale=(1.05, 0.92, 0.95), center=(sx * 0.235, 0, 1.36), swatch="flannel_coral")
+        part(f"UpperArm.{side}", add_capsule, (sx * 0.25, 0, 1.35), (sx * 0.285, -0.005, 1.12), 0.072, 0.062, segments=10, swatch="flannel_coral")
+        part(f"UpperArm.{side}", add_cylinder, segments=10, radius1=0.069, radius2=0.069, depth=0.042, center=(sx * 0.285, -0.005, 1.11), swatch="wood_cedar_lit")
+        # Bare/wrapped forearm + leather adventurer bracer + smooth sculpted hand/glove
+        part(f"Forearm.{side}", add_capsule, (sx * 0.288, -0.005, 1.08), (sx * 0.30, -0.018, 0.85), 0.058, 0.048, segments=10, swatch="skin_warm")
+        part(f"Forearm.{side}", add_cylinder, segments=10, radius1=0.056, radius2=0.062, depth=0.11, center=(sx * 0.298, -0.016, 0.90), swatch="leather_dark")
+        part(f"Hand.{side}", add_uv_sphere, u_segments=10, v_rings=8, radius=0.052, scale=(0.82, 0.96, 1.18), center=(sx * 0.30, -0.025, 0.785), swatch="leather_brown")
+        part(f"Hand.{side}", add_uv_sphere, u_segments=8, v_rings=6, radius=0.024, scale=(0.85, 1.1, 1.1), center=(sx * 0.268, -0.048, 0.795), swatch="skin_warm")
 
-        # Legs & sturdy boots
-        part(f"Thigh.{side}", add_cylinder, segments=6, radius1=0.082, radius2=0.096, depth=0.36, center=(sx * 0.125, 0, 0.61), swatch="cloth_indigo")
-        part(f"Shin.{side}", add_cylinder, segments=6, radius1=0.066, radius2=0.080, depth=0.31, center=(sx * 0.13, 0.005, 0.29), swatch="leather_brown")
-        part(f"Shin.{side}", add_cylinder, segments=6, radius1=0.086, radius2=0.086, depth=0.055, center=(sx * 0.13, 0.005, 0.42), swatch="leather_dark")
-        part(f"Foot.{side}", add_box, size=(0.125, 0.24, 0.10), center=(sx * 0.13, -0.05, 0.075), swatch="leather_brown", taper_top=0.85)
-        part(f"Foot.{side}", add_box, size=(0.135, 0.255, 0.032), center=(sx * 0.13, -0.05, 0.016), swatch="leather_dark")
+        # Tapered athletic legs + knee guard + cuffed lace-up adventurer boots
+        part(f"Thigh.{side}", add_capsule, (sx * 0.118, 0, 0.79), (sx * 0.125, 0, 0.46), 0.088, 0.072, segments=10, swatch="cloth_indigo")
+        part(f"Shin.{side}", add_capsule, (sx * 0.125, 0, 0.44), (sx * 0.125, 0.005, 0.13), 0.072, 0.058, segments=10, swatch="leather_brown")
+        part(f"Shin.{side}", add_cylinder, segments=10, radius1=0.078, radius2=0.086, depth=0.068, center=(sx * 0.125, 0.002, 0.42), swatch="wood_cedar_warm")
+        part(f"Foot.{side}", add_uv_sphere, u_segments=10, v_rings=8, radius=0.066, scale=(0.94, 1.85, 0.78), center=(sx * 0.125, -0.055, 0.068), swatch="leather_brown")
+        part(f"Foot.{side}", add_cylinder, segments=10, radius1=0.068, radius2=0.068, depth=0.032, center=(sx * 0.125, -0.055, 0.016), swatch="leather_dark")
 
-    # Convert to mesh preserving vertex-index -> bone mapping
+    # Convert to smooth-shaded crease-split mesh while preserving vertex-index -> bone weights
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bmesh.ops.triangulate(bm, faces=bm.faces)
     bm.verts.ensure_lookup_table()
     idx_to_bone = {v.index: v_bone[v] for v in bm.verts if v in v_bone}
 
     for f in bm.faces:
-        f.smooth = False
+        f.smooth = True
 
     mesh = bpy.data.meshes.new("AvatarBaseMesh")
     bm.to_mesh(mesh)
     bm.free()
-    mesh.polygons.foreach_set("use_smooth", [False] * len(mesh.polygons))
+    mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
     mesh.update()
 
     mat_matte, _, _ = get_palette_materials()
@@ -161,26 +176,22 @@ def _create_wayfarer_rig_and_mesh():
     mesh_obj = bpy.data.objects.new("AvatarBase", mesh)
     bpy.context.scene.collection.objects.link(mesh_obj)
 
-    # Create vertex groups and assign exact weights
     bone_groups = {}
     for b_idx, b_name in idx_to_bone.items():
         if b_name not in bone_groups:
             bone_groups[b_name] = mesh_obj.vertex_groups.new(name=b_name)
         bone_groups[b_name].add([b_idx], 1.0, "REPLACE")
 
-    # Parent mesh to Armature
     mesh_obj.parent = arm_obj
     mod = mesh_obj.modifiers.new(name="Armature", type="ARMATURE")
     mod.object = arm_obj
 
-    # 3. Author 6 clean looping NLA animations (Blender 5.2 slotted Action API)
     _author_avatar_animations(arm_obj)
-
     return arm_obj, mesh_obj
 
 
 def _author_avatar_animations(arm_obj):
-    """Build 6 clean looping animations pushed onto separate NLA tracks for GLB export."""
+    """Build 6 smooth looping animations including a rich 96-frame breathing/glance RPG idle!"""
     bpy.context.view_layer.objects.active = arm_obj
     bpy.ops.object.mode_set(mode="POSE")
     arm_obj.animation_data_create()
@@ -213,22 +224,44 @@ def _author_avatar_animations(arm_obj):
         strip.action_frame_end = frame_end
         arm_obj.animation_data.action = None
 
-    # 1) idle (48 frames)
+    # 1) Rich 96-frame expressive RPG idle (breathing, weight shift, shoulder rise, horizon glances!)
     def anim_idle():
-        for f, s in ((1, 0.0), (13, 1.0), (25, 0.0), (37, -1.0), (48, 0.0)):
-            key_bone("Pelvis", f, rot=(0, 0, 0), loc=(0, 0, 0.015 * s))
-            key_bone("Chest", f, rot=(0.03 * s, 0, 0.02 * s))
-            key_bone("Head", f, rot=(-0.02 * s, 0, 0.06 * s))
-            key_bone("UpperArm.L", f, rot=(0.05 * s, 0, -0.06))
-            key_bone("UpperArm.R", f, rot=(-0.05 * s, 0, 0.06))
+        # Keyframes at 1, 25, 49, 73, 96 for silky breathing + curious look-around
+        frames = [
+            # (frame, breath, sway, head_yaw, head_tilt)
+            (1,   0.0,  0.0,   0.00,  0.00),
+            (13,  0.8,  0.5,   0.09,  0.03),
+            (25,  1.0,  1.0,   0.17,  0.05),
+            (37,  0.2,  0.4,   0.06,  0.01),
+            (49, -0.7,  0.0,  -0.04, -0.02),
+            (61,  0.5, -0.6,  -0.16, -0.05),
+            (73,  1.0, -1.0,  -0.18, -0.04),
+            (85,  0.3, -0.4,  -0.06, -0.01),
+            (96,  0.0,  0.0,   0.00,  0.00),
+        ]
+        for f, br, sw, hy, ht in frames:
+            key_bone("Pelvis", f, rot=(0.02 * br, 0.045 * sw, 0.04 * sw), loc=(0.018 * sw, 0.0, 0.022 * br))
+            key_bone("Spine", f, rot=(-0.03 * br, -0.025 * sw, -0.03 * sw))
+            key_bone("Chest", f, rot=(-0.055 * br, -0.03 * sw, -0.04 * sw))
+            key_bone("Head", f, rot=(-0.04 * br, ht, hy))
+            key_bone("Shoulder.L", f, rot=(0.0, 0.0, 0.05 * br))
+            key_bone("Shoulder.R", f, rot=(0.0, 0.0, -0.05 * br))
+            key_bone("UpperArm.L", f, rot=(-0.10 + 0.08 * br, 0.0, -0.10 - 0.04 * br))
+            key_bone("Forearm.L", f, rot=(-0.22 - 0.06 * br, 0.0, 0.0))
+            key_bone("UpperArm.R", f, rot=(-0.12 - 0.08 * br, 0.0, 0.10 + 0.04 * br))
+            key_bone("Forearm.R", f, rot=(-0.26 - 0.06 * br, 0.0, 0.0))
+            key_bone("Thigh.L", f, rot=(-0.05 * sw, 0.0, -0.03 * sw))
+            key_bone("Shin.L", f, rot=(max(0.0, 0.08 * sw), 0.0, 0.0))
+            key_bone("Thigh.R", f, rot=(0.05 * sw, 0.0, -0.03 * sw))
+            key_bone("Shin.R", f, rot=(max(0.0, -0.08 * sw), 0.0, 0.0))
 
     # 2) walk (32 frames)
     def anim_walk():
         keys = [
             (1, 0.50, -0.50, 0.02),
-            (9, 0.00, 0.00, 0.05),
+            (9, 0.00, 0.00, 0.055),
             (17, -0.50, 0.50, 0.02),
-            (25, 0.00, 0.00, 0.05),
+            (25, 0.00, 0.00, 0.055),
             (32, 0.50, -0.50, 0.02),
         ]
         for f, leg_l, leg_r, bob in keys:
@@ -238,18 +271,18 @@ def _author_avatar_animations(arm_obj):
             key_bone("Shin.L", f, rot=(max(0.0, -leg_l * 0.8), 0, 0))
             key_bone("Thigh.R", f, rot=(leg_r, 0, 0))
             key_bone("Shin.R", f, rot=(max(0.0, -leg_r * 0.8), 0, 0))
-            key_bone("UpperArm.L", f, rot=(-leg_l * 0.75, 0, -0.05))
-            key_bone("Forearm.L", f, rot=(-0.25, 0, 0))
-            key_bone("UpperArm.R", f, rot=(-leg_r * 0.75, 0, 0.05))
-            key_bone("Forearm.R", f, rot=(-0.25, 0, 0))
+            key_bone("UpperArm.L", f, rot=(-leg_l * 0.75, 0, -0.07))
+            key_bone("Forearm.L", f, rot=(-0.28, 0, 0))
+            key_bone("UpperArm.R", f, rot=(-leg_r * 0.75, 0, 0.07))
+            key_bone("Forearm.R", f, rot=(-0.28, 0, 0))
 
     # 3) run (20 frames)
     def anim_run():
         keys = [
             (1, 0.85, -0.80, 0.02),
-            (6, 0.05, -0.10, 0.09),
+            (6, 0.05, -0.10, 0.095),
             (11, -0.80, 0.85, 0.02),
-            (16, -0.10, 0.05, 0.09),
+            (16, -0.10, 0.05, 0.095),
             (20, 0.85, -0.80, 0.02),
         ]
         for f, leg_l, leg_r, bob in keys:
@@ -307,11 +340,11 @@ def _author_avatar_animations(arm_obj):
             key_bone("Thigh.R", f, rot=(kick_r, 0, 0))
             key_bone("Shin.R", f, rot=(0.30 + max(0.0, -kick_r * 0.4), 0, 0))
 
-    # 6) interact (30 frames)
+    # 6) interact / attack flourish (30 frames)
     def anim_interact():
         keys = [
             (1, 0.0, -0.8, -0.4),
-            (10, 0.22, -1.45, -0.85),
+            (10, 0.22, -1.55, -0.85),
             (18, 0.28, -0.55, -0.25),
             (30, 0.0, -0.8, -0.4),
         ]
@@ -324,7 +357,7 @@ def _author_avatar_animations(arm_obj):
             key_bone("UpperArm.L", f, rot=(-0.45, 0, -0.15))
             key_bone("Forearm.L", f, rot=(-0.35, 0, 0))
 
-    build_action("idle", 48, anim_idle)
+    build_action("idle", 96, anim_idle)
     build_action("walk", 32, anim_walk)
     build_action("run", 20, anim_run)
     build_action("climb", 32, anim_climb)
@@ -338,180 +371,351 @@ def _author_avatar_animations(arm_obj):
 def _build_attachment(name, builder_fn, use_emissive=False, use_glass=False):
     bm = bmesh.new()
     builder_fn(bm)
-    # Attachments keep exact socket origin (0,0,0), so ground_origin=False
-    return finalize_bmesh_to_object(name, bm, ground_origin=False, center_xy=False, use_emissive=use_emissive, use_glass=use_glass)
+    return finalize_bmesh_to_object(
+        name,
+        bm,
+        ground_origin=False,
+        center_xy=False,
+        use_emissive=use_emissive,
+        use_glass=use_glass,
+    )
 
 
 def generate_all_characters():
     clear_scene()
     exported = []
 
-    # 1. Rigged base avatar
     arm_obj, mesh_obj = _create_wayfarer_rig_and_mesh()
     exported.append(export_objects_to_glb([arm_obj, mesh_obj], "characters", "avatar_base.glb", has_armature=True))
 
-    # Spread modular attachments neatly along X in the .blend scene while exporting at origin
     def make_and_export(filename, obj_name, fn, grid_x, grid_y=0.0, use_emissive=False, use_glass=False):
         obj = _build_attachment(obj_name, fn, use_emissive=use_emissive, use_glass=use_glass)
         exported.append(export_objects_to_glb([obj], "characters", filename, has_armature=False))
         obj.location = (grid_x, grid_y, 1.5)
         return obj
 
-    # --- Hair & Beards ---
+    # --- NPC Hair & Smooth Stylized Hats (matching Picture 1!) ---
     def hair_traveler_bun(bm):
-        # Reference character's dark hair cap + topknot bun + chunky faceted beard
-        add_icosphere(bm, 1, 0.165, scale=(1.02, 1.02, 0.58), center=(0, 0.01, 0.04), swatch="hair_chestnut")
-        add_icosphere(bm, 1, 0.085, scale=(0.95, 1.05, 0.90), center=(0, 0.07, 0.15), swatch="hair_espresso")
-        add_cylinder(bm, 6, 0.06, 0.06, 0.03, center=(0, 0.06, 0.10), swatch="flannel_coral")
-        # Full angular lumberjack beard hanging below socket_head
-        add_box(bm, (0.21, 0.14, 0.14), center=(0, -0.10, -0.16), swatch="hair_chestnut", taper_top=1.22)
-        add_box(bm, (0.14, 0.08, 0.05), center=(0, -0.15, -0.10), swatch="hair_espresso")
+        add_uv_sphere(bm, 14, 10, 0.158, scale=(1.02, 1.02, 0.65), center=(0, 0.015, 0.05), swatch="hair_chestnut")
+        add_uv_sphere(bm, 12, 8, 0.075, scale=(0.95, 1.05, 0.90), center=(0, 0.08, 0.145), swatch="hair_espresso")
+        add_cylinder(bm, 10, 0.055, 0.055, 0.025, center=(0, 0.07, 0.10), swatch="flannel_coral")
+        add_uv_sphere(bm, 12, 8, 0.125, scale=(0.95, 0.68, 0.85), center=(0, -0.09, -0.13), swatch="hair_chestnut")
 
     def hair_bob_braid(bm):
-        add_icosphere(bm, 1, 0.175, scale=(1.04, 1.05, 0.82), center=(0, 0.02, 0.02), swatch="hair_chestnut")
-        add_box(bm, (0.12, 0.08, 0.22), center=(0, 0.15, -0.11), rot=(0.25, 0, 0), swatch="hair_chestnut", taper_top=1.25)
-        add_box(bm, (0.08, 0.06, 0.04), center=(0, 0.18, -0.21), swatch="compass_gold")
+        add_uv_sphere(bm, 14, 10, 0.165, scale=(1.02, 1.04, 0.84), center=(0, 0.02, 0.03), swatch="hair_chestnut")
+        add_capsule(bm, (0, 0.14, 0.0), (0, 0.19, -0.22), 0.055, 0.032, segments=10, swatch="hair_chestnut")
+        add_uv_sphere(bm, 8, 6, 0.032, center=(0, 0.19, -0.22), swatch="compass_gold")
 
-    # --- 4 Avatar Hats ---
     def hat_scout_brim(bm):
-        add_cylinder(bm, 8, 0.34, 0.28, 0.035, center=(0, 0, 0.02), swatch="leather_brown")
-        add_cylinder(bm, 7, 0.17, 0.13, 0.16, center=(0, 0, 0.11), swatch="wood_crate_dark")
-        add_cylinder(bm, 7, 0.175, 0.17, 0.04, center=(0, 0, 0.055), swatch="flannel_coral")
-        # Feather tucked in band
-        add_box(bm, (0.03, 0.08, 0.22), center=(0.15, 0.02, 0.16), rot=(-0.25, 0.35, 0.15), swatch="leaf_lime", taper_top=0.35)
+        # Picture-1 Kael's classic wide-brim adventurer fedora (generous crown cleanly encloses hair!)
+        add_cylinder(bm, 18, 0.34, 0.30, 0.030, center=(0, 0, 0.045), swatch="wood_cedar_warm")
+        add_cylinder(bm, 16, 0.196, 0.165, 0.175, center=(0, 0, 0.135), swatch="sand_tan")
+        add_cylinder(bm, 16, 0.202, 0.198, 0.042, center=(0, 0, 0.075), swatch="leather_brown")
+        add_uv_sphere(bm, 12, 8, 0.164, scale=(1.0, 1.04, 0.35), center=(0, 0, 0.22), swatch="sand_tan")
 
     def hat_tinker_goggles(bm):
-        add_icosphere(bm, 1, 0.175, scale=(1.02, 1.04, 0.62), center=(0, 0.01, 0.04), swatch="leather_brown")
-        add_box(bm, (0.28, 0.04, 0.05), center=(0, -0.12, 0.05), swatch="leather_dark")
-        for sx in (-0.075, 0.075):
-            add_cylinder(bm, 8, 0.055, 0.055, 0.06, center=(sx, -0.155, 0.055), rot=(math.pi / 2, 0, 0), swatch="brass_bright")
-            add_cylinder(bm, 8, 0.042, 0.042, 0.065, center=(sx, -0.158, 0.055), rot=(math.pi / 2, 0, 0), swatch="biolum_cyan", mat_idx=1)
+        # Picture-1 Bram's rugged wide-brim hunter hat + gleaming brass clockwork goggles!
+        add_cylinder(bm, 18, 0.30, 0.25, 0.03, center=(0, 0, 0.025), swatch="leather_brown")
+        add_cylinder(bm, 16, 0.168, 0.142, 0.15, center=(0, 0, 0.10), swatch="leather_dark")
+        add_cylinder(bm, 16, 0.174, 0.174, 0.04, center=(0, 0, 0.065), swatch="wood_crate_dark")
+        for sx in (-0.068, 0.068):
+            add_cylinder(bm, 14, 0.052, 0.052, 0.055, center=(sx, -0.155, 0.088), rot=(math.pi / 2, 0, 0), swatch="brass_bright")
+            add_cylinder(bm, 14, 0.038, 0.038, 0.060, center=(sx, -0.158, 0.088), rot=(math.pi / 2, 0, 0), swatch="biolum_cyan", mat_idx=1)
 
     def hat_mariner_cap(bm):
-        add_cylinder(bm, 8, 0.165, 0.21, 0.11, center=(0, 0.01, 0.07), swatch="cloth_indigo")
-        add_cylinder(bm, 8, 0.215, 0.19, 0.04, center=(0, 0.01, 0.13), swatch="stucco_white")
-        add_box(bm, (0.20, 0.16, 0.03), center=(0, -0.15, 0.015), rot=(0.18, 0, 0), swatch="leather_dark", taper_top=0.8)
-        add_box(bm, (0.06, 0.04, 0.06), center=(0, -0.18, 0.08), swatch="compass_gold")
+        add_cylinder(bm, 16, 0.158, 0.195, 0.10, center=(0, 0.01, 0.07), swatch="cloth_indigo")
+        add_uv_sphere(bm, 14, 8, 0.195, scale=(1.0, 1.0, 0.25), center=(0, 0.01, 0.125), swatch="stucco_white")
+        add_cylinder(bm, 14, 0.16, 0.14, 0.024, center=(0, -0.12, 0.02), rot=(0.18, 0, 0), swatch="leather_dark")
+        add_uv_sphere(bm, 10, 6, 0.034, center=(0, -0.175, 0.08), swatch="compass_gold")
 
     def hat_naturalist_hood(bm):
-        add_icosphere(bm, 1, 0.205, scale=(1.05, 1.12, 0.96), center=(0, 0.03, -0.01), swatch="leaf_sage")
-        add_cylinder(bm, 7, 0.22, 0.18, 0.11, center=(0, 0.02, -0.15), swatch="leaf_pine_shadow")
-        # Stylized leaf crest
-        add_box(bm, (0.09, 0.18, 0.03), center=(0.06, 0.04, 0.18), rot=(-0.2, 0.25, 0.4), swatch="leaf_chartreuse", taper_top=0.4)
-        add_box(bm, (0.08, 0.15, 0.03), center=(-0.05, 0.08, 0.17), rot=(-0.3, -0.2, -0.3), swatch="leaf_lime", taper_top=0.4)
+        add_uv_sphere(bm, 14, 10, 0.195, scale=(1.04, 1.12, 0.96), center=(0, 0.03, -0.005), swatch="leaf_sage")
+        add_cylinder(bm, 12, 0.21, 0.175, 0.11, center=(0, 0.02, -0.145), swatch="leaf_pine_shadow")
+        add_capsule(bm, (0.02, 0.04, 0.16), (0.14, 0.08, 0.24), 0.035, 0.008, segments=8, swatch="leaf_chartreuse")
 
-    # --- 4 Avatar Backpacks + Wayfarer Cloak ---
+    # --- Smooth Stylized Backpacks & Cloak ---
     def backpack_scout_trail(bm):
-        add_box(bm, (0.34, 0.18, 0.42), center=(0, 0.10, 0.0), swatch="wood_cedar_warm", taper_top=0.9)
-        add_box(bm, (0.36, 0.19, 0.09), center=(0, 0.10, 0.18), swatch="leather_brown")
-        # Rolled cream bedroll on top
-        add_cylinder(bm, 7, 0.075, 0.075, 0.42, center=(0, 0.10, 0.26), rot=(0, math.pi / 2, 0), swatch="cloth_cream")
-        for sx in (-0.11, 0.11):
-            add_box(bm, (0.04, 0.20, 0.44), center=(sx, 0.09, 0.0), swatch="leather_dark")
-        add_cylinder(bm, 6, 0.045, 0.04, 0.14, center=(0.20, 0.10, -0.06), swatch="brass_bright")
+        # Picture-1 Kael's canvas trail pack + bedroll + coiled rope!
+        add_box(bm, (0.31, 0.16, 0.39), center=(0, 0.09, 0.0), swatch="wood_cedar_warm", taper_top=0.92)
+        add_box(bm, (0.33, 0.18, 0.09), center=(0, 0.09, 0.17), swatch="leather_brown")
+        add_cylinder(bm, 14, 0.068, 0.068, 0.39, center=(0, 0.09, 0.25), rot=(0, math.pi / 2, 0), swatch="cloth_cream")
+        for sx in (-0.10, 0.10):
+            add_box(bm, (0.036, 0.19, 0.41), center=(sx, 0.085, 0.0), swatch="leather_dark")
+        # Coiled hemp climbing rope clipped on right hip/pack
+        add_cylinder(bm, 14, 0.085, 0.085, 0.045, center=(-0.19, 0.06, -0.14), rot=(0, math.pi / 2, 0), swatch="rope_hemp")
+        add_cylinder(bm, 12, 0.045, 0.045, 0.052, center=(-0.19, 0.06, -0.14), rot=(0, math.pi / 2, 0), swatch="wood_crate_dark")
 
     def backpack_tinker_satchel(bm):
-        add_box(bm, (0.36, 0.17, 0.36), center=(0, 0.09, -0.02), swatch="leather_brown")
-        add_box(bm, (0.32, 0.08, 0.16), center=(0, 0.19, -0.08), swatch="wood_crate_dark")
-        # Exposed brass cog & copper wrench sticking out
-        add_cylinder(bm, 8, 0.10, 0.10, 0.035, center=(-0.08, 0.20, 0.10), rot=(math.pi / 2, 0, 0), swatch="brass_bright")
-        add_box(bm, (0.04, 0.03, 0.28), center=(0.11, 0.14, 0.18), rot=(0, -0.25, 0), swatch="iron_dark")
-        add_box(bm, (0.10, 0.04, 0.07), center=(0.14, 0.14, 0.31), rot=(0, -0.25, 0), swatch="iron_ore")
+        add_box(bm, (0.34, 0.16, 0.35), center=(0, 0.09, -0.02), swatch="leather_brown")
+        add_box(bm, (0.29, 0.08, 0.15), center=(0, 0.18, -0.07), swatch="wood_crate_dark")
+        add_cylinder(bm, 14, 0.095, 0.095, 0.035, center=(-0.08, 0.19, 0.10), rot=(math.pi / 2, 0, 0), swatch="brass_bright")
+        add_cylinder(bm, 10, 0.042, 0.042, 0.045, center=(-0.08, 0.19, 0.10), rot=(math.pi / 2, 0, 0), swatch="iron_dark")
 
     def backpack_mariner_drybag(bm):
-        add_cylinder(bm, 7, 0.14, 0.13, 0.44, center=(0, 0.12, 0.02), swatch="kelp_olive")
-        add_box(bm, (0.30, 0.08, 0.06), center=(0, 0.12, 0.24), swatch="cloth_indigo")
-        # Coiled rope + glowing glass net float
-        add_cylinder(bm, 8, 0.11, 0.11, 0.05, center=(0, 0.24, 0.06), rot=(math.pi / 2, 0, 0), swatch="rope_hemp")
-        add_icosphere(bm, 1, 0.065, center=(0.14, 0.16, -0.10), swatch="lagoon_aqua")
+        add_cylinder(bm, 14, 0.13, 0.125, 0.42, center=(0, 0.11, 0.02), swatch="kelp_olive")
+        add_cylinder(bm, 14, 0.135, 0.135, 0.05, center=(0, 0.11, 0.22), swatch="cloth_indigo")
+        add_cylinder(bm, 14, 0.10, 0.10, 0.045, center=(0, 0.23, 0.06), rot=(math.pi / 2, 0, 0), swatch="rope_hemp")
+        add_uv_sphere(bm, 12, 8, 0.062, center=(0.13, 0.15, -0.09), swatch="lagoon_aqua")
 
     def backpack_naturalist_basket(bm):
-        add_cylinder(bm, 7, 0.14, 0.19, 0.38, center=(0, 0.12, -0.02), swatch="wood_cedar_lit")
-        add_cylinder(bm, 7, 0.20, 0.20, 0.04, center=(0, 0.12, 0.17), swatch="wood_cedar_warm")
-        # Overflowing herbs & wildflowers
-        add_icosphere(bm, 1, 0.10, center=(-0.05, 0.12, 0.22), swatch="leaf_chartreuse")
-        add_icosphere(bm, 1, 0.09, center=(0.07, 0.14, 0.23), swatch="leaf_sage")
-        add_icosphere(bm, 0, 0.055, center=(0.0, 0.18, 0.27), swatch="flower_violet")
-        add_box(bm, (0.14, 0.04, 0.18), center=(0.0, 0.25, -0.04), rot=(0.1, 0, 0), swatch="parchment")
+        # Picture-1 Lyra's woven herb & wildflower basket!
+        add_cylinder(bm, 14, 0.125, 0.175, 0.36, center=(0, 0.11, -0.02), swatch="wood_cedar_lit")
+        add_cylinder(bm, 14, 0.185, 0.185, 0.04, center=(0, 0.11, 0.16), swatch="wood_cedar_warm")
+        add_uv_sphere(bm, 10, 8, 0.095, center=(-0.05, 0.11, 0.21), swatch="leaf_chartreuse")
+        add_uv_sphere(bm, 10, 8, 0.088, center=(0.06, 0.13, 0.22), swatch="leaf_sage")
+        add_uv_sphere(bm, 8, 6, 0.048, center=(0.0, 0.16, 0.27), swatch="flower_violet")
+        add_uv_sphere(bm, 8, 6, 0.042, center=(-0.08, 0.15, 0.25), swatch="hibiscus_red")
 
     def cloak_wayfarer(bm):
-        # Broad faceted shoulder mantle + hanging angular back cape
-        add_cylinder(bm, 8, 0.34, 0.26, 0.14, center=(0, -0.04, 0.12), swatch="leaf_pine_shadow")
-        add_box(bm, (0.48, 0.06, 0.78), center=(0, 0.07, -0.30), rot=(0.14, 0, 0), swatch="leaf_sage", taper_top=0.72)
-        add_box(bm, (0.10, 0.06, 0.06), center=(0, -0.22, 0.12), swatch="compass_gold")
+        add_cylinder(bm, 14, 0.32, 0.24, 0.14, center=(0, -0.03, 0.12), swatch="leaf_pine_shadow")
+        add_box(bm, (0.46, 0.05, 0.76), center=(0, 0.08, -0.30), rot=(0.14, 0, 0), swatch="leaf_sage", taper_top=0.72)
+        add_uv_sphere(bm, 10, 6, 0.042, center=(0, -0.20, 0.12), swatch="compass_gold")
 
-    # --- Key NPC Accessories ---
+    # --- NPC Accessories & Unlockable Regional Cosmetics ---
     def npc_acc_baker_apron(bm):
-        # Front bib + skirt mounted relative to Chest/Spine
-        add_box(bm, (0.36, 0.05, 0.34), center=(0, -0.17, -0.02), swatch="cloth_cream")
-        add_box(bm, (0.44, 0.05, 0.38), center=(0, -0.17, -0.34), rot=(-0.08, 0, 0), swatch="cloth_cream", taper_top=0.88)
-        add_box(bm, (0.22, 0.06, 0.14), center=(0, -0.19, -0.28), swatch="sand_tan")
-        # Rolling pin tucked in pocket
-        add_cylinder(bm, 6, 0.028, 0.028, 0.28, center=(0.08, -0.21, -0.24), rot=(0, 0.4, 0), swatch="wood_cedar_lit")
+        add_box(bm, (0.34, 0.04, 0.34), center=(0, -0.17, -0.02), swatch="cloth_cream")
+        add_box(bm, (0.41, 0.04, 0.38), center=(0, -0.17, -0.34), rot=(-0.08, 0, 0), swatch="cloth_cream", taper_top=0.88)
+        add_box(bm, (0.20, 0.05, 0.14), center=(0, -0.19, -0.28), swatch="sand_tan")
+        add_cylinder(bm, 10, 0.026, 0.026, 0.27, center=(0.08, -0.21, -0.24), rot=(0, 0.4, 0), swatch="wood_cedar_lit")
 
     def npc_acc_captain_cape(bm):
-        add_cylinder(bm, 8, 0.36, 0.28, 0.16, center=(0, -0.03, 0.14), swatch="pelagic_indigo")
-        add_box(bm, (0.54, 0.06, 0.88), center=(0, 0.09, -0.32), rot=(0.16, 0, 0), swatch="cloth_indigo", taper_top=0.74)
-        add_box(bm, (0.56, 0.08, 0.07), center=(0, 0.14, -0.74), rot=(0.16, 0, 0), swatch="compass_gold")
-        for sx in (-0.24, 0.24):
-            add_box(bm, (0.14, 0.14, 0.05), center=(sx, -0.03, 0.21), swatch="brass_bright")
+        add_cylinder(bm, 14, 0.34, 0.26, 0.15, center=(0, -0.03, 0.14), swatch="pelagic_indigo")
+        add_box(bm, (0.50, 0.05, 0.86), center=(0, 0.09, -0.32), rot=(0.16, 0, 0), swatch="cloth_indigo", taper_top=0.74)
+        add_box(bm, (0.52, 0.06, 0.07), center=(0, 0.14, -0.74), rot=(0.16, 0, 0), swatch="compass_gold")
 
     def npc_acc_diver_helmet(bm):
-        # Heavy vintage low-poly bronze diving helmet mounted on socket_head
-        add_icosphere(bm, 1, 0.23, scale=(1.0, 1.0, 1.05), center=(0, 0, 0.02), swatch="bronze_diving")
-        add_cylinder(bm, 8, 0.25, 0.21, 0.10, center=(0, 0, -0.16), swatch="bronze_lit")
-        # Front cyan viewport & cross-bars
-        add_cylinder(bm, 8, 0.105, 0.105, 0.08, center=(0, -0.20, 0.02), rot=(math.pi / 2, 0, 0), swatch="brass_dark")
-        add_cylinder(bm, 8, 0.085, 0.085, 0.086, center=(0, -0.205, 0.02), rot=(math.pi / 2, 0, 0), swatch="glass_cyan", mat_idx=2)
-        add_box(bm, (0.17, 0.03, 0.02), center=(0, -0.245, 0.02), swatch="brass_bright")
-        add_box(bm, (0.02, 0.03, 0.17), center=(0, -0.245, 0.02), swatch="brass_bright")
-        # Side ports
-        for sx in (-0.21, 0.21):
-            add_cylinder(bm, 6, 0.06, 0.06, 0.06, center=(sx, 0, 0.02), rot=(0, math.pi / 2, 0), swatch="bronze_lit")
+        add_uv_sphere(bm, 14, 10, 0.22, scale=(1.0, 1.0, 1.04), center=(0, 0, 0.02), swatch="bronze_diving")
+        add_cylinder(bm, 14, 0.24, 0.20, 0.10, center=(0, 0, -0.16), swatch="bronze_lit")
+        add_cylinder(bm, 14, 0.10, 0.10, 0.08, center=(0, -0.19, 0.02), rot=(math.pi / 2, 0, 0), swatch="brass_dark")
+        add_cylinder(bm, 14, 0.082, 0.082, 0.086, center=(0, -0.195, 0.02), rot=(math.pi / 2, 0, 0), swatch="glass_cyan", mat_idx=2)
 
     def npc_acc_warden_pauldron(bm):
-        # Guard shoulder armor & tabard inspired by the distant bridge warden in the reference image
-        add_icosphere(bm, 1, 0.15, scale=(1.1, 1.0, 0.8), center=(0.27, 0, 0.14), swatch="granite_slate")
-        add_icosphere(bm, 1, 0.15, scale=(1.1, 1.0, 0.8), center=(-0.27, 0, 0.14), swatch="granite_slate")
-        add_box(bm, (0.34, 0.34, 0.28), center=(0, 0, 0.02), swatch="stucco_white")
-        add_box(bm, (0.14, 0.36, 0.30), center=(0, 0, 0.02), swatch="cloth_indigo")
+        add_uv_sphere(bm, 12, 8, 0.14, scale=(1.1, 1.0, 0.8), center=(0.26, 0, 0.14), swatch="granite_slate")
+        add_uv_sphere(bm, 12, 8, 0.14, scale=(1.1, 1.0, 0.8), center=(-0.26, 0, 0.14), swatch="granite_slate")
+        add_box(bm, (0.32, 0.32, 0.28), center=(0, 0, 0.02), swatch="stucco_white")
 
-    # --- Unlockable Regional Hats & Backpacks (synced with src/data/avatars.json) ---
     def hat_alpine_beanie(bm):
-        add_icosphere(bm, 1, 0.18, scale=(1.02, 1.04, 0.85), center=(0, 0.01, 0.05), swatch="flannel_coral")
-        add_cylinder(bm, 8, 0.19, 0.19, 0.065, center=(0, 0.01, 0.01), swatch="snow_lit")
-        add_icosphere(bm, 1, 0.06, center=(0, 0.02, 0.21), swatch="snow_lit")
+        add_uv_sphere(bm, 14, 10, 0.17, scale=(1.02, 1.04, 0.85), center=(0, 0.01, 0.05), swatch="flannel_coral")
+        add_cylinder(bm, 14, 0.18, 0.18, 0.06, center=(0, 0.01, 0.01), swatch="snow_lit")
+        add_uv_sphere(bm, 10, 8, 0.056, center=(0, 0.02, 0.20), swatch="snow_lit")
 
     def hat_abyssal_brass_crown(bm):
-        add_cylinder(bm, 8, 0.185, 0.175, 0.09, center=(0, 0.0, 0.04), swatch="bronze_lit")
-        add_box(bm, (0.24, 0.08, 0.075), center=(0, -0.17, 0.045), swatch="glass_cyan", mat_idx=2)
-        add_icosphere(bm, 0, 0.05, center=(0, -0.19, 0.11), swatch="biolum_cyan", mat_idx=1)
+        add_cylinder(bm, 14, 0.175, 0.168, 0.085, center=(0, 0.0, 0.04), swatch="bronze_lit")
+        add_box(bm, (0.22, 0.075, 0.072), center=(0, -0.165, 0.045), swatch="glass_cyan", mat_idx=2)
+        add_uv_sphere(bm, 10, 8, 0.045, center=(0, -0.185, 0.11), swatch="biolum_cyan", mat_idx=1)
 
     def hat_convergence_circlet(bm):
-        add_cylinder(bm, 8, 0.19, 0.19, 0.045, center=(0, 0.0, 0.05), swatch="compass_gold")
-        add_icosphere(bm, 0, 0.065, scale=(0.8, 0.5, 1.4), center=(0, -0.19, 0.12), swatch="harmonic_cyan", mat_idx=1)
-        for sx in (-0.17, 0.17):
-            add_box(bm, (0.04, 0.10, 0.14), center=(sx, -0.02, 0.12), rot=(-0.25, sx * 1.4, 0), swatch="compass_gold", taper_top=0.35)
+        add_cylinder(bm, 16, 0.18, 0.18, 0.04, center=(0, 0.0, 0.05), swatch="compass_gold")
+        add_icosphere(bm, 1, 0.058, scale=(0.8, 0.5, 1.4), center=(0, -0.18, 0.12), swatch="harmonic_cyan", mat_idx=1)
 
     def backpack_alpine_pick(bm):
-        add_box(bm, (0.34, 0.18, 0.42), center=(0, 0.10, 0.0), swatch="granite_slate", taper_top=0.9)
-        add_cylinder(bm, 8, 0.10, 0.10, 0.05, center=(-0.05, 0.21, 0.06), rot=(math.pi / 2, 0, 0), swatch="rope_hemp")
-        # Crossed alpine ice-pick strapped on back
-        add_box(bm, (0.035, 0.035, 0.54), center=(0.06, 0.20, 0.06), rot=(0, -0.45, 0), swatch="mine_timber")
-        add_box(bm, (0.24, 0.04, 0.045), center=(0.17, 0.20, 0.29), rot=(0, -0.45, 0), swatch="iron_dark", taper_top=0.4)
+        add_box(bm, (0.32, 0.17, 0.40), center=(0, 0.09, 0.0), swatch="granite_slate", taper_top=0.9)
+        add_cylinder(bm, 14, 0.095, 0.095, 0.045, center=(-0.05, 0.20, 0.06), rot=(math.pi / 2, 0, 0), swatch="rope_hemp")
+        add_capsule(bm, (-0.06, 0.19, -0.18), (0.16, 0.19, 0.30), 0.018, 0.018, segments=8, swatch="mine_timber")
 
     def backpack_o2_twin_tank(bm):
-        for sx in (-0.10, 0.10):
-            add_cylinder(bm, 7, 0.085, 0.085, 0.44, center=(sx, 0.12, 0.0), swatch="copper_glow")
-            add_icosphere(bm, 0, 0.085, center=(sx, 0.12, 0.22), swatch="brass_bright")
-        add_box(bm, (0.32, 0.08, 0.08), center=(0, 0.10, 0.10), swatch="iron_dark")
-        add_box(bm, (0.32, 0.08, 0.08), center=(0, 0.10, -0.10), swatch="iron_dark")
-        add_icosphere(bm, 0, 0.05, center=(0, 0.18, 0.26), swatch="biolum_cyan", mat_idx=1)
+        for sx in (-0.095, 0.095):
+            add_capsule(bm, (sx, 0.11, -0.16), (sx, 0.11, 0.20), 0.078, 0.078, segments=12, swatch="copper_glow")
+        add_uv_sphere(bm, 10, 8, 0.048, center=(0, 0.17, 0.25), swatch="biolum_cyan", mat_idx=1)
 
     def backpack_compass_frame(bm):
-        add_box(bm, (0.36, 0.14, 0.40), center=(0, 0.09, -0.02), swatch="monolith_ivory")
-        add_cylinder(bm, 8, 0.20, 0.20, 0.06, center=(0, 0.18, 0.06), rot=(math.pi / 2, 0, 0), swatch="compass_gold")
-        add_icosphere(bm, 0, 0.10, center=(0, 0.21, 0.06), swatch="harmonic_cyan", mat_idx=1)
+        add_box(bm, (0.34, 0.13, 0.38), center=(0, 0.09, -0.02), swatch="monolith_ivory")
+        add_cylinder(bm, 16, 0.19, 0.19, 0.055, center=(0, 0.17, 0.06), rot=(math.pi / 2, 0, 0), swatch="compass_gold")
+        add_uv_sphere(bm, 12, 8, 0.09, center=(0, 0.20, 0.06), swatch="harmonic_cyan", mat_idx=1)
+
+    # =========================================================================
+    # PICTURE-1 SCULPTED SMOOTH HERO FACES & HAIR (mounted on identity socket_face)
+    # =========================================================================
+
+    def face_kael(bm):
+        """Kael (Path-Scout): Smooth tousled chestnut adventurer hair, clean-shaven confident face."""
+        add_uv_sphere(bm, 16, 10, 0.158, scale=(1.02, 1.04, 0.78), center=(0, 0.022, 0.088), swatch="hair_chestnut")
+        # Sculpted tapered nape & swept adventurer bangs (NO mustache!)
+        add_uv_sphere(bm, 12, 8, 0.13, scale=(0.95, 0.72, 0.78), center=(0, 0.095, 0.005), swatch="hair_espresso")
+        for pos, sc, rot, sw in [
+            ((-0.055, -0.088, 0.155), (0.055, 0.105, 0.058), (0.35, 0.22, -0.18), "hair_chestnut"),
+            ((0.015, -0.095, 0.172), (0.062, 0.118, 0.062), (0.28, -0.14, 0.12), "hair_espresso"),
+            ((0.078, -0.072, 0.148), (0.052, 0.098, 0.052), (0.38, -0.30, 0.22), "hair_chestnut"),
+            ((0.0, 0.025, 0.185), (0.085, 0.115, 0.055), (-0.22, 0.08, 0.0), "hair_chestnut"),
+        ]:
+            add_uv_sphere(bm, 10, 8, 1.0, scale=sc, center=pos, rot=rot, swatch=sw)
+        for sx in (-1.0, 1.0):
+            add_capsule(bm, (sx * 0.135, 0.01, 0.09), (sx * 0.138, -0.01, 0.02), 0.028, 0.018, segments=8, swatch="hair_espresso")
+            # Expressive sculpted brows & crisp bright eyes
+            add_capsule(bm, (sx * 0.028, -0.145, 0.048), (sx * 0.086, -0.138, 0.055), 0.012, 0.009, segments=8, swatch="hair_espresso")
+            add_uv_sphere(bm, 10, 8, 0.022, scale=(1.1, 0.52, 1.05), center=(sx * 0.056, -0.144, 0.016), swatch="pure_white")
+            add_uv_sphere(bm, 10, 8, 0.015, scale=(1.0, 0.55, 1.0), center=(sx * 0.056, -0.151, 0.016), swatch="shadow_navy")
+            add_uv_sphere(bm, 8, 6, 0.006, center=(sx * 0.062, -0.157, 0.021), swatch="pure_white")
+        # Clean-shaven subtle confident mouth
+        add_capsule(bm, (-0.032, -0.142, -0.052), (0.035, -0.141, -0.049), 0.008, 0.008, segments=8, swatch="skin_tan")
+
+    def face_bram(bm):
+        """Bram (Guild Tinker): Lush sculpted handlebar hunter mustache, chin beard & weathered scar."""
+        add_uv_sphere(bm, 16, 10, 0.164, scale=(1.03, 1.05, 0.80), center=(0, 0.022, 0.088), swatch="hair_espresso")
+        add_uv_sphere(bm, 12, 8, 0.138, scale=(0.98, 0.72, 0.80), center=(0, 0.098, 0.005), swatch="hair_chestnut")
+        for sx in (-1.0, 1.0):
+            add_capsule(bm, (sx * 0.138, -0.005, 0.08), (sx * 0.132, -0.025, -0.035), 0.032, 0.024, segments=8, swatch="hair_chestnut")
+            # Thick bushy weathered hunter brows & keen amber eyes
+            add_capsule(bm, (sx * 0.024, -0.148, 0.048), (sx * 0.090, -0.138, 0.058), 0.017, 0.013, segments=8, swatch="hair_chestnut")
+            add_uv_sphere(bm, 10, 8, 0.021, scale=(1.05, 0.52, 0.92), center=(sx * 0.056, -0.144, 0.016), swatch="pure_white")
+            add_uv_sphere(bm, 10, 8, 0.014, scale=(1.0, 0.55, 1.0), center=(sx * 0.056, -0.151, 0.016), swatch="shadow_navy")
+            add_uv_sphere(bm, 8, 6, 0.006, center=(sx * 0.061, -0.157, 0.020), swatch="compass_gold")
+        # Iconic sculpted sweeping Handlebar Hunter Mustache!
+        add_uv_sphere(bm, 12, 8, 0.055, scale=(1.25, 0.72, 0.62), center=(0, -0.158, -0.038), swatch="hair_chestnut")
+        for sx in (-1.0, 1.0):
+            add_capsule(bm, (sx * 0.035, -0.160, -0.038), (sx * 0.125, -0.135, -0.056), 0.036, 0.022, segments=10, swatch="hair_espresso")
+            add_capsule(bm, (sx * 0.125, -0.135, -0.056), (sx * 0.158, -0.115, -0.035), 0.022, 0.010, segments=8, swatch="hair_chestnut")
+        # Rugged sculpted chin beard
+        add_uv_sphere(bm, 12, 8, 0.072, scale=(0.95, 0.72, 0.85), center=(0, -0.128, -0.105), swatch="hair_espresso")
+        # Veteran hunter diagonal cheek scar
+        add_capsule(bm, (-0.078, -0.145, 0.015), (-0.102, -0.134, -0.035), 0.006, 0.005, segments=6, swatch="clay_terracotta")
+
+    def face_sera(bm):
+        """Sera (Tide-Mariner): Sweeping translucent swirling upward aqua water-wave hair (Picture 1!)."""
+        # Smooth luminous aqua wave crown hugging forehead & temples
+        add_uv_sphere(bm, 16, 10, 0.162, scale=(1.03, 1.04, 0.75), center=(0, 0.015, 0.088), swatch="water_aqua")
+        # Swirling sculpted upward wave plumes curling organically skyward & right (Picture 1!)
+        wave_curves = [
+            [(0.0, 0.01, 0.14), (0.04, 0.03, 0.25), (0.12, 0.06, 0.34), (0.06, 0.08, 0.41)],
+            [(-0.08, 0.0, 0.13), (-0.13, 0.02, 0.24), (-0.07, 0.05, 0.35), (0.02, 0.07, 0.39)],
+            [(0.08, 0.0, 0.13), (0.15, 0.04, 0.22), (0.21, 0.08, 0.30), (0.16, 0.10, 0.37)],
+            [(0.0, 0.09, 0.12), (0.05, 0.16, 0.22), (0.14, 0.19, 0.31), (0.10, 0.18, 0.38)],
+            [(-0.05, -0.06, 0.13), (-0.08, -0.04, 0.22), (-0.03, 0.0, 0.30)],
+        ]
+        for idx, pts in enumerate(wave_curves):
+            sw = "lagoon_aqua" if idx % 2 == 0 else "water_turquoise"
+            midx = 2 if idx in (2, 4) else 0
+            for k in range(len(pts) - 1):
+                r0 = 0.068 - k * 0.016
+                r1 = 0.050 - k * 0.014
+                add_capsule(bm, pts[k], pts[k + 1], max(0.014, r0), max(0.008, r1), segments=10, swatch=sw, mat_idx=midx)
+        # Luminous seafoam wave crests & rising floating droplets!
+        for pos, rad in [
+            ((0.06, 0.08, 0.42), 0.036),
+            ((0.17, 0.10, 0.38), 0.032),
+            ((-0.02, 0.06, 0.40), 0.028),
+            ((0.11, 0.02, 0.46), 0.020),
+            ((-0.09, 0.01, 0.38), 0.022),
+            ((0.23, 0.08, 0.34), 0.020),
+        ]:
+            add_uv_sphere(bm, 10, 8, rad, scale=(0.85, 0.85, 1.32), center=pos, swatch="solis_foam", mat_idx=1)
+
+        # Expressive sea-teal eyes, bold brows, subtle wave cheek markings & smile (Picture 1!)
+        for sx in (-1.0, 1.0):
+            add_uv_sphere(bm, 10, 8, 0.023, scale=(1.12, 0.52, 1.02), center=(sx * 0.056, -0.144, 0.016), swatch="pure_white")
+            add_uv_sphere(bm, 10, 8, 0.016, scale=(1.0, 0.55, 1.0), center=(sx * 0.056, -0.151, 0.016), swatch="lagoon_aqua")
+            add_uv_sphere(bm, 8, 6, 0.007, center=(sx * 0.062, -0.157, 0.021), swatch="pure_white")
+            add_capsule(bm, (sx * 0.026, -0.146, 0.048), (sx * 0.088, -0.136, 0.056), 0.012, 0.008, segments=8, swatch="pelagic_indigo")
+            # Signature turquoise cheek wave markings from Picture 1
+            add_capsule(bm, (sx * 0.072, -0.140, -0.018), (sx * 0.105, -0.125, -0.025), 0.007, 0.005, segments=6, swatch="water_turquoise")
+        add_capsule(bm, (-0.032, -0.143, -0.052), (0.032, -0.143, -0.052), 0.009, 0.009, segments=8, swatch="coral_salmon")
+
+    def face_lyra(bm):
+        """Lyra (Wild-Naturalist): Soft feminine face, swept bangs & lush wildflower braided ponytail!"""
+        add_uv_sphere(bm, 16, 10, 0.160, scale=(1.03, 1.04, 0.82), center=(0, 0.022, 0.082), swatch="hair_chestnut")
+        # Soft parted bangs & cheek-framing curls
+        for sx in (-1.0, 1.0):
+            add_capsule(bm, (sx * 0.04, -0.11, 0.14), (sx * 0.132, -0.07, 0.04), 0.042, 0.026, segments=10, swatch="hair_chestnut")
+            add_capsule(bm, (sx * 0.132, -0.07, 0.04), (sx * 0.135, -0.04, -0.08), 0.028, 0.016, segments=8, swatch="hair_espresso")
+            # Expressive warm eyes, delicate brows & rosy blush
+            add_uv_sphere(bm, 10, 8, 0.023, scale=(1.12, 0.52, 1.08), center=(sx * 0.056, -0.144, 0.016), swatch="pure_white")
+            add_uv_sphere(bm, 10, 8, 0.016, scale=(1.0, 0.55, 1.0), center=(sx * 0.056, -0.151, 0.016), swatch="leaf_pine_shadow")
+            add_uv_sphere(bm, 8, 6, 0.007, center=(sx * 0.062, -0.157, 0.021), swatch="pure_white")
+            add_capsule(bm, (sx * 0.028, -0.146, 0.049), (sx * 0.084, -0.138, 0.053), 0.010, 0.007, segments=8, swatch="hair_chestnut")
+            add_uv_sphere(bm, 8, 6, 0.026, scale=(1.2, 0.45, 0.72), center=(sx * 0.092, -0.134, -0.020), swatch="lotus_blush")
+        add_capsule(bm, (-0.030, -0.143, -0.052), (0.030, -0.143, -0.052), 0.009, 0.009, segments=8, swatch="coral_salmon")
+
+        # Picture-1 High Flowing Wildflower-Woven Braided Ponytail sweeping over shoulder!
+        pony_pts = [
+            (0.05, 0.14, 0.12),
+            (0.14, 0.18, 0.04),
+            (0.20, 0.17, -0.10),
+            (0.22, 0.12, -0.26),
+            (0.19, 0.08, -0.38),
+        ]
+        for k in range(len(pony_pts) - 1):
+            r0 = 0.078 - k * 0.012
+            r1 = 0.068 - k * 0.013
+            sw = "hair_chestnut" if k % 2 == 0 else "hair_espresso"
+            add_capsule(bm, pony_pts[k], pony_pts[k + 1], r0, r1, segments=10, swatch=sw)
+
+        # Vibrant sculpted daisies, red blossoms, bluebells & sage leaves woven into crown & ponytail!
+        flowers = [
+            ((0.0, -0.06, 0.168), "pure_white", "larch_gold", 0.044),
+            ((-0.095, -0.02, 0.156), "hibiscus_red", "copper_glow", 0.046),
+            ((0.098, -0.01, 0.156), "pure_white", "larch_gold", 0.044),
+            ((0.14, 0.15, 0.11), "hibiscus_red", "copper_glow", 0.048),
+            ((0.21, 0.15, -0.03), "pure_white", "larch_gold", 0.042),
+            ((0.23, 0.12, -0.16), "flower_violet", "solis_foam", 0.040),
+            ((-0.08, 0.12, 0.14), "flower_violet", "solis_foam", 0.042),
+        ]
+        for fpos, petal_sw, core_sw, rad in flowers:
+            add_uv_sphere(bm, 10, 6, rad, scale=(1.15, 0.58, 1.15), center=fpos, swatch=petal_sw)
+            add_uv_sphere(bm, 8, 6, rad * 0.48, center=(fpos[0], fpos[1] - 0.014, fpos[2] + 0.01), swatch=core_sw)
+        for lp in [(-0.05, 0.14, 0.17), (0.08, 0.16, 0.16), (0.19, 0.17, 0.04), (-0.12, 0.03, 0.15)]:
+            add_uv_sphere(bm, 8, 6, 0.038, scale=(1.35, 0.55, 0.45), center=lp, swatch="leaf_chartreuse")
+
+    # =========================================================================
+    # PICTURE-1 SIGNATURE WEAPONS (upright world-identity hand sockets!)
+    # =========================================================================
+
+    def weapon_kael_dagger(bm):
+        """Kael's Twin Curved Climbing Pick-Daggers (matching Picture 1!)."""
+        add_capsule(bm, (0, 0.08, 0.0), (0, -0.09, 0.0), 0.022, 0.024, segments=10, swatch="leather_dark")
+        add_uv_sphere(bm, 10, 8, 0.030, center=(0, 0.095, 0.0), swatch="brass_bright")
+        add_box(bm, (0.095, 0.028, 0.038), center=(0, -0.09, 0.0), swatch="iron_dark")
+        # Curved crescent alpine climbing pick blade sweeping forward & slightly downward
+        add_capsule(bm, (0, -0.10, 0.01), (0, -0.32, 0.03), 0.030, 0.022, segments=8, swatch="granite_lit")
+        add_capsule(bm, (0, -0.32, 0.03), (0, -0.49, -0.07), 0.022, 0.005, segments=8, swatch="snow_lit")
+        # Rear climbing hammer adze
+        add_capsule(bm, (0, -0.12, 0.01), (0, -0.12, -0.11), 0.020, 0.008, segments=8, swatch="iron_dark")
+
+    def weapon_bram_wrench_hammer(bm):
+        """Bram's Oversized Gilded Brass Wrench-Hammer (matching Picture 1!)."""
+        # Long sturdy leather-wrapped handle extending forward-upward
+        add_capsule(bm, (0, 0.14, -0.05), (0, -0.50, 0.20), 0.028, 0.034, segments=10, swatch="leather_brown")
+        add_cylinder(bm, 12, 0.040, 0.040, 0.08, center=(0, 0.14, -0.05), rot=(math.pi / 2 - 0.36, 0, 0), swatch="brass_bright")
+        # Heavy brass cog collar hub
+        add_cylinder(bm, 14, 0.086, 0.086, 0.09, center=(0, -0.50, 0.20), rot=(0, math.pi / 2, 0), swatch="brass_bright")
+        # Octagonal heavy hammer face (+Z)
+        add_cylinder(bm, 12, 0.088, 0.080, 0.21, center=(0, -0.50, 0.33), swatch="larch_gold")
+        add_cylinder(bm, 12, 0.098, 0.098, 0.04, center=(0, -0.50, 0.43), swatch="copper_glow")
+        # Sculpted open-jaw crescent brass wrench head (-Z)
+        add_box(bm, (0.068, 0.15, 0.11), center=(0, -0.50, 0.09), swatch="bronze_lit")
+        add_capsule(bm, (0, -0.56, 0.06), (0, -0.58, -0.07), 0.034, 0.022, segments=8, swatch="brass_bright")
+        add_capsule(bm, (0, -0.44, 0.06), (0, -0.42, -0.07), 0.034, 0.022, segments=8, swatch="brass_bright")
+
+    def weapon_sera_tide_orb(bm):
+        """Sera's Picture-1 Gilded Tide Spear / Harpoon with Glowing Aqua Crystal Focus!"""
+        # Tall slender maritime oak-and-brass spear shaft held upright in right hand
+        add_capsule(bm, (0, -0.06, -0.70), (0, -0.06, 0.78), 0.022, 0.020, segments=10, swatch="wood_cedar_warm")
+        # Brass shaft bands
+        for sz in (-0.30, 0.18, 0.62):
+            add_cylinder(bm, 12, 0.028, 0.028, 0.055, center=(0, -0.06, sz), swatch="brass_bright")
+        # Sculpted barbed golden harpoon spearhead at top!
+        add_capsule(bm, (0, -0.06, 0.76), (0, -0.06, 1.16), 0.046, 0.004, segments=8, swatch="larch_gold")
+        add_capsule(bm, (0, -0.06, 0.90), (-0.085, -0.06, 0.74), 0.022, 0.005, segments=6, swatch="brass_bright")
+        add_capsule(bm, (0, -0.06, 0.84), (0.072, -0.06, 0.72), 0.018, 0.005, segments=6, swatch="brass_bright")
+        # Glowing aqua Tide Crystal nested in the spear collar (casts Water Splash!)
+        add_uv_sphere(bm, 12, 8, 0.048, scale=(0.85, 0.85, 1.35), center=(0, -0.06, 0.75), swatch="biolum_cyan", mat_idx=1)
+
+    def weapon_lyra_shortbow(bm):
+        """Lyra's Picture-1 Sculpted Recurve Woodland Cedar Shortbow + Feathered Arrow!"""
+        ox, oy = 0.055, -0.10
+        add_capsule(bm, (ox, oy, -0.10), (ox, oy, 0.10), 0.024, 0.024, segments=10, swatch="leaf_sage")
+        # Smooth curved recurve cedar bow limbs
+        upper = [(ox, oy, 0.09), (ox, oy + 0.04, 0.28), (ox, oy + 0.14, 0.45), (ox, oy + 0.24, 0.56)]
+        lower = [(ox, oy, -0.09), (ox, oy + 0.04, -0.28), (ox, oy + 0.14, -0.45), (ox, oy + 0.24, -0.56)]
+        for limb in (upper, lower):
+            for k in range(len(limb) - 1):
+                add_capsule(bm, limb[k], limb[k + 1], 0.024 - k * 0.004, 0.020 - k * 0.004, segments=8, swatch="wood_cedar_lit")
+        for sz in (0.56, -0.56):
+            add_uv_sphere(bm, 8, 6, 0.024, center=(ox, oy + 0.24, sz), swatch="larch_gold")
+        add_cylinder(bm, 6, 0.007, 0.007, 1.12, center=(ox, oy + 0.24, 0.0), swatch="cloth_cream")
+        # Nocked woodland arrow
+        add_capsule(bm, (ox + 0.025, oy + 0.22, 0.02), (ox + 0.025, oy - 0.34, 0.02), 0.011, 0.011, segments=8, swatch="wood_cedar_lit")
+        add_capsule(bm, (ox + 0.025, oy - 0.30, 0.02), (ox + 0.025, oy - 0.40, 0.02), 0.024, 0.003, segments=6, swatch="snow_lit")
+        add_box(bm, (0.048, 0.085, 0.012), center=(ox + 0.025, oy + 0.18, 0.02), swatch="leaf_lime")
 
     make_and_export("hair_traveler_bun.glb", "HairTravelerBun", hair_traveler_bun, 1.4)
     make_and_export("hair_bob_braid.glb", "HairBobBraid", hair_bob_braid, 2.2)
@@ -537,186 +741,6 @@ def generate_all_characters():
     make_and_export("npc_acc_diver_helmet.glb", "NpcAccDiverHelmet", npc_acc_diver_helmet, 3.4, 2.8, use_glass=True)
     make_and_export("npc_acc_warden_pauldron.glb", "NpcAccWardenPauldron", npc_acc_warden_pauldron, 4.4, 2.8)
 
-    # =========================================================================
-    # UNIQUE HERO FACES & HAIRSTYLES (mounted on socket_face @ head center 1.63m)
-    # =========================================================================
-
-    def face_kael(bm):
-        """Kael (Path-Scout): Clean-cut windswept spiky hair, ZERO mustache/beard, sharp determined brows."""
-        # Sleek clean-cut hair crown hugging back & top of head
-        add_icosphere(bm, 1, 0.172, scale=(1.02, 1.04, 0.74), center=(0, 0.025, 0.095), swatch="hair_chestnut")
-        # Back nape taper (short clean-cut fade)
-        add_box(bm, (0.24, 0.10, 0.14), center=(0, 0.115, -0.005), swatch="hair_espresso", taper_top=1.18)
-        # Sharp windswept angular fringe spikes sweeping up & slightly right
-        add_box(bm, (0.075, 0.16, 0.085), center=(-0.05, -0.09, 0.185), rot=(0.35, 0.22, -0.18), swatch="hair_chestnut", taper_top=0.32)
-        add_box(bm, (0.085, 0.18, 0.095), center=(0.02, -0.10, 0.205), rot=(0.28, -0.14, 0.12), swatch="hair_espresso", taper_top=0.28)
-        add_box(bm, (0.07, 0.15, 0.08), center=(0.085, -0.075, 0.175), rot=(0.38, -0.32, 0.22), swatch="hair_chestnut", taper_top=0.35)
-        add_box(bm, (0.09, 0.17, 0.075), center=(0.0, 0.03, 0.215), rot=(-0.22, 0.08, 0.0), swatch="hair_chestnut", taper_top=0.35)
-        # Clean side fades above ears + sharp eyes & brows
-        for sx in (-1.0, 1.0):
-            add_box(bm, (0.035, 0.13, 0.095), center=(sx * 0.155, 0.015, 0.07), swatch="hair_espresso")
-            add_box(bm, (0.072, 0.026, 0.022), center=(sx * 0.068, -0.162, 0.052), rot=(0, sx * -0.16, 0), swatch="hair_espresso")
-            add_box(bm, (0.044, 0.022, 0.030), center=(sx * 0.066, -0.162, 0.016), swatch="shadow_navy")
-            add_box(bm, (0.016, 0.016, 0.016), center=(sx * 0.074, -0.172, 0.022), swatch="snow_lit")
-        # Clean-shaven confident mouth (strictly NO mustache or beard!)
-        add_box(bm, (0.070, 0.018, 0.014), center=(0.008, -0.156, -0.056), rot=(0, 0.08, 0), swatch="skin_tan")
-
-    def face_bram(bm):
-        """Bram (Guild Tinker): Bold handlebar hunter mustache, rugged chin tuft, cheek scar & weathered brows."""
-        # Tousled rugged dark hunter hair + sideburns
-        add_icosphere(bm, 1, 0.178, scale=(1.04, 1.06, 0.78), center=(0, 0.025, 0.095), swatch="hair_espresso")
-        add_box(bm, (0.28, 0.11, 0.15), center=(0, 0.115, 0.0), swatch="hair_chestnut", taper_top=1.12)
-        for sx in (-1.0, 1.0):
-            add_box(bm, (0.045, 0.11, 0.13), center=(sx * 0.158, -0.005, 0.02), swatch="hair_chestnut")
-            # Thick bushy weathered hunter eyebrows & keen golden eyes
-            add_box(bm, (0.085, 0.034, 0.030), center=(sx * 0.07, -0.166, 0.054), rot=(0, sx * -0.18, 0), swatch="hair_chestnut")
-            add_box(bm, (0.044, 0.022, 0.028), center=(sx * 0.066, -0.162, 0.016), swatch="shadow_navy")
-            add_box(bm, (0.016, 0.016, 0.016), center=(sx * 0.072, -0.172, 0.020), swatch="compass_gold")
-        # Bold sculpted Handlebar Hunter Mustache sweeping outward with curled tips!
-        add_box(bm, (0.145, 0.068, 0.052), center=(0, -0.175, -0.044), swatch="hair_chestnut", taper_top=0.88)
-        for sx in (-1.0, 1.0):
-            add_box(bm, (0.095, 0.055, 0.042), center=(sx * 0.105, -0.165, -0.052), rot=(0, sx * -0.28, sx * 0.28), swatch="hair_espresso", taper_top=0.55)
-            add_box(bm, (0.052, 0.042, 0.032), center=(sx * 0.152, -0.148, -0.038), rot=(0, sx * 0.55, sx * 0.42), swatch="hair_chestnut", taper_top=0.4)
-        # Rugged angular chin-tuft / goatee beneath lower lip
-        add_box(bm, (0.095, 0.065, 0.065), center=(0, -0.148, -0.108), swatch="hair_espresso", taper_top=1.25)
-        # Diagonal veteran hunter scar across right cheek
-        add_box(bm, (0.014, 0.018, 0.078), center=(-0.092, -0.158, -0.008), rot=(0, 0.36, 0), swatch="clay_terracotta")
-
-    def face_sera(bm):
-        """Sera (Tide-Mariner): Upward-flowing faceted aqua & seafoam water hair with rising crests & droplets!"""
-        # Translucent & bright aqua water base wrapping crown
-        add_icosphere(bm, 1, 0.175, scale=(1.04, 1.05, 0.72), center=(0, 0.018, 0.095), swatch="water_aqua")
-        # Flowing UPWARD wave-crest plumes surging skyward instead of hanging down!
-        plumes = [
-            ((0.0, 0.02, 0.24), (0.14, 0.14, 0.24), (-0.18, 0.0, 0.0), "lagoon_aqua", 0),
-            ((-0.095, 0.01, 0.22), (0.11, 0.12, 0.22), (-0.12, -0.32, 0.15), "water_turquoise", 0),
-            ((0.095, 0.01, 0.22), (0.11, 0.12, 0.22), (-0.12, 0.32, -0.15), "water_turquoise", 0),
-            ((0.0, 0.11, 0.20), (0.13, 0.12, 0.22), (-0.42, 0.0, 0.0), "glass_cyan", 2),
-            ((-0.06, -0.07, 0.21), (0.09, 0.10, 0.19), (0.22, -0.22, 0.1), "glass_cyan", 2),
-            ((0.065, -0.065, 0.20), (0.085, 0.095, 0.18), (0.25, 0.22, -0.1), "lagoon_aqua", 0),
-        ]
-        for ctr, sz, rot, sw, midx in plumes:
-            add_box(bm, sz, center=ctr, rot=rot, swatch=sw, taper_top=0.22, mat_idx=midx)
-        # Bright seafoam crest tips + sculpted upward-floating water droplets around her hair!
-        for tip_pos, sc in [
-            ((0.0, 0.04, 0.37), 0.048),
-            ((-0.13, 0.02, 0.34), 0.038),
-            ((0.13, 0.02, 0.34), 0.038),
-            ((0.0, 0.16, 0.32), 0.04),
-            ((-0.07, -0.06, 0.35), 0.028),
-            ((0.08, -0.04, 0.39), 0.026),
-            ((0.02, 0.09, 0.44), 0.024),
-        ]:
-            add_icosphere(bm, 0, sc, scale=(0.8, 0.8, 1.35), center=tip_pos, swatch="solis_foam", mat_idx=1)
-        # Crisp expressive sea-teal eyes with delicate aqua brows & warm smile
-        for sx in (-1.0, 1.0):
-            add_box(bm, (0.048, 0.024, 0.034), center=(sx * 0.066, -0.164, 0.016), swatch="lagoon_aqua")
-            add_box(bm, (0.018, 0.022, 0.018), center=(sx * 0.073, -0.173, 0.022), swatch="solis_foam")
-            add_box(bm, (0.064, 0.020, 0.015), center=(sx * 0.068, -0.165, 0.049), rot=(0, sx * 0.12, 0), swatch="pelagic_indigo")
-        add_box(bm, (0.074, 0.020, 0.018), center=(0, -0.159, -0.056), swatch="coral_salmon")
-
-    def face_lyra(bm):
-        """Lyra (Wild-Naturalist): Soft feminine face, parted bangs & high flowing flower-adorned ponytail!"""
-        # Warm chestnut hair cap + graceful side-swept bangs framing cheeks
-        add_icosphere(bm, 1, 0.176, scale=(1.04, 1.05, 0.80), center=(0, 0.025, 0.085), swatch="hair_chestnut")
-        for sx in (-1.0, 1.0):
-            # Cheek-framing locks + swept front bangs
-            add_box(bm, (0.062, 0.095, 0.16), center=(sx * 0.148, -0.055, 0.015), rot=(0.12, sx * -0.15, 0), swatch="hair_chestnut", taper_top=1.18)
-            add_box(bm, (0.088, 0.052, 0.052), center=(sx * 0.068, -0.142, 0.112), rot=(0.25, sx * 0.25, 0), swatch="wood_crate_dark")
-            # Expressive forest-dark eyes, soft brows & warm rosy blush
-            add_box(bm, (0.046, 0.024, 0.034), center=(sx * 0.066, -0.164, 0.016), swatch="shadow_navy")
-            add_box(bm, (0.018, 0.022, 0.018), center=(sx * 0.072, -0.173, 0.022), swatch="snow_lit")
-            add_box(bm, (0.060, 0.020, 0.015), center=(sx * 0.068, -0.165, 0.048), rot=(0, sx * 0.14, 0), swatch="hair_chestnut")
-            add_box(bm, (0.048, 0.018, 0.024), center=(sx * 0.104, -0.156, -0.022), swatch="lotus_blush")
-        # Gentle friendly smile
-        add_box(bm, (0.068, 0.020, 0.016), center=(0, -0.159, -0.056), swatch="coral_salmon")
-
-        # High flowing low-poly ponytail sweeping gracefully to the right-back (visible even from front-3/4!)
-        add_icosphere(bm, 1, 0.10, scale=(1.05, 1.15, 0.95), center=(0.04, 0.19, 0.115), swatch="hair_chestnut")
-        add_box(bm, (0.15, 0.12, 0.26), center=(0.11, 0.24, -0.02), rot=(0.35, -0.34, 0.22), swatch="hair_chestnut", taper_top=1.22)
-        add_box(bm, (0.12, 0.095, 0.21), center=(0.19, 0.26, -0.20), rot=(0.18, -0.25, 0.15), swatch="hair_espresso", taper_top=1.35)
-
-        # Vibrant faceted wildflower crown & ponytail flower band!
-        flowers = [
-            ((0.04, 0.175, 0.185), "hibiscus_red", "copper_glow", 0.062),
-            ((-0.075, 0.145, 0.155), "flower_violet", "lotus_blush", 0.052),
-            ((0.115, 0.145, 0.155), "lotus_blush", "copper_glow", 0.052),
-            ((-0.115, -0.02, 0.168), "flannel_coral", "copper_glow", 0.050),
-            ((0.115, -0.03, 0.165), "flower_violet", "leaf_lime", 0.048),
-            ((0.0, -0.08, 0.188), "lotus_blush", "copper_glow", 0.044),
-        ]
-        for fpos, petal_sw, core_sw, rad in flowers:
-            add_icosphere(bm, 0, rad, scale=(1.15, 0.65, 1.15), center=fpos, swatch=petal_sw)
-            add_icosphere(bm, 0, rad * 0.48, center=(fpos[0], fpos[1] - 0.015, fpos[2] + 0.01), swatch=core_sw)
-        # Sage & lime leaves tucked around flowers
-        for lpos, lrot in [
-            ((-0.05, 0.18, 0.195), (0.2, -0.4, 0.3)),
-            ((0.09, 0.18, 0.195), (0.2, 0.4, -0.3)),
-            ((-0.14, 0.02, 0.175), (-0.1, -0.5, 0.4)),
-            ((0.14, 0.02, 0.175), (-0.1, 0.5, -0.4)),
-        ]:
-            add_box(bm, (0.048, 0.10, 0.02), center=lpos, rot=lrot, swatch="leaf_lime", taper_top=0.35)
-
-    # =========================================================================
-    # UNIQUE HERO WEAPONS (mounted on upright identity socket_hand_r / socket_hand_l)
-    # In Blender space: -Y = forward (Three.js +Z), +Z = up (Three.js +Y)
-    # =========================================================================
-
-    def weapon_kael_dagger(bm):
-        """Kael's Climbing Piton-Dagger (mounted in BOTH hands for Twin Climbing Daggers!)."""
-        # Wrapped leather handle gripped in fist at origin, pointing boldly forward (-Y) & slightly up
-        add_cylinder(bm, 6, 0.026, 0.024, 0.18, center=(0, 0.0, 0.0), rot=(math.pi / 2, 0, 0), swatch="leather_dark")
-        add_icosphere(bm, 0, 0.036, center=(0, 0.095, 0.0), swatch="brass_bright")
-        # Angled brass crossguard
-        add_box(bm, (0.11, 0.028, 0.038), center=(0, -0.085, 0.0), swatch="compass_gold")
-        # Bold faceted alpine climbing blade extending clearly forward (-Y)
-        add_box(bm, (0.026, 0.40, 0.068), center=(0, -0.29, 0.015), rot=(0.06, 0, 0), swatch="granite_lit", taper_top=0.32)
-        add_box(bm, (0.018, 0.17, 0.056), center=(0, -0.48, 0.042), rot=(0.32, 0, 0), swatch="snow_lit", taper_top=0.16)
-        # Climbing piton hook spur along bottom edge
-        add_box(bm, (0.022, 0.075, 0.092), center=(0, -0.34, -0.048), rot=(-0.45, 0, 0), swatch="iron_dark", taper_top=0.25)
-
-    def weapon_bram_wrench_hammer(bm):
-        """Bram's Brass Wrench-Hammer (gripped right-side-up, heavy brass hammer & forked wrench forward!)."""
-        # Sturdy leather-wrapped shaft extending forward (-Y) and angled slightly upward (+Z)
-        add_cylinder(bm, 6, 0.028, 0.032, 0.62, center=(0, -0.20, 0.08), rot=(math.pi / 2 - 0.35, 0, 0), swatch="leather_brown")
-        add_cylinder(bm, 6, 0.038, 0.038, 0.09, center=(0, 0.09, -0.02), rot=(math.pi / 2 - 0.35, 0, 0), swatch="iron_dark")
-        # Central brass cog hub at front-top of shaft
-        add_cylinder(bm, 8, 0.082, 0.082, 0.085, center=(0, -0.48, 0.18), rot=(0, math.pi / 2, 0), swatch="brass_bright")
-        # Heavy octagonal brass hammer face pointing UP-FORWARD (+Z)
-        add_cylinder(bm, 8, 0.088, 0.078, 0.20, center=(0, -0.48, 0.30), swatch="larch_gold")
-        add_cylinder(bm, 8, 0.098, 0.098, 0.038, center=(0, -0.48, 0.40), swatch="copper_glow")
-        # Forked crescent wrench jaws on underside (-Z)
-        add_box(bm, (0.065, 0.13, 0.095), center=(0, -0.48, 0.09), swatch="bronze_lit")
-        add_box(bm, (0.058, 0.044, 0.125), center=(0, -0.54, 0.01), rot=(0.24, 0, 0), swatch="brass_bright", taper_top=0.65)
-        add_box(bm, (0.058, 0.044, 0.125), center=(0, -0.42, 0.01), rot=(-0.24, 0, 0), swatch="brass_bright", taper_top=0.65)
-
-    def weapon_sera_tide_orb(bm):
-        """Sera's Water Splash Focus Prism (floating aqua crystal + orbiting foam shards)."""
-        add_icosphere(bm, 0, 0.10, scale=(0.88, 1.15, 0.88), center=(0, -0.18, 0.04), swatch="lagoon_aqua", mat_idx=2)
-        add_icosphere(bm, 0, 0.055, center=(0, -0.18, 0.04), swatch="biolum_cyan", mat_idx=1)
-        for pos in [(0.12, -0.20, 0.08), (-0.11, -0.16, -0.02), (0.02, -0.28, 0.11)]:
-            add_icosphere(bm, 0, 0.028, scale=(0.7, 1.3, 0.7), center=pos, swatch="solis_foam", mat_idx=1)
-
-    def weapon_lyra_shortbow(bm):
-        """Lyra's Woodland Cedar Shortbow (held cleanly forward-outward in left hand with nocked arrow!)."""
-        ox, oy = 0.055, -0.12
-        # Central sage-wrapped grip
-        add_cylinder(bm, 6, 0.026, 0.026, 0.19, center=(ox, oy, 0.0), swatch="leaf_sage")
-        # Upper & lower curved cedar bow limbs
-        add_box(bm, (0.038, 0.046, 0.36), center=(ox, oy + 0.04, 0.23), rot=(0.35, 0, 0), swatch="wood_cedar_lit", taper_top=0.65)
-        add_box(bm, (0.032, 0.040, 0.28), center=(ox, oy + 0.15, 0.46), rot=(0.78, 0, 0), swatch="wood_cedar_warm", taper_top=0.5)
-        add_box(bm, (0.038, 0.046, 0.36), center=(ox, oy + 0.04, -0.23), rot=(-0.35, 0, 0), swatch="wood_cedar_lit", taper_top=0.65)
-        add_box(bm, (0.032, 0.040, 0.28), center=(ox, oy + 0.15, -0.46), rot=(-0.78, 0, 0), swatch="wood_cedar_warm", taper_top=0.5)
-        # Golden horn limb tips
-        for sz in (0.56, -0.56):
-            add_icosphere(bm, 0, 0.032, center=(ox, oy + 0.24, sz), swatch="larch_gold")
-        # Taut cream bowstring
-        add_cylinder(bm, 4, 0.009, 0.009, 1.10, center=(ox, oy + 0.24, 0.0), swatch="cloth_cream")
-        # Nocked woodland arrow pointing cleanly forward (-Y)
-        add_cylinder(bm, 5, 0.014, 0.014, 0.56, center=(ox + 0.028, oy - 0.03, 0.02), rot=(math.pi / 2, 0, 0), swatch="wood_cedar_lit")
-        add_box(bm, (0.032, 0.082, 0.026), center=(ox + 0.028, oy - 0.32, 0.02), swatch="snow_lit", taper_top=0.15)
-        add_box(bm, (0.048, 0.082, 0.014), center=(ox + 0.028, oy + 0.20, 0.02), swatch="leaf_lime")
-
     make_and_export("face_kael.glb", "FaceKael", face_kael, 1.4, -1.6)
     make_and_export("face_bram.glb", "FaceBram", face_bram, 2.4, -1.6)
     make_and_export("face_sera.glb", "FaceSera", face_sera, 3.4, -1.6, use_emissive=True, use_glass=True)
@@ -728,6 +752,7 @@ def generate_all_characters():
     make_and_export("weapon_lyra_shortbow.glb", "WeaponLyraShortbow", weapon_lyra_shortbow, 4.4, -3.0)
 
     save_blend_file("characters")
+    print("STYLIZED_CHARACTERS_OK:", len(exported))
     return exported
 
 

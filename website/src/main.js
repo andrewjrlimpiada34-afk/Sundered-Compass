@@ -330,7 +330,10 @@ async function loadReleaseManifest() {
   // Hydrate live GitHub Release binaries & sizes automatically if local manifest is pending!
   if (!releaseManifest.artifacts?.windowsExe?.available || !releaseManifest.artifacts?.androidApk?.available) {
     try {
-      const ghRes = await fetch('https://api.github.com/repos/andrewjrlimpiada34-afk/Sundered-Compass/releases/latest');
+      const ghRes = await fetch(
+        `https://api.github.com/repos/andrewjrlimpiada34-afk/Sundered-Compass/releases/latest?_t=${Date.now()}`,
+        { cache: 'no-store' }
+      );
       if (ghRes.ok) {
         const ghRel = await ghRes.json();
         const tagVer = String(ghRel.tag_name || '1.0.0').replace(/^v/, '');

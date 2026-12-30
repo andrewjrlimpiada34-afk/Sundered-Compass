@@ -1,39 +1,47 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "2.1.0",
   "project": "The Sundered Compass",
   "paletteAtlas": "/assets/textures/palette_atlas.png",
+  "paletteRoughness": "/assets/textures/palette_roughness.png",
+  "paletteBump": "/assets/textures/palette_bump.png",
   "paletteSwatchCount": 128,
-  "totalAssets": 94,
-  "totalSizeBytes": 1683172,
+  "totalAssets": 111,
+  "totalSizeBytes": 3751684,
   "countsByCategory": {
-    "characters": 22,
+    "characters": 30,
+    "enemies": 5,
     "items": 9,
     "nature": 29,
+    "props": 4,
     "structures": 18,
     "wildlife": 16
   },
-  "budgetWarnings": [],
+  "budgetWarnings": [
+    "characters/face_bram.glb: 3248 tris (expected 24..3000 for characters_attachment)",
+    "characters/face_lyra.glb: 4908 tris (expected 24..3000 for characters_attachment)",
+    "characters/face_sera.glb: 5592 tris (expected 24..3000 for characters_attachment)"
+  ],
   "assets": [
     {
       "id": "avatar_base",
       "category": "characters",
       "path": "/assets/models/characters/avatar_base.glb",
-      "triangles": 648,
+      "triangles": 4732,
       "withinBudget": true,
       "dimensions": {
-        "width": 0.739,
-        "height": 1.808,
-        "depth": 0.365
+        "width": 0.714,
+        "height": 1.804,
+        "depth": 0.464
       },
       "boundsMin": [
-        -0.37,
+        -0.357,
         0,
-        -0.165
+        -0.232
       ],
       "boundsMax": [
-        0.37,
-        1.808,
-        0.2
+        0.357,
+        1.804,
+        0.232
       ],
       "animations": [
         "idle",
@@ -46,300 +54,327 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 181556
+      "sizeBytes": 409972
     },
     {
       "id": "backpack_alpine_pick",
       "category": "characters",
       "path": "/assets/models/characters/backpack_alpine_pick.glb",
-      "triangles": 68,
+      "triangles": 260,
       "withinBudget": true,
       "dimensions": {
-        "width": 0.458,
-        "height": 0.541,
-        "depth": 0.225
+        "width": 0.337,
+        "height": 0.518,
+        "depth": 0.218
       },
       "boundsMin": [
-        -0.17,
-        -0.21,
-        -0.235
-      ],
-      "boundsMax": [
-        0.288,
-        0.331,
-        -0.01
-      ],
-      "animations": [],
-      "materials": [
-        "PaletteMatte"
-      ],
-      "sizeBytes": 7576
-    },
-    {
-      "id": "backpack_compass_frame",
-      "category": "characters",
-      "path": "/assets/models/characters/backpack_compass_frame.glb",
-      "triangles": 64,
-      "withinBudget": true,
-      "dimensions": {
-        "width": 0.4,
-        "height": 0.48,
-        "depth": 0.275
-      },
-      "boundsMin": [
+        -0.16,
         -0.2,
-        -0.22,
-        -0.295
-      ],
-      "boundsMax": [
-        0.2,
-        0.26,
-        -0.02
-      ],
-      "animations": [],
-      "materials": [
-        "PaletteMatte",
-        "PaletteEmissive"
-      ],
-      "sizeBytes": 9124
-    },
-    {
-      "id": "backpack_mariner_drybag",
-      "category": "characters",
-      "path": "/assets/models/characters/backpack_mariner_drybag.glb",
-      "triangles": 92,
-      "withinBudget": true,
-      "dimensions": {
-        "width": 0.348,
-        "height": 0.47,
-        "depth": 0.271
-      },
-      "boundsMin": [
-        -0.15,
-        -0.2,
-        -0.265
-      ],
-      "boundsMax": [
-        0.198,
-        0.27,
-        0.006
-      ],
-      "animations": [],
-      "materials": [
-        "PaletteMatte"
-      ],
-      "sizeBytes": 9520
-    },
-    {
-      "id": "backpack_naturalist_basket",
-      "category": "characters",
-      "path": "/assets/models/characters/backpack_naturalist_basket.glb",
-      "triangles": 128,
-      "withinBudget": true,
-      "dimensions": {
-        "width": 0.39,
-        "height": 0.535,
-        "depth": 0.38
-      },
-      "boundsMin": [
-        -0.195,
-        -0.21,
-        -0.32
-      ],
-      "boundsMax": [
-        0.195,
-        0.325,
-        0.06
-      ],
-      "animations": [],
-      "materials": [
-        "PaletteMatte"
-      ],
-      "sizeBytes": 13388
-    },
-    {
-      "id": "backpack_o2_twin_tank",
-      "category": "characters",
-      "path": "/assets/models/characters/backpack_o2_twin_tank.glb",
-      "triangles": 140,
-      "withinBudget": true,
-      "dimensions": {
-        "width": 0.366,
-        "height": 0.53,
-        "depth": 0.179
-      },
-      "boundsMin": [
-        -0.183,
-        -0.22,
         -0.223
       ],
       "boundsMax": [
-        0.183,
-        0.31,
-        -0.043
-      ],
-      "animations": [],
-      "materials": [
-        "PaletteMatte",
-        "PaletteEmissive"
-      ],
-      "sizeBytes": 15412
-    },
-    {
-      "id": "backpack_scout_trail",
-      "category": "characters",
-      "path": "/assets/models/characters/backpack_scout_trail.glb",
-      "triangles": 100,
-      "withinBudget": true,
-      "dimensions": {
-        "width": 0.449,
-        "height": 0.553,
-        "depth": 0.205
-      },
-      "boundsMin": [
-        -0.21,
-        -0.22,
-        -0.195
-      ],
-      "boundsMax": [
-        0.239,
-        0.333,
-        0.01
-      ],
-      "animations": [],
-      "materials": [
-        "PaletteMatte"
-      ],
-      "sizeBytes": 9560
-    },
-    {
-      "id": "backpack_tinker_satchel",
-      "category": "characters",
-      "path": "/assets/models/characters/backpack_tinker_satchel.glb",
-      "triangles": 80,
-      "withinBudget": true,
-      "dimensions": {
-        "width": 0.377,
-        "height": 0.556,
-        "depth": 0.225
-      },
-      "boundsMin": [
-        -0.18,
-        -0.2,
-        -0.23
-      ],
-      "boundsMax": [
-        0.197,
-        0.356,
+        0.177,
+        0.318,
         -0.005
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 8424
+      "sizeBytes": 12676
+    },
+    {
+      "id": "backpack_compass_frame",
+      "category": "characters",
+      "path": "/assets/models/characters/backpack_compass_frame.glb",
+      "triangles": 244,
+      "withinBudget": true,
+      "dimensions": {
+        "width": 0.38,
+        "height": 0.46,
+        "depth": 0.265
+      },
+      "boundsMin": [
+        -0.19,
+        -0.21,
+        -0.29
+      ],
+      "boundsMax": [
+        0.19,
+        0.25,
+        -0.025
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte",
+        "PaletteEmissive"
+      ],
+      "sizeBytes": 11456
+    },
+    {
+      "id": "backpack_mariner_drybag",
+      "category": "characters",
+      "path": "/assets/models/characters/backpack_mariner_drybag.glb",
+      "triangles": 336,
+      "withinBudget": true,
+      "dimensions": {
+        "width": 0.324,
+        "height": 0.435,
+        "depth": 0.278
+      },
+      "boundsMin": [
+        -0.132,
+        -0.19,
+        -0.252
+      ],
+      "boundsMax": [
+        0.192,
+        0.245,
+        0.025
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte"
+      ],
+      "sizeBytes": 13972
+    },
+    {
+      "id": "backpack_naturalist_basket",
+      "category": "characters",
+      "path": "/assets/models/characters/backpack_naturalist_basket.glb",
+      "triangles": 552,
+      "withinBudget": true,
+      "dimensions": {
+        "width": 0.361,
+        "height": 0.518,
+        "depth": 0.37
+      },
+      "boundsMin": [
+        -0.18,
+        -0.2,
+        -0.295
+      ],
+      "boundsMax": [
+        0.18,
+        0.318,
+        0.075
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte"
+      ],
+      "sizeBytes": 21100
+    },
+    {
+      "id": "backpack_o2_twin_tank",
+      "category": "characters",
+      "path": "/assets/models/characters/backpack_o2_twin_tank.glb",
+      "triangles": 556,
+      "withinBudget": true,
+      "dimensions": {
+        "width": 0.346,
+        "height": 0.534,
+        "depth": 0.186
+      },
+      "boundsMin": [
+        -0.173,
+        -0.236,
+        -0.218
+      ],
+      "boundsMax": [
+        0.173,
+        0.298,
+        -0.032
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte",
+        "PaletteEmissive"
+      ],
+      "sizeBytes": 23680
+    },
+    {
+      "id": "backpack_scout_trail",
+      "category": "characters",
+      "path": "/assets/models/characters/backpack_scout_trail.glb",
+      "triangles": 208,
+      "withinBudget": true,
+      "dimensions": {
+        "width": 0.411,
+        "height": 0.539,
+        "depth": 0.205
+      },
+      "boundsMin": [
+        -0.216,
+        -0.223,
+        -0.18
+      ],
+      "boundsMax": [
+        0.195,
+        0.316,
+        0.025
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte"
+      ],
+      "sizeBytes": 11784
+    },
+    {
+      "id": "backpack_tinker_satchel",
+      "category": "characters",
+      "path": "/assets/models/characters/backpack_tinker_satchel.glb",
+      "triangles": 120,
+      "withinBudget": true,
+      "dimensions": {
+        "width": 0.343,
+        "height": 0.39,
+        "depth": 0.21
+      },
+      "boundsMin": [
+        -0.173,
+        -0.195,
+        -0.22
+      ],
+      "boundsMax": [
+        0.17,
+        0.195,
+        -0.01
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte"
+      ],
+      "sizeBytes": 7360
     },
     {
       "id": "cloak_wayfarer",
       "category": "characters",
       "path": "/assets/models/characters/cloak_wayfarer.glb",
-      "triangles": 56,
+      "triangles": 168,
       "withinBudget": true,
       "dimensions": {
-        "width": 0.68,
-        "height": 0.88,
-        "depth": 0.68
+        "width": 0.624,
+        "height": 0.87,
+        "depth": 0.64
       },
       "boundsMin": [
-        -0.34,
-        -0.69,
-        -0.3
+        -0.312,
+        -0.68,
+        -0.29
       ],
       "boundsMax": [
-        0.34,
+        0.312,
         0.19,
-        0.38
+        0.35
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 6716
+      "sizeBytes": 8336
     },
     {
-      "id": "hair_bob_braid",
+      "id": "face_bram",
       "category": "characters",
-      "path": "/assets/models/characters/hair_bob_braid.glb",
-      "triangles": 44,
-      "withinBudget": true,
+      "path": "/assets/models/characters/face_bram.glb",
+      "triangles": 3248,
+      "withinBudget": false,
       "dimensions": {
-        "width": 0.326,
-        "height": 0.393,
-        "depth": 0.352
+        "width": 0.339,
+        "height": 0.385,
+        "depth": 0.395
       },
       "boundsMin": [
-        -0.163,
-        -0.23,
-        -0.216
+        -0.169,
+        -0.166,
+        -0.197
       ],
       "boundsMax": [
-        0.163,
-        0.163,
-        0.136
+        0.169,
+        0.219,
+        0.198
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 6972
+      "sizeBytes": 121092
     },
     {
-      "id": "hair_traveler_bun",
+      "id": "face_kael",
       "category": "characters",
-      "path": "/assets/models/characters/hair_traveler_bun.glb",
-      "triangles": 88,
+      "path": "/assets/models/characters/face_kael.glb",
+      "triangles": 2696,
       "withinBudget": true,
       "dimensions": {
-        "width": 0.301,
-        "height": 0.456,
-        "depth": 0.343
+        "width": 0.324,
+        "height": 0.34,
+        "depth": 0.396
       },
       "boundsMin": [
-        -0.151,
-        -0.23,
-        -0.153
+        -0.162,
+        -0.096,
+        -0.189
       ],
       "boundsMax": [
-        0.151,
-        0.227,
-        0.19
+        0.162,
+        0.244,
+        0.207
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 10376
+      "sizeBytes": 97748
     },
     {
-      "id": "hat_abyssal_brass_crown",
+      "id": "face_lyra",
       "category": "characters",
-      "path": "/assets/models/characters/hat_abyssal_brass_crown.glb",
-      "triangles": 64,
-      "withinBudget": true,
+      "path": "/assets/models/characters/face_lyra.glb",
+      "triangles": 4908,
+      "withinBudget": false,
       "dimensions": {
-        "width": 0.37,
-        "height": 0.165,
-        "depth": 0.418
+        "width": 0.445,
+        "height": 0.627,
+        "depth": 0.411
       },
       "boundsMin": [
-        -0.185,
-        -0.005,
-        -0.185
+        -0.171,
+        -0.408,
+        -0.247
       ],
       "boundsMax": [
-        0.185,
-        0.16,
-        0.233
+        0.274,
+        0.219,
+        0.164
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte"
+      ],
+      "sizeBytes": 183980
+    },
+    {
+      "id": "face_sera",
+      "category": "characters",
+      "path": "/assets/models/characters/face_sera.glb",
+      "triangles": 5592,
+      "withinBudget": false,
+      "dimensions": {
+        "width": 0.425,
+        "height": 0.547,
+        "depth": 0.39
+      },
+      "boundsMin": [
+        -0.178,
+        -0.061,
+        -0.226
+      ],
+      "boundsMax": [
+        0.246,
+        0.486,
+        0.164
       ],
       "animations": [],
       "materials": [
@@ -347,198 +382,281 @@
         "PaletteEmissive",
         "PaletteGlass"
       ],
-      "sizeBytes": 10324
+      "sizeBytes": 218876
+    },
+    {
+      "id": "hair_bob_braid",
+      "category": "characters",
+      "path": "/assets/models/characters/hair_bob_braid.glb",
+      "triangles": 532,
+      "withinBudget": true,
+      "dimensions": {
+        "width": 0.328,
+        "height": 0.421,
+        "depth": 0.374
+      },
+      "boundsMin": [
+        -0.164,
+        -0.252,
+        -0.222
+      ],
+      "boundsMax": [
+        0.164,
+        0.169,
+        0.152
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte"
+      ],
+      "sizeBytes": 19676
+    },
+    {
+      "id": "hair_traveler_bun",
+      "category": "characters",
+      "path": "/assets/models/characters/hair_traveler_bun.glb",
+      "triangles": 628,
+      "withinBudget": true,
+      "dimensions": {
+        "width": 0.314,
+        "height": 0.449,
+        "depth": 0.351
+      },
+      "boundsMin": [
+        -0.157,
+        -0.236,
+        -0.176
+      ],
+      "boundsMax": [
+        0.157,
+        0.213,
+        0.175
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte"
+      ],
+      "sizeBytes": 20704
+    },
+    {
+      "id": "hat_abyssal_brass_crown",
+      "category": "characters",
+      "path": "/assets/models/characters/hat_abyssal_brass_crown.glb",
+      "triangles": 208,
+      "withinBudget": true,
+      "dimensions": {
+        "width": 0.341,
+        "height": 0.158,
+        "depth": 0.405
+      },
+      "boundsMin": [
+        -0.171,
+        -0.003,
+        -0.175
+      ],
+      "boundsMax": [
+        0.171,
+        0.155,
+        0.23
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte",
+        "PaletteEmissive",
+        "PaletteGlass"
+      ],
+      "sizeBytes": 11440
     },
     {
       "id": "hat_alpine_beanie",
       "category": "characters",
       "path": "/assets/models/characters/hat_alpine_beanie.glb",
-      "triangles": 72,
+      "triangles": 448,
       "withinBudget": true,
       "dimensions": {
-        "width": 0.38,
-        "height": 0.373,
-        "depth": 0.38
+        "width": 0.351,
+        "height": 0.351,
+        "depth": 0.36
       },
       "boundsMin": [
-        -0.19,
-        -0.103,
-        -0.2
+        -0.175,
+        -0.095,
+        -0.19
       ],
       "boundsMax": [
-        0.19,
-        0.27,
-        0.18
+        0.175,
+        0.256,
+        0.17
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 9128
+      "sizeBytes": 15400
     },
     {
       "id": "hat_convergence_circlet",
       "category": "characters",
       "path": "/assets/models/characters/hat_convergence_circlet.glb",
-      "triangles": 76,
+      "triangles": 84,
       "withinBudget": true,
       "dimensions": {
-        "width": 0.388,
-        "height": 0.183,
-        "depth": 0.408
+        "width": 0.36,
+        "height": 0.171,
+        "depth": 0.385
       },
       "boundsMin": [
-        -0.194,
-        0.027,
-        -0.19
+        -0.18,
+        0.03,
+        -0.18
       ],
       "boundsMax": [
-        0.194,
-        0.211,
-        0.218
+        0.18,
+        0.201,
+        0.205
       ],
       "animations": [],
       "materials": [
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 9964
+      "sizeBytes": 6048
     },
     {
       "id": "hat_mariner_cap",
       "category": "characters",
       "path": "/assets/models/characters/hat_mariner_cap.glb",
-      "triangles": 88,
+      "triangles": 416,
       "withinBudget": true,
       "dimensions": {
-        "width": 0.43,
-        "height": 0.164,
-        "depth": 0.451
+        "width": 0.39,
+        "height": 0.194,
+        "depth": 0.48
       },
       "boundsMin": [
-        -0.215,
-        -0.014,
-        -0.225
+        -0.195,
+        -0.02,
+        -0.205
       ],
       "boundsMax": [
-        0.215,
-        0.15,
-        0.226
+        0.195,
+        0.174,
+        0.275
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 8516
+      "sizeBytes": 16484
     },
     {
       "id": "hat_naturalist_hood",
       "category": "characters",
       "path": "/assets/models/characters/hat_naturalist_hood.glb",
-      "triangles": 72,
+      "triangles": 492,
       "withinBudget": true,
       "dimensions": {
-        "width": 0.429,
-        "height": 0.412,
-        "depth": 0.418
+        "width": 0.42,
+        "height": 0.448,
+        "depth": 0.438
       },
       "boundsMin": [
-        -0.214,
-        -0.207,
-        -0.24
+        -0.21,
+        -0.2,
+        -0.248
       ],
       "boundsMax": [
-        0.214,
-        0.206,
-        0.178
+        0.21,
+        0.248,
+        0.19
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 8560
+      "sizeBytes": 18676
     },
     {
       "id": "hat_scout_brim",
       "category": "characters",
       "path": "/assets/models/characters/hat_scout_brim.glb",
-      "triangles": 100,
+      "triangles": 300,
       "withinBudget": true,
       "dimensions": {
-        "width": 0.68,
-        "height": 0.263,
-        "depth": 0.68
+        "width": 0.611,
+        "height": 0.215,
+        "depth": 0.62
       },
       "boundsMin": [
-        -0.34,
-        0.002,
-        -0.34
+        -0.305,
+        0.011,
+        -0.31
       ],
       "boundsMax": [
-        0.34,
-        0.265,
-        0.34
+        0.305,
+        0.226,
+        0.31
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 9032
+      "sizeBytes": 12324
     },
     {
       "id": "hat_tinker_goggles",
       "category": "characters",
       "path": "/assets/models/characters/hat_tinker_goggles.glb",
-      "triangles": 160,
+      "triangles": 424,
       "withinBudget": true,
       "dimensions": {
-        "width": 0.319,
-        "height": 0.217,
-        "depth": 0.355
+        "width": 0.591,
+        "height": 0.165,
+        "depth": 0.6
       },
       "boundsMin": [
-        -0.16,
-        -0.068,
-        -0.165
+        -0.295,
+        0.01,
+        -0.3
       ],
       "boundsMax": [
-        0.16,
-        0.148,
-        0.191
+        0.295,
+        0.175,
+        0.3
       ],
       "animations": [],
       "materials": [
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 14504
+      "sizeBytes": 19556
     },
     {
       "id": "npc_acc_baker_apron",
       "category": "characters",
       "path": "/assets/models/characters/npc_acc_baker_apron.glb",
-      "triangles": 60,
+      "triangles": 76,
       "withinBudget": true,
       "dimensions": {
-        "width": 0.44,
+        "width": 0.41,
         "height": 0.681,
-        "depth": 0.105
+        "depth": 0.099
       },
       "boundsMin": [
-        -0.22,
+        -0.205,
         -0.531,
-        0.133
+        0.137
       ],
       "boundsMax": [
-        0.22,
+        0.205,
         0.15,
-        0.238
+        0.236
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 7136
+      "sizeBytes": 5740
     },
     {
       "id": "npc_acc_captain_cape",
@@ -547,80 +665,329 @@
       "triangles": 80,
       "withinBudget": true,
       "dimensions": {
-        "width": 0.72,
-        "height": 1.016,
-        "depth": 0.72
+        "width": 0.663,
+        "height": 0.994,
+        "depth": 0.68
       },
       "boundsMin": [
-        -0.36,
-        -0.781,
-        -0.33
+        -0.331,
+        -0.779,
+        -0.31
       ],
       "boundsMax": [
-        0.36,
-        0.235,
-        0.39
+        0.331,
+        0.215,
+        0.37
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 8412
+      "sizeBytes": 5508
     },
     {
       "id": "npc_acc_diver_helmet",
       "category": "characters",
       "path": "/assets/models/characters/npc_acc_diver_helmet.glb",
-      "triangles": 188,
+      "triangles": 420,
       "withinBudget": true,
       "dimensions": {
-        "width": 0.5,
-        "height": 0.483,
-        "depth": 0.51
+        "width": 0.468,
+        "height": 0.459,
+        "depth": 0.48
       },
       "boundsMin": [
-        -0.25,
-        -0.221,
-        -0.25
+        -0.234,
+        -0.21,
+        -0.24
       ],
       "boundsMax": [
-        0.25,
-        0.262,
-        0.26
+        0.234,
+        0.249,
+        0.24
       ],
       "animations": [],
       "materials": [
         "PaletteMatte",
         "PaletteGlass"
       ],
-      "sizeBytes": 16240
+      "sizeBytes": 17572
     },
     {
       "id": "npc_acc_warden_pauldron",
       "category": "characters",
       "path": "/assets/models/characters/npc_acc_warden_pauldron.glb",
-      "triangles": 64,
+      "triangles": 348,
       "withinBudget": true,
       "dimensions": {
-        "width": 0.835,
-        "height": 0.39,
-        "depth": 0.36
+        "width": 0.828,
+        "height": 0.372,
+        "depth": 0.32
       },
       "boundsMin": [
-        -0.418,
-        -0.13,
-        -0.18
+        -0.414,
+        -0.12,
+        -0.16
       ],
       "boundsMax": [
-        0.418,
-        0.26,
-        0.18
+        0.414,
+        0.252,
+        0.16
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 9028
+      "sizeBytes": 13076
+    },
+    {
+      "id": "weapon_bram_wrench_hammer",
+      "category": "characters",
+      "path": "/assets/models/characters/weapon_bram_wrench_hammer.glb",
+      "triangles": 796,
+      "withinBudget": true,
+      "dimensions": {
+        "width": 0.196,
+        "height": 0.552,
+        "depth": 0.793
+      },
+      "boundsMin": [
+        -0.098,
+        -0.102,
+        -0.192
+      ],
+      "boundsMax": [
+        0.098,
+        0.45,
+        0.602
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte"
+      ],
+      "sizeBytes": 35168
+    },
+    {
+      "id": "weapon_kael_dagger",
+      "category": "characters",
+      "path": "/assets/models/characters/weapon_kael_dagger.glb",
+      "triangles": 928,
+      "withinBudget": true,
+      "dimensions": {
+        "width": 0.095,
+        "height": 0.17,
+        "depth": 0.62
+      },
+      "boundsMin": [
+        -0.047,
+        -0.118,
+        -0.125
+      ],
+      "boundsMax": [
+        0.047,
+        0.052,
+        0.495
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte"
+      ],
+      "sizeBytes": 38688
+    },
+    {
+      "id": "weapon_lyra_shortbow",
+      "category": "characters",
+      "path": "/assets/models/characters/weapon_lyra_shortbow.glb",
+      "triangles": 1924,
+      "withinBudget": true,
+      "dimensions": {
+        "width": 0.073,
+        "height": 1.168,
+        "depth": 0.667
+      },
+      "boundsMin": [
+        0.031,
+        -0.584,
+        -0.164
+      ],
+      "boundsMax": [
+        0.104,
+        0.584,
+        0.503
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte"
+      ],
+      "sizeBytes": 80904
+    },
+    {
+      "id": "weapon_sera_tide_orb",
+      "category": "characters",
+      "path": "/assets/models/characters/weapon_sera_tide_orb.glb",
+      "triangles": 1072,
+      "withinBudget": true,
+      "dimensions": {
+        "width": 0.166,
+        "height": 1.885,
+        "depth": 0.092
+      },
+      "boundsMin": [
+        -0.09,
+        -0.722,
+        0.014
+      ],
+      "boundsMax": [
+        0.077,
+        1.164,
+        0.106
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte",
+        "PaletteEmissive"
+      ],
+      "sizeBytes": 45916
+    },
+    {
+      "id": "enemy_abyss_lurker",
+      "category": "enemies",
+      "path": "/assets/models/enemies/enemy_abyss_lurker.glb",
+      "triangles": 784,
+      "withinBudget": true,
+      "dimensions": {
+        "width": 1.72,
+        "height": 0.672,
+        "depth": 2.382
+      },
+      "boundsMin": [
+        -0.86,
+        0,
+        -1.191
+      ],
+      "boundsMax": [
+        0.86,
+        0.672,
+        1.191
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte",
+        "PaletteEmissive"
+      ],
+      "sizeBytes": 28988
+    },
+    {
+      "id": "enemy_corsair",
+      "category": "enemies",
+      "path": "/assets/models/enemies/enemy_corsair.glb",
+      "triangles": 1940,
+      "withinBudget": true,
+      "dimensions": {
+        "width": 0.842,
+        "height": 1.712,
+        "depth": 1.16
+      },
+      "boundsMin": [
+        -0.421,
+        0,
+        -0.58
+      ],
+      "boundsMax": [
+        0.421,
+        1.712,
+        0.58
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte",
+        "PaletteEmissive"
+      ],
+      "sizeBytes": 75092
+    },
+    {
+      "id": "enemy_drift_stalker",
+      "category": "enemies",
+      "path": "/assets/models/enemies/enemy_drift_stalker.glb",
+      "triangles": 2016,
+      "withinBudget": true,
+      "dimensions": {
+        "width": 0.582,
+        "height": 1.189,
+        "depth": 1.964
+      },
+      "boundsMin": [
+        -0.291,
+        0,
+        -0.982
+      ],
+      "boundsMax": [
+        0.291,
+        1.189,
+        0.982
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte",
+        "PaletteEmissive"
+      ],
+      "sizeBytes": 81768
+    },
+    {
+      "id": "enemy_drift_warden",
+      "category": "enemies",
+      "path": "/assets/models/enemies/enemy_drift_warden.glb",
+      "triangles": 1744,
+      "withinBudget": true,
+      "dimensions": {
+        "width": 1.792,
+        "height": 2.587,
+        "depth": 1.106
+      },
+      "boundsMin": [
+        -0.896,
+        0,
+        -0.553
+      ],
+      "boundsMax": [
+        0.896,
+        2.587,
+        0.553
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte",
+        "PaletteEmissive"
+      ],
+      "sizeBytes": 69568
+    },
+    {
+      "id": "enemy_frost_golem",
+      "category": "enemies",
+      "path": "/assets/models/enemies/enemy_frost_golem.glb",
+      "triangles": 1404,
+      "withinBudget": true,
+      "dimensions": {
+        "width": 1.914,
+        "height": 1.976,
+        "depth": 0.858
+      },
+      "boundsMin": [
+        -0.957,
+        0,
+        -0.429
+      ],
+      "boundsMax": [
+        0.957,
+        1.976,
+        0.429
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte",
+        "PaletteEmissive"
+      ],
+      "sizeBytes": 57708
     },
     {
       "id": "item_bread_loaf",
@@ -647,7 +1014,7 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 7792
+      "sizeBytes": 5176
     },
     {
       "id": "item_compass_shard",
@@ -675,7 +1042,7 @@
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 9864
+      "sizeBytes": 5832
     },
     {
       "id": "item_journal_page",
@@ -703,7 +1070,7 @@
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 8300
+      "sizeBytes": 6388
     },
     {
       "id": "item_millstone_gear",
@@ -730,7 +1097,7 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 13112
+      "sizeBytes": 11232
     },
     {
       "id": "item_pearl_shell",
@@ -758,7 +1125,7 @@
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 9612
+      "sizeBytes": 6544
     },
     {
       "id": "item_pressure_patch",
@@ -785,7 +1152,7 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 11724
+      "sizeBytes": 9844
     },
     {
       "id": "item_pulley_gear",
@@ -812,7 +1179,7 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 9020
+      "sizeBytes": 7140
     },
     {
       "id": "item_spyglass",
@@ -840,7 +1207,7 @@
         "PaletteMatte",
         "PaletteGlass"
       ],
-      "sizeBytes": 11600
+      "sizeBytes": 9700
     },
     {
       "id": "item_timber_planks",
@@ -867,285 +1234,285 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 9116
+      "sizeBytes": 7240
     },
     {
       "id": "bush_a",
       "category": "nature",
       "path": "/assets/models/nature/bush_a.glb",
-      "triangles": 60,
+      "triangles": 240,
       "withinBudget": true,
       "dimensions": {
-        "width": 1.905,
-        "height": 1.122,
-        "depth": 1.273
+        "width": 1.997,
+        "height": 1.201,
+        "depth": 1.595
       },
       "boundsMin": [
-        -0.881,
+        -0.927,
         0,
-        -0.672
+        -0.772
       ],
       "boundsMax": [
-        1.024,
-        1.122,
-        0.601
+        1.07,
+        1.201,
+        0.823
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 9336
+      "sizeBytes": 12824
     },
     {
       "id": "bush_b",
       "category": "nature",
       "path": "/assets/models/nature/bush_b.glb",
-      "triangles": 60,
+      "triangles": 240,
       "withinBudget": true,
       "dimensions": {
-        "width": 1.378,
-        "height": 0.942,
-        "depth": 1.019
+        "width": 1.544,
+        "height": 0.958,
+        "depth": 1.178
       },
       "boundsMin": [
-        -0.651,
+        -0.703,
         0,
-        -0.533
+        -0.617
       ],
       "boundsMax": [
-        0.727,
-        0.942,
-        0.486
+        0.841,
+        0.958,
+        0.56
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 9336
+      "sizeBytes": 12956
     },
     {
       "id": "cloud_puff_a",
       "category": "nature",
       "path": "/assets/models/nature/cloud_puff_a.glb",
-      "triangles": 100,
+      "triangles": 400,
       "withinBudget": true,
       "dimensions": {
-        "width": 6.651,
-        "height": 1.766,
-        "depth": 2.085
+        "width": 6.822,
+        "height": 1.872,
+        "depth": 2.508
       },
       "boundsMin": [
-        -3.328,
-        -0.554,
-        -1.032
+        -3.426,
+        -0.548,
+        -1.228
       ],
       "boundsMax": [
-        3.323,
-        1.213,
-        1.053
+        3.397,
+        1.323,
+        1.279
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 13440
+      "sizeBytes": 21076
     },
     {
       "id": "cloud_puff_b",
       "category": "nature",
       "path": "/assets/models/nature/cloud_puff_b.glb",
-      "triangles": 60,
+      "triangles": 240,
       "withinBudget": true,
       "dimensions": {
-        "width": 5.337,
-        "height": 1.64,
-        "depth": 2.147
+        "width": 5.468,
+        "height": 1.803,
+        "depth": 2.532
       },
       "boundsMin": [
-        -2.667,
-        -0.481,
-        -1.097
+        -2.724,
+        -0.509,
+        -1.245
       ],
       "boundsMax": [
-        2.67,
-        1.159,
-        1.05
+        2.744,
+        1.294,
+        1.287
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 9364
+      "sizeBytes": 13176
     },
     {
       "id": "coral_cluster_a",
       "category": "nature",
       "path": "/assets/models/nature/coral_cluster_a.glb",
-      "triangles": 220,
+      "triangles": 640,
       "withinBudget": true,
       "dimensions": {
-        "width": 1.304,
-        "height": 1.369,
-        "depth": 1.245
+        "width": 1.541,
+        "height": 1.382,
+        "depth": 1.298
       },
       "boundsMin": [
-        -0.61,
+        -0.758,
         0,
-        -0.639
+        -0.652
       ],
       "boundsMax": [
-        0.694,
-        1.369,
-        0.606
+        0.783,
+        1.382,
+        0.647
       ],
       "animations": [],
       "materials": [
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 22384
+      "sizeBytes": 28916
     },
     {
       "id": "coral_cluster_b",
       "category": "nature",
       "path": "/assets/models/nature/coral_cluster_b.glb",
-      "triangles": 220,
+      "triangles": 640,
       "withinBudget": true,
       "dimensions": {
-        "width": 1.388,
-        "height": 1.378,
-        "depth": 1.194
+        "width": 1.458,
+        "height": 1.385,
+        "depth": 1.361
       },
       "boundsMin": [
-        -0.739,
+        -0.734,
         0,
-        -0.617
+        -0.661
       ],
       "boundsMax": [
-        0.649,
-        1.378,
-        0.577
+        0.724,
+        1.385,
+        0.7
       ],
       "animations": [],
       "materials": [
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 22388
+      "sizeBytes": 28852
     },
     {
       "id": "flower_meadow_a",
       "category": "nature",
       "path": "/assets/models/nature/flower_meadow_a.glb",
-      "triangles": 224,
+      "triangles": 816,
       "withinBudget": true,
       "dimensions": {
-        "width": 0.567,
+        "width": 0.579,
         "height": 0.487,
-        "depth": 0.518
+        "depth": 0.549
       },
       "boundsMin": [
-        -0.273,
+        -0.279,
         0,
-        -0.229
+        -0.245
       ],
       "boundsMax": [
-        0.293,
+        0.299,
         0.487,
-        0.289
+        0.305
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 23272
+      "sizeBytes": 33648
     },
     {
       "id": "flower_meadow_b",
       "category": "nature",
       "path": "/assets/models/nature/flower_meadow_b.glb",
-      "triangles": 224,
+      "triangles": 816,
       "withinBudget": true,
       "dimensions": {
-        "width": 0.567,
+        "width": 0.579,
         "height": 0.487,
-        "depth": 0.518
+        "depth": 0.549
       },
       "boundsMin": [
-        -0.273,
+        -0.279,
         0,
-        -0.229
+        -0.245
       ],
       "boundsMax": [
-        0.293,
+        0.299,
         0.487,
-        0.289
+        0.305
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 23272
+      "sizeBytes": 33648
     },
     {
       "id": "grass_tuft_a",
       "category": "nature",
       "path": "/assets/models/nature/grass_tuft_a.glb",
-      "triangles": 72,
+      "triangles": 84,
       "withinBudget": true,
       "dimensions": {
-        "width": 0.372,
+        "width": 0.333,
         "height": 0.529,
-        "depth": 0.35
+        "depth": 0.339
       },
       "boundsMin": [
-        -0.174,
+        -0.135,
         0,
-        -0.176
+        -0.173
       ],
       "boundsMax": [
         0.198,
         0.529,
-        0.174
+        0.167
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 8328
+      "sizeBytes": 7228
     },
     {
       "id": "grass_tuft_b",
       "category": "nature",
       "path": "/assets/models/nature/grass_tuft_b.glb",
-      "triangles": 96,
+      "triangles": 108,
       "withinBudget": true,
       "dimensions": {
-        "width": 0.356,
+        "width": 0.354,
         "height": 0.52,
-        "depth": 0.342
+        "depth": 0.325
       },
       "boundsMin": [
-        -0.173,
+        -0.171,
         0,
-        -0.17
+        -0.165
       ],
       "boundsMax": [
         0.183,
         0.52,
-        0.171
+        0.16
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 9948
+      "sizeBytes": 8908
     },
     {
       "id": "herb_frost_mint",
       "category": "nature",
       "path": "/assets/models/nature/herb_frost_mint.glb",
-      "triangles": 132,
+      "triangles": 168,
       "withinBudget": true,
       "dimensions": {
         "width": 0.703,
@@ -1167,70 +1534,70 @@
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 13064
+      "sizeBytes": 10624
     },
     {
       "id": "mountain_peak_a",
       "category": "nature",
       "path": "/assets/models/nature/mountain_peak_a.glb",
-      "triangles": 132,
+      "triangles": 224,
       "withinBudget": true,
       "dimensions": {
-        "width": 32.868,
-        "height": 22.95,
-        "depth": 23.522
+        "width": 33.927,
+        "height": 23,
+        "depth": 23.914
       },
       "boundsMin": [
-        -15.508,
+        -16.496,
         0,
-        -11.761
+        -11.957
       ],
       "boundsMax": [
-        17.36,
-        22.95,
-        11.761
+        17.431,
+        23,
+        11.957
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 10932
+      "sizeBytes": 11768
     },
     {
       "id": "mountain_peak_b",
       "category": "nature",
       "path": "/assets/models/nature/mountain_peak_b.glb",
-      "triangles": 88,
+      "triangles": 152,
       "withinBudget": true,
       "dimensions": {
-        "width": 28.738,
-        "height": 22.95,
-        "depth": 23.522
+        "width": 29.551,
+        "height": 23,
+        "depth": 23.914
       },
       "boundsMin": [
-        -11.377,
+        -12.121,
         0,
-        -11.761
+        -11.957
       ],
       "boundsMax": [
-        17.36,
-        22.95,
-        11.761
+        17.431,
+        23,
+        11.957
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 8432
+      "sizeBytes": 8392
     },
     {
       "id": "plant_cattails",
       "category": "nature",
       "path": "/assets/models/nature/plant_cattails.glb",
-      "triangles": 240,
+      "triangles": 348,
       "withinBudget": true,
       "dimensions": {
-        "width": 0.635,
+        "width": 0.639,
         "height": 1.824,
         "depth": 0.497
       },
@@ -1240,7 +1607,7 @@
         -0.204
       ],
       "boundsMax": [
-        0.335,
+        0.339,
         1.824,
         0.293
       ],
@@ -1248,94 +1615,94 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 18308
+      "sizeBytes": 20536
     },
     {
       "id": "plant_lilypad",
       "category": "nature",
       "path": "/assets/models/nature/plant_lilypad.glb",
-      "triangles": 176,
+      "triangles": 332,
       "withinBudget": true,
       "dimensions": {
-        "width": 1.591,
-        "height": 0.145,
-        "depth": 1.054
+        "width": 1.63,
+        "height": 0.153,
+        "depth": 1.114
       },
       "boundsMin": [
-        -0.696,
+        -0.716,
         0,
-        -0.619
+        -0.659
       ],
       "boundsMax": [
-        0.895,
-        0.145,
-        0.435
+        0.914,
+        0.153,
+        0.455
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 15104
+      "sizeBytes": 16724
     },
     {
       "id": "rock_boulder_a",
       "category": "nature",
       "path": "/assets/models/nature/rock_boulder_a.glb",
-      "triangles": 40,
+      "triangles": 160,
       "withinBudget": true,
       "dimensions": {
-        "width": 2.43,
-        "height": 1.353,
-        "depth": 1.756
+        "width": 2.536,
+        "height": 1.517,
+        "depth": 1.837
       },
       "boundsMin": [
-        -1.168,
+        -1.249,
         0,
-        -0.949
+        -0.917
       ],
       "boundsMax": [
-        1.262,
-        1.353,
-        0.807
+        1.287,
+        1.517,
+        0.92
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 7308
+      "sizeBytes": 8804
     },
     {
       "id": "rock_boulder_b",
       "category": "nature",
       "path": "/assets/models/nature/rock_boulder_b.glb",
-      "triangles": 40,
+      "triangles": 160,
       "withinBudget": true,
       "dimensions": {
-        "width": 1.94,
-        "height": 1.472,
-        "depth": 2.162
+        "width": 2.171,
+        "height": 1.473,
+        "depth": 2.434
       },
       "boundsMin": [
-        -0.807,
+        -0.934,
         0,
-        -1.224
+        -1.297
       ],
       "boundsMax": [
-        1.133,
-        1.472,
-        0.938
+        1.237,
+        1.473,
+        1.137
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 7308
+      "sizeBytes": 8452
     },
     {
       "id": "rock_cliff_slab",
       "category": "nature",
       "path": "/assets/models/nature/rock_cliff_slab.glb",
-      "triangles": 56,
+      "triangles": 116,
       "withinBudget": true,
       "dimensions": {
         "width": 3.411,
@@ -1356,71 +1723,71 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 7788
+      "sizeBytes": 7200
     },
     {
       "id": "tree_birch_a",
       "category": "nature",
       "path": "/assets/models/nature/tree_birch_a.glb",
-      "triangles": 240,
+      "triangles": 840,
       "withinBudget": true,
       "dimensions": {
-        "width": 3.4,
-        "height": 6.579,
-        "depth": 2.223
+        "width": 3.694,
+        "height": 6.561,
+        "depth": 2.983
       },
       "boundsMin": [
-        -1.644,
+        -1.746,
         0,
-        -1.093
+        -1.449
       ],
       "boundsMax": [
-        1.756,
-        6.579,
-        1.13
+        1.948,
+        6.561,
+        1.534
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 19996
+      "sizeBytes": 42204
     },
     {
       "id": "tree_birch_b",
       "category": "nature",
       "path": "/assets/models/nature/tree_birch_b.glb",
-      "triangles": 240,
+      "triangles": 840,
       "withinBudget": true,
       "dimensions": {
-        "width": 3.247,
-        "height": 5.691,
-        "depth": 2.269
+        "width": 3.635,
+        "height": 5.687,
+        "depth": 3.044
       },
       "boundsMin": [
-        -1.542,
+        -1.718,
         0,
-        -1.152
+        -1.499
       ],
       "boundsMax": [
-        1.705,
-        5.691,
-        1.117
+        1.917,
+        5.687,
+        1.545
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 19644
+      "sizeBytes": 42844
     },
     {
       "id": "tree_kelp_a",
       "category": "nature",
       "path": "/assets/models/nature/tree_kelp_a.glb",
-      "triangles": 380,
+      "triangles": 800,
       "withinBudget": true,
       "dimensions": {
-        "width": 1.597,
-        "height": 7.047,
+        "width": 1.602,
+        "height": 7.062,
         "depth": 1.458
       },
       "boundsMin": [
@@ -1429,8 +1796,8 @@
         -0.685
       ],
       "boundsMax": [
-        0.668,
-        7.047,
+        0.673,
+        7.062,
         0.773
       ],
       "animations": [],
@@ -1438,17 +1805,17 @@
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 31308
+      "sizeBytes": 36844
     },
     {
       "id": "tree_kelp_b",
       "category": "nature",
       "path": "/assets/models/nature/tree_kelp_b.glb",
-      "triangles": 380,
+      "triangles": 800,
       "withinBudget": true,
       "dimensions": {
         "width": 1.614,
-        "height": 5.441,
+        "height": 5.458,
         "depth": 1.491
       },
       "boundsMin": [
@@ -1458,7 +1825,7 @@
       ],
       "boundsMax": [
         0.895,
-        5.441,
+        5.458,
         0.766
       ],
       "animations": [],
@@ -1466,196 +1833,304 @@
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 30764
+      "sizeBytes": 37036
     },
     {
       "id": "tree_larch_a",
       "category": "nature",
       "path": "/assets/models/nature/tree_larch_a.glb",
-      "triangles": 212,
+      "triangles": 408,
       "withinBudget": true,
       "dimensions": {
-        "width": 3.276,
+        "width": 3.44,
         "height": 5.727,
-        "depth": 3.194
+        "depth": 3.44
       },
       "boundsMin": [
-        -1.638,
+        -1.72,
         0,
-        -1.68
+        -1.72
       ],
       "boundsMax": [
-        1.638,
+        1.72,
         5.727,
-        1.514
+        1.72
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 15380
+      "sizeBytes": 21336
     },
     {
       "id": "tree_oak_a",
       "category": "nature",
       "path": "/assets/models/nature/tree_oak_a.glb",
-      "triangles": 124,
+      "triangles": 744,
       "withinBudget": true,
       "dimensions": {
-        "width": 3.941,
-        "height": 4.841,
-        "depth": 2.739
+        "width": 4.45,
+        "height": 5.183,
+        "depth": 3.793
       },
       "boundsMin": [
-        -1.839,
+        -2.131,
         0,
-        -1.245
+        -1.81
       ],
       "boundsMax": [
-        2.103,
-        4.841,
-        1.494
+        2.319,
+        5.183,
+        1.984
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 12988
+      "sizeBytes": 38612
     },
     {
       "id": "tree_oak_b",
       "category": "nature",
       "path": "/assets/models/nature/tree_oak_b.glb",
-      "triangles": 124,
+      "triangles": 744,
       "withinBudget": true,
       "dimensions": {
-        "width": 3.321,
-        "height": 4.645,
-        "depth": 2.255
+        "width": 3.579,
+        "height": 5.023,
+        "depth": 3.066
       },
       "boundsMin": [
-        -1.551,
+        -1.729,
         0,
-        -0.993
+        -1.48
       ],
       "boundsMax": [
-        1.77,
-        4.645,
-        1.262
+        1.85,
+        5.023,
+        1.586
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 12988
+      "sizeBytes": 38840
     },
     {
       "id": "tree_palm_a",
       "category": "nature",
       "path": "/assets/models/nature/tree_palm_a.glb",
-      "triangles": 300,
+      "triangles": 748,
       "withinBudget": true,
       "dimensions": {
-        "width": 4.266,
-        "height": 5.854,
-        "depth": 4.167
+        "width": 4.372,
+        "height": 5.87,
+        "depth": 4.286
       },
       "boundsMin": [
-        -1.233,
+        -1.278,
         0,
-        -2.084
+        -2.077
       ],
       "boundsMax": [
-        3.033,
-        5.854,
-        2.084
+        3.094,
+        5.87,
+        2.21
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 25120
+      "sizeBytes": 30540
     },
     {
       "id": "tree_palm_b",
       "category": "nature",
       "path": "/assets/models/nature/tree_palm_b.glb",
-      "triangles": 300,
+      "triangles": 748,
       "withinBudget": true,
       "dimensions": {
-        "width": 4.266,
-        "height": 5.05,
-        "depth": 4.167
+        "width": 4.372,
+        "height": 5.066,
+        "depth": 4.286
       },
       "boundsMin": [
-        -2.783,
+        -2.828,
         0,
-        -2.084
+        -2.077
       ],
       "boundsMax": [
-        1.483,
-        5.05,
-        2.084
+        1.544,
+        5.066,
+        2.21
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 24928
+      "sizeBytes": 30540
     },
     {
       "id": "tree_pine_a",
       "category": "nature",
       "path": "/assets/models/nature/tree_pine_a.glb",
-      "triangles": 212,
+      "triangles": 408,
       "withinBudget": true,
       "dimensions": {
-        "width": 3.276,
+        "width": 3.44,
         "height": 6.279,
-        "depth": 3.194
+        "depth": 3.44
       },
       "boundsMin": [
-        -1.638,
+        -1.72,
         0,
-        -1.68
+        -1.72
       ],
       "boundsMax": [
-        1.638,
+        1.72,
         6.279,
-        1.514
+        1.72
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 15380
+      "sizeBytes": 21332
     },
     {
       "id": "tree_pine_b",
       "category": "nature",
       "path": "/assets/models/nature/tree_pine_b.glb",
-      "triangles": 212,
+      "triangles": 408,
       "withinBudget": true,
       "dimensions": {
-        "width": 3.276,
+        "width": 3.44,
         "height": 5.175,
-        "depth": 3.194
+        "depth": 3.44
       },
       "boundsMin": [
-        -1.638,
+        -1.72,
         0,
-        -1.68
+        -1.72
       ],
       "boundsMax": [
-        1.638,
+        1.72,
         5.175,
-        1.514
+        1.72
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 15376
+      "sizeBytes": 21332
+    },
+    {
+      "id": "plinth_bram",
+      "category": "props",
+      "path": "/assets/models/props/plinth_bram.glb",
+      "triangles": 1308,
+      "withinBudget": true,
+      "dimensions": {
+        "width": 1.649,
+        "height": 0.418,
+        "depth": 1.904
+      },
+      "boundsMin": [
+        -0.824,
+        -0.27,
+        -0.952
+      ],
+      "boundsMax": [
+        0.824,
+        0.149,
+        0.952
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte"
+      ],
+      "sizeBytes": 67944
+    },
+    {
+      "id": "plinth_kael",
+      "category": "props",
+      "path": "/assets/models/props/plinth_kael.glb",
+      "triangles": 536,
+      "withinBudget": true,
+      "dimensions": {
+        "width": 1.649,
+        "height": 0.497,
+        "depth": 1.904
+      },
+      "boundsMin": [
+        -0.824,
+        -0.27,
+        -0.952
+      ],
+      "boundsMax": [
+        0.824,
+        0.227,
+        0.952
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte"
+      ],
+      "sizeBytes": 26312
+    },
+    {
+      "id": "plinth_lyra",
+      "category": "props",
+      "path": "/assets/models/props/plinth_lyra.glb",
+      "triangles": 2200,
+      "withinBudget": true,
+      "dimensions": {
+        "width": 1.649,
+        "height": 0.51,
+        "depth": 1.904
+      },
+      "boundsMin": [
+        -0.824,
+        -0.27,
+        -0.952
+      ],
+      "boundsMax": [
+        0.824,
+        0.24,
+        0.952
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte"
+      ],
+      "sizeBytes": 91476
+    },
+    {
+      "id": "plinth_sera",
+      "category": "props",
+      "path": "/assets/models/props/plinth_sera.glb",
+      "triangles": 972,
+      "withinBudget": true,
+      "dimensions": {
+        "width": 1.649,
+        "height": 0.542,
+        "depth": 1.904
+      },
+      "boundsMin": [
+        -0.824,
+        -0.27,
+        -0.952
+      ],
+      "boundsMax": [
+        0.824,
+        0.272,
+        0.952
+      ],
+      "animations": [],
+      "materials": [
+        "PaletteMatte"
+      ],
+      "sizeBytes": 39172
     },
     {
       "id": "bamboo_pier",
@@ -1682,118 +2157,118 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 42104
+      "sizeBytes": 40224
     },
     {
       "id": "briarhaven_clocktower",
       "category": "structures",
       "path": "/assets/models/structures/briarhaven_clocktower.glb",
-      "triangles": 428,
+      "triangles": 904,
       "withinBudget": true,
       "dimensions": {
-        "width": 4.2,
-        "height": 15,
-        "depth": 4.2
+        "width": 5.081,
+        "height": 15.175,
+        "depth": 5.081
       },
       "boundsMin": [
-        -2.1,
+        -2.541,
         0,
-        -2.1
+        -2.541
       ],
       "boundsMax": [
-        2.1,
-        15,
-        2.1
+        2.541,
+        15.175,
+        2.541
       ],
       "animations": [],
       "materials": [
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 30276
+      "sizeBytes": 44952
     },
     {
       "id": "briarhaven_cottage",
       "category": "structures",
       "path": "/assets/models/structures/briarhaven_cottage.glb",
-      "triangles": 248,
+      "triangles": 2696,
       "withinBudget": true,
       "dimensions": {
-        "width": 5.3,
-        "height": 5.78,
-        "depth": 6.225
+        "width": 5.765,
+        "height": 6.11,
+        "depth": 6.56
       },
       "boundsMin": [
-        -2.65,
+        -2.883,
         0,
-        -2.9
+        -3.12
       ],
       "boundsMax": [
-        2.65,
-        5.78,
-        3.325
+        2.883,
+        6.11,
+        3.44
       ],
       "animations": [],
       "materials": [
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 21840
+      "sizeBytes": 127828
     },
     {
       "id": "briarhaven_guildhall",
       "category": "structures",
       "path": "/assets/models/structures/briarhaven_guildhall.glb",
-      "triangles": 336,
+      "triangles": 1740,
       "withinBudget": true,
       "dimensions": {
-        "width": 8.8,
-        "height": 8.28,
-        "depth": 8.99
+        "width": 9.0,
+        "height": 8.6,
+        "depth": 9.265
       },
       "boundsMin": [
-        -4.4,
+        -4.5,
         0,
-        -3.7
+        -3.875
       ],
       "boundsMax": [
-        4.4,
-        8.28,
-        5.29
+        4.5,
+        8.6,
+        5.39
       ],
       "animations": [],
       "materials": [
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 27636
+      "sizeBytes": 85632
     },
     {
       "id": "bridge_wood",
       "category": "structures",
       "path": "/assets/models/structures/bridge_wood.glb",
-      "triangles": 660,
+      "triangles": 1404,
       "withinBudget": true,
       "dimensions": {
-        "width": 2.6,
-        "height": 2.086,
-        "depth": 7.561
+        "width": 3.02,
+        "height": 2.62,
+        "depth": 8.024
       },
       "boundsMin": [
-        -1.3,
+        -1.51,
         0,
-        -3.781
+        -4.012
       ],
       "boundsMax": [
-        1.3,
-        2.086,
-        3.781
+        1.51,
+        2.62,
+        4.012
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 45020
+      "sizeBytes": 91952
     },
     {
       "id": "crate_wood",
@@ -1820,7 +2295,7 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 10764
+      "sizeBytes": 8888
     },
     {
       "id": "diving_bell",
@@ -1848,62 +2323,62 @@
         "PaletteMatte",
         "PaletteGlass"
       ],
-      "sizeBytes": 28876
+      "sizeBytes": 26400
     },
     {
       "id": "dock_lantern",
       "category": "structures",
       "path": "/assets/models/structures/dock_lantern.glb",
-      "triangles": 124,
+      "triangles": 212,
       "withinBudget": true,
       "dimensions": {
-        "width": 0.312,
-        "height": 2.85,
-        "depth": 1.08
+        "width": 0.457,
+        "height": 2.995,
+        "depth": 1.24
       },
       "boundsMin": [
-        -0.156,
+        -0.228,
         0,
-        -0.14
+        -0.24
       ],
       "boundsMax": [
-        0.156,
-        2.85,
-        0.94
+        0.228,
+        2.995,
+        1
       ],
       "animations": [],
       "materials": [
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 11944
+      "sizeBytes": 13224
     },
     {
       "id": "fence_wood",
       "category": "structures",
       "path": "/assets/models/structures/fence_wood.glb",
-      "triangles": 60,
+      "triangles": 108,
       "withinBudget": true,
       "dimensions": {
-        "width": 2.652,
-        "height": 1.185,
-        "depth": 0.2
+        "width": 2.682,
+        "height": 1.255,
+        "depth": 0.215
       },
       "boundsMin": [
-        -1.326,
+        -1.341,
         0,
-        -0.08
+        -0.095
       ],
       "boundsMax": [
-        1.326,
-        1.185,
+        1.341,
+        1.255,
         0.12
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 7424
+      "sizeBytes": 8904
     },
     {
       "id": "gate_seal",
@@ -1931,7 +2406,7 @@
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 24388
+      "sizeBytes": 16652
     },
     {
       "id": "grand_sanctum_pedestal",
@@ -1959,7 +2434,7 @@
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 34356
+      "sizeBytes": 25784
     },
     {
       "id": "lighthouse",
@@ -1987,34 +2462,34 @@
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 29432
+      "sizeBytes": 26748
     },
     {
       "id": "market_stall",
       "category": "structures",
       "path": "/assets/models/structures/market_stall.glb",
-      "triangles": 216,
+      "triangles": 2976,
       "withinBudget": true,
       "dimensions": {
-        "width": 3.3,
-        "height": 2.518,
-        "depth": 1.965
+        "width": 3.694,
+        "height": 2.575,
+        "depth": 2.317
       },
       "boundsMin": [
-        -1.65,
+        -2.044,
         0,
-        -0.965
+        -0.997
       ],
       "boundsMax": [
         1.65,
-        2.518,
-        1
+        2.575,
+        1.32
       ],
       "animations": [],
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 18332
+      "sizeBytes": 119700
     },
     {
       "id": "mountain_hut",
@@ -2042,7 +2517,7 @@
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 9812
+      "sizeBytes": 7900
     },
     {
       "id": "skiff_boat",
@@ -2069,7 +2544,7 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 12296
+      "sizeBytes": 10448
     },
     {
       "id": "underwater_dome",
@@ -2098,7 +2573,7 @@
         "PaletteEmissive",
         "PaletteGlass"
       ],
-      "sizeBytes": 28612
+      "sizeBytes": 24816
     },
     {
       "id": "watchfire_brazier",
@@ -2126,7 +2601,7 @@
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 16652
+      "sizeBytes": 13260
     },
     {
       "id": "waystone_beacon",
@@ -2154,7 +2629,7 @@
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 9668
+      "sizeBytes": 6728
     },
     {
       "id": "wildlife_anglerfish",
@@ -2182,7 +2657,7 @@
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 24312
+      "sizeBytes": 18872
     },
     {
       "id": "wildlife_chicken",
@@ -2209,7 +2684,7 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 19776
+      "sizeBytes": 16300
     },
     {
       "id": "wildlife_eagle",
@@ -2236,7 +2711,7 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 21668
+      "sizeBytes": 17164
     },
     {
       "id": "wildlife_fox",
@@ -2263,7 +2738,7 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 16600
+      "sizeBytes": 14144
     },
     {
       "id": "wildlife_giant_clam",
@@ -2291,7 +2766,7 @@
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 20744
+      "sizeBytes": 15692
     },
     {
       "id": "wildlife_gull",
@@ -2318,7 +2793,7 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 21660
+      "sizeBytes": 17480
     },
     {
       "id": "wildlife_jellyfish",
@@ -2346,7 +2821,7 @@
         "PaletteEmissive",
         "PaletteGlass"
       ],
-      "sizeBytes": 20060
+      "sizeBytes": 16760
     },
     {
       "id": "wildlife_macaque",
@@ -2373,7 +2848,7 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 19104
+      "sizeBytes": 13704
     },
     {
       "id": "wildlife_manta_ray",
@@ -2401,7 +2876,7 @@
         "PaletteMatte",
         "PaletteEmissive"
       ],
-      "sizeBytes": 21856
+      "sizeBytes": 16296
     },
     {
       "id": "wildlife_mountain_ram",
@@ -2428,7 +2903,7 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 19312
+      "sizeBytes": 16412
     },
     {
       "id": "wildlife_pack_mule",
@@ -2455,7 +2930,7 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 16952
+      "sizeBytes": 14944
     },
     {
       "id": "wildlife_reef_crab",
@@ -2482,7 +2957,7 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 28292
+      "sizeBytes": 22636
     },
     {
       "id": "wildlife_sea_turtle",
@@ -2509,7 +2984,7 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 20840
+      "sizeBytes": 16724
     },
     {
       "id": "wildlife_sheepdog",
@@ -2536,7 +3011,7 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 19084
+      "sizeBytes": 16564
     },
     {
       "id": "wildlife_snow_hare",
@@ -2563,7 +3038,7 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 22680
+      "sizeBytes": 16964
     },
     {
       "id": "wildlife_whale_calf",
@@ -2590,7 +3065,7 @@
       "materials": [
         "PaletteMatte"
       ],
-      "sizeBytes": 18008
+      "sizeBytes": 13760
     }
   ]
 }

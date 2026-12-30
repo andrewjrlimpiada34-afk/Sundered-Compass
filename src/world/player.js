@@ -49,6 +49,8 @@ export class PlayerController {
     this.currentAction = null;
     this._interactAnimTimer = 0;
     this._appearanceSeq = 0;
+    this._idleElapsed = 0;
+    this._idleWeight = 1;
 
     // Combat & Active Ability runtime hooks (Tempest Dash, i-frames, Sera water boost)
     this.dashState = null; // { dirX, dirZ, speed, remaining, lift }
@@ -271,6 +273,7 @@ export class PlayerController {
 
     if (!canControl) {
       this._playAction('idle');
+      this._applyHeroIdleFlavor(dt, elapsed, avatar.id, true);
       return;
     }
 
@@ -606,6 +609,7 @@ export class PlayerController {
     }
 
     // Choose skeletal animation clip
+    let isIdleNow = false;
     if (this._interactAnimTimer > 0) {
       this._playAction('interact');
     } else if (this.isSwimming) {
@@ -618,7 +622,11 @@ export class PlayerController {
       this._playAction('walk');
     } else {
       this._playAction('idle');
+      isIdleNow = true;
     }
+
+    // Expressive in-game per-hero idle movement (breathing, stance shift, weapon poise & horizon glance!)
+    this._applyHeroIdleFlavor(dt, elapsed, avatar.id, isIdleNow);
 
     // Update live HUD gauges & nearest interactable prompt
     const nearest = this.world.findNearestInteractable(this.position);
@@ -628,5 +636,56 @@ export class PlayerController {
       compassHeadingDeg: cameraController.getCompassHeadingDeg(),
       interactionPrompt: nearest ? { label: nearest.label, sublabel: nearest.sublabel, target: nearest } : null,
     });
+  }
+
+  _applyHeroIdleFlavor(dt, elapsed, avatarId, isIdle) {
+    if (!this.modelRoot) return;
+    if (isIdle) {
+      this._idleElapsed += dt;
+      this._idleWeight = Math.min(1, this._idleWeight + dt * 3.5);
+    } else {
+      this._idleElapsed = 0;
+      this._idleWeight = Math.max(0, this._idleWeight - dt * 6.5);
+    }
+    const w = this._idleWeight;
+    const t = elapsed || performance.now() * 0.001;
+
+    // Gentle periodic horizon look-around after standing still for ~3 seconds
+    const glanceWave = this._idleElapsed > 2.8 ? Math.sin((this._idleElapsed - 2.8) * 0.85) * 0.16 : 0;
+
+    let bobY = 0;
+    let rollZ = 0;
+    let rWepX = 0;
+    let lWepX = 0;
+    let headTilt = 0;
+
+    if (avatarId === 'scout') {
+      bobY = Math.abs(Math.sin(t * 2.1)) * 0.015;
+      rollZ = Math.sin(t * 1.3) * 0.022;
+      rWepX = Math.sin(t * 2.3) * 0.11;
+      lWepX = Math.cos(t * 2.3) * 0.11;
+    } else if (avatarId === 'tinker') {
+      bobY = Math.sin(t * 1.2) * 0.010;
+      rollZ = Math.sin(t * 0.8) * 0.015;
+      rWepX = Math.sin(t * 1.4) * 0.08;
+    } else if (avatarId === 'mariner') {
+      bobY = Math.sin(t * 1.7) * 0.014;
+      rollZ = Math.sin(t * 1.05) * 0.030;
+      rWepX = Math.sin(t * 1.7) * 0.09;
+    } else {
+      bobY = Math.sin(t * 1.5) * 0.012;
+      rollZ = Math.sin(t * 0.9) * 0.025;
+      lWepX = Math.sin(t * 1.5) * 0.10;
+      headTilt = Math.cos(t * 0.85) * 0.06;
+    }
+
+    this.modelRoot.position.y = bobY * w;
+    this.modelRoot.rotation.z = rollZ * w;
+    if (this._handRSlot) this._handRSlot.rotation.x = rWepX * w;
+    if (this._handLSlot) this._handLSlot.rotation.x = lWepX * w;
+    if (this._faceSlot) {
+      this._faceSlot.rotation.y = glanceWave * w;
+      this._faceSlot.rotation.z = headTilt * w;
+    }
   }
 }

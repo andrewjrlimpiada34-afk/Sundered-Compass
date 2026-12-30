@@ -25,7 +25,7 @@
           <img src="./favicon.png" alt="Grand Compass Emblem" class="brand-icon" width="34" height="34" />
           <div class="brand-text">
             <strong>The Sundered Compass</strong>
-            <span>Orelia · Low-Poly 3D Adventure</span>
+            <span>Orelia · Stylized 3D Adventure</span>
           </div>
         </a>
         <nav class="nav-links" aria-label="Primary Navigation">
@@ -95,20 +95,20 @@
 
           <h1 class="hero-title">The Sundered Compass</h1>
           <p class="hero-lead">
-            <strong>Restore the Grand Compass across 5 worlds.</strong> Journey from sunlit river towns and alpine
-            crags to tropical coral lagoons, bioluminescent trenches, and the bounded open plateau of The Convergent
-            Reach—crafted in crisp flat-shaded low-poly 3D.
+            <strong>Restore the Grand Compass across 5 worlds.</strong> Journey from sunlit half-timbered river towns
+            and alpine crags to tropical coral lagoons, bioluminescent trenches, and the bounded open plateau of The
+            Convergent Reach—crafted in warm stylized hand-painted 3D.
           </p>
 
           <!-- Smart OS Auto-Detected Primary & Secondary CTAs -->
           <div class="hero-cta-row">
             <a id="hero-primary-btn" href="#downloads" class="btn btn-primary btn-lg">
               <span id="hero-primary-label">Download for Windows PC (.exe)</span>
-              <small id="hero-primary-sub">Tauri v2 Native · v1.0.0</small>
+              <small id="hero-primary-sub">Tauri v2 Native · v2.1.0</small>
             </a>
             <a id="hero-secondary-btn" href="#downloads" class="btn btn-outline btn-lg">
               <span id="hero-secondary-label">Also for Android (.apk)</span>
-              <small id="hero-secondary-sub">Landscape Touch · v1.0.0</small>
+              <small id="hero-secondary-sub">Landscape Touch · v2.1.0</small>
             </a>
           </div>
 
@@ -519,7 +519,7 @@
       <div class="container footer-inner">
         <div class="footer-brand">
           <img src="./favicon.png" alt="" width="28" height="28" />
-          <span><strong>The Sundered Compass</strong> · v2.0.0 · Powered by Rust/WASM, Three.js, Tauri v2 &amp; Capacitor</span>
+          <span><strong>The Sundered Compass</strong> · v2.1.0 · Powered by Rust/WASM, Stylized PBR Three.js, Tauri v2 &amp; Capacitor</span>
         </div>
         <div class="footer-links">
           <a href="#downloads">Installers</a>
@@ -537,6 +537,16 @@
           <button id="btn-close-changelog" class="btn btn-ghost btn-sm" type="button">Close</button>
         </div>
         <div class="changelog-body">
+          <div class="cl-entry" style="margin-bottom:14px;">
+            <div class="cl-ver"><strong>v2.1.0</strong><span>Stylized Hand-Painted 3D Overhaul, Opening Story Intro, Distinct Voices &amp; Startup Fix</span></div>
+            <ul>
+              <li><strong>Critical v2.0.0 Blank-Screen &amp; Layout Fixes:</strong> Fixed the <code>RustUIBridge</code> touch-binding crash (<code>bindTouchElements</code> → <code>bindTouchOverlay</code>) that halted 3D scene rendering on launch, restored full-screen <code>position: fixed; inset: 0;</code> Title Page framing over the live orbiting Briarhaven world, purged stale hashed demo files during staging, and cache-busted live GitHub Release metadata.</li>
+              <li><strong>Stylized Hand-Painted PBR 3D Graphics Overhaul:</strong> Upgraded all 111 Blender 5.2 models from flat low-poly facets to smooth crease-split (<code>42°</code>) sculpted stylized 3D with a shared <code>1024×1024</code> painterly PBR atlas (<code>palette_atlas.png</code>, <code>palette_roughness.png</code>, <code>palette_bump.png</code>)—featuring smooth sculpted Wayfarers &amp; signature weapons (Twin Climbing Picks, oversized Brass Wrench-Hammer, Gilded Tide Spear, Recurve Shortbow), half-timbered cottages with glowing mullioned windows &amp; flower boxes, arched stone-and-timber footbridge, stocked fruit &amp; bread market stalls, lush billowy multi-puff trees, hand-painted cobblestone village roads, and animated ripple-normal water across all 5 regions.</li>
+              <li><strong>Expressive Per-Hero Idle Movements:</strong> Added a smooth 96-frame skeletal idle animation plus unique per-hero procedural idle personality &amp; selection flourishes in both the Wayfarer Selector and live gameplay (Kael agile bounce, Bram hammer heft, Sera tidal sway &amp; upward water hair, Lyra meadow sway &amp; curious head-tilt).</li>
+              <li><strong>Truly Distinct Character Voices &amp; Greetings:</strong> Synthesized 12 custom DSP-sculpted offline voice clips—Kael (agile young male), Bram (deep mature veteran baritone), Sera (confident bold woman via SAPI Zira + sea echo), Lyra (bright gentle girl via Hazel +22% lift)—covering both signature ability callouts and Wayfarer selection greetings, plus 4 resonant storyteller clips.</li>
+              <li><strong>Animated Opening Logo &amp; Skippable 4-Scene Story Clip:</strong> Plays a 5-shard Grand Compass assembly animation followed by a narrated 4-chapter Ken Burns Story Clip of <em>The Drift</em> before entering the Title Screen (instant <code>Skip Intro</code> / <code>Space</code> / <code>Esc</code>, replayable anytime in Settings → System → <em>Watch Intro</em>).</li>
+            </ul>
+          </div>
           <div class="cl-entry" style="margin-bottom:14px;">
             <div class="cl-ver"><strong>v2.0.0</strong><span>Rust-Primary Engine &amp; Cinematic RPG UI Overhaul</span></div>
             <ul>

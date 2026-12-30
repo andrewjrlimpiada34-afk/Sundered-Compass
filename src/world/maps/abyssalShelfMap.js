@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { assets } from '../../core/assets.js';
 import { WorldCollision } from '../collision.js';
 import { TerrainGrounder, createContactShadow, createQuestDiamondTexture } from '../terrainUtils.js';
+import { getBiomeTerrainTextures } from '../../rendering/stylizedTextures.js';
 
 function createQuestMarkerTexture(symbol) {
   return createQuestDiamondTexture(symbol, symbol === '!' ? '#66FFF0' : '#FFB85C');
@@ -161,58 +162,53 @@ export class AbyssalShelfMap {
 
   _buildSeabedTerrain() {
     const size = 166;
-    const segs = 70;
+    const segs = 84;
     const geo = new THREE.PlaneGeometry(size, size, segs, segs);
     geo.rotateX(-Math.PI / 2);
 
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
-      let x = pos.getX(i);
-      let z = pos.getZ(i);
-      if (Math.abs(x) < size * 0.48 && Math.abs(z) < size * 0.48) {
-        x += Math.sin(x * 1.17 + z * 0.79) * 0.4;
-        z += Math.cos(x * 0.83 - z * 1.07) * 0.4;
-      }
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
       pos.setXYZ(i, x, this.getTerrainHeight(x, z), z);
     }
+    geo.computeVertexNormals();
 
-    const flatGeo = geo.toNonIndexed();
-    geo.dispose();
-    flatGeo.computeVertexNormals();
-
-    const fPos = flatGeo.attributes.position;
-    const fNorm = flatGeo.attributes.normal;
+    const fPos = geo.attributes.position;
+    const fNorm = geo.attributes.normal;
     const colors = new Float32Array(fPos.count * 3);
 
-    const cSilt = new THREE.Color('#88B8B0');
-    const cRuinTeal = new THREE.Color('#4A7C85');
-    const cBasalt = new THREE.Color('#193A57');
-    const cTrench = new THREE.Color('#0B2245');
+    const cSilt = new THREE.Color('#8EC0B8');
+    const cRuinTeal = new THREE.Color('#4F8590');
+    const cBasalt = new THREE.Color('#1F4363');
+    const cTrench = new THREE.Color('#102B52');
     const tmp = new THREE.Color();
 
-    for (let i = 0; i < fPos.count; i += 3) {
-      const cy = (fPos.getY(i) + fPos.getY(i + 1) + fPos.getY(i + 2)) / 3;
+    for (let i = 0; i < fPos.count; i++) {
+      const cy = fPos.getY(i);
       const ny = fNorm.getY(i);
       if (ny < 0.78) tmp.copy(cBasalt);
       else if (cy > -16.5) tmp.copy(cSilt);
       else if (cy > -21.5) tmp.copy(cRuinTeal);
       else tmp.copy(cTrench);
 
-      for (let k = 0; k < 3; k++) {
-        colors[(i + k) * 3] = tmp.r;
-        colors[(i + k) * 3 + 1] = tmp.g;
-        colors[(i + k) * 3 + 2] = tmp.b;
-      }
+      colors[i * 3] = tmp.r;
+      colors[i * 3 + 1] = tmp.g;
+      colors[i * 3 + 2] = tmp.b;
     }
 
-    flatGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    const texSet = getBiomeTerrainTextures('seabed');
     const mat = new THREE.MeshStandardMaterial({
       vertexColors: true,
-      flatShading: true,
-      roughness: 0.92,
+      map: texSet.map,
+      bumpMap: texSet.bumpMap,
+      bumpScale: 0.14,
+      flatShading: false,
+      roughness: 0.90,
       metalness: 0.0,
     });
-    this.terrainMesh = new THREE.Mesh(flatGeo, mat);
+    this.terrainMesh = new THREE.Mesh(geo, mat);
     this.terrainMesh.receiveShadow = true;
     this.root.add(this.terrainMesh);
     this.grounder = new TerrainGrounder(this.terrainMesh, (x, z) => this._analyticalTerrainHeight(x, z));

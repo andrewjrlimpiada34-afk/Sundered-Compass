@@ -168,12 +168,15 @@ export class AvatarStageRenderer {
             x: entry.x,
             baseRot: entry.baseRot,
             userSpin: 0,
+            phase: idx * 1.45,
+            flourishT: 0,
             group,
             turntable,
             modelRoot: model,
             bodyMeshes,
             mixer,
             avatarDef,
+            headBone: model.getObjectByName('Head'),
             hatSlot: model.getObjectByName('socket_head'),
             faceSlot: model.getObjectByName('socket_face') || model.getObjectByName('Head'),
             packSlot: model.getObjectByName('socket_back'),
@@ -252,6 +255,13 @@ export class AvatarStageRenderer {
     if (slot.handLSlot && leftWep) slot.handLSlot.add(leftWep);
   }
 
+  triggerSelectFlourish(avatarId) {
+    const slot = this._slots.get(avatarId || this.state.data.avatarId);
+    if (!slot) return;
+    slot.flourishT = 1.0;
+    this._updateFocusTargets();
+  }
+
   _updateFocusTargets() {
     const activeId = this.state.data.avatarId;
     const activeSlot = this._slots.get(activeId);
@@ -315,6 +325,7 @@ export class AvatarStageRenderer {
     this.camera.position.x = THREE.MathUtils.lerp(this.camera.position.x, this._focusTargetX * 0.14, Math.min(1, dt * 5));
     this.camera.lookAt(this._focusTargetX * 0.08, 0.90, 0);
 
+    const tSec = now * 0.001;
     for (const slot of this._slots.values()) {
       slot.mixer.update(dt);
       if (slot.waterHair) slot.waterHair.update(dt);
@@ -325,13 +336,76 @@ export class AvatarStageRenderer {
       const nextS = THREE.MathUtils.lerp(slot.group.scale.x, targetScale, Math.min(1, dt * 7));
       slot.group.scale.setScalar(nextS);
 
+      // Selection flourish impulse decay (snappy celebratory stance & weapon lift!)
+      if (slot.flourishT > 0) {
+        slot.flourishT = Math.max(0, slot.flourishT - dt * 1.45);
+      }
+      const fl = Math.sin(slot.flourishT * Math.PI);
+
+      // Distinct per-hero idle personality overlaid cleanly atop 96-frame skeletal anim_idle!
+      const p = tSec + slot.phase;
+      let bobY = 0;
+      let bodyRoll = 0;
+      let bodyPitch = 0;
+      let rWepX = 0;
+      let rWepZ = 0;
+      let lWepX = 0;
+      let headYaw = 0;
+      let headTilt = 0;
+
+      if (slot.id === 'scout') {
+        // Kael: nimble agile weight-bounce + crisp twin climbing pick wrist check
+        bobY = Math.abs(Math.sin(p * 2.15)) * 0.018 + fl * 0.065;
+        bodyRoll = Math.sin(p * 1.35) * 0.028;
+        rWepX = Math.sin(p * 2.4) * 0.14 - fl * 0.45;
+        lWepX = Math.cos(p * 2.4) * 0.14 - fl * 0.38;
+        headYaw = Math.sin(p * 0.72) * 0.12;
+      } else if (slot.id === 'tinker') {
+        // Bram: deep steady craftsman breath + periodic Brass Wrench-Hammer heft
+        bobY = Math.sin(p * 1.25) * 0.010 + fl * 0.035;
+        bodyPitch = Math.sin(p * 1.25) * 0.022;
+        rWepX = Math.sin(p * 1.45) * 0.09 - fl * 0.52;
+        rWepZ = Math.cos(p * 1.15) * 0.06;
+        headYaw = Math.sin(p * 0.55) * 0.09;
+      } else if (slot.id === 'mariner') {
+        // Sera: rhythmic oceanic sway + Gilded Tide Spear poise + water hair flow
+        bobY = Math.sin(p * 1.75) * 0.016 + fl * 0.055;
+        bodyRoll = Math.sin(p * 1.1) * 0.038;
+        rWepX = Math.sin(p * 1.75 + 0.5) * 0.11 - fl * 0.48;
+        rWepZ = Math.sin(p * 1.1) * 0.07;
+        headYaw = Math.sin(p * 0.65) * 0.10;
+      } else {
+        // Lyra: soft meadow sway + curious head tilt + gentle recurve shortbow poise
+        bobY = Math.sin(p * 1.55) * 0.013 + fl * 0.05;
+        bodyRoll = Math.sin(p * 0.95) * 0.032;
+        lWepX = Math.sin(p * 1.55) * 0.12 - fl * 0.42;
+        headYaw = Math.sin(p * 0.85) * 0.14;
+        headTilt = Math.cos(p * 0.85) * 0.08;
+      }
+
+      slot.modelRoot.position.y = bobY;
+      slot.modelRoot.rotation.z = bodyRoll;
+      slot.modelRoot.rotation.x = bodyPitch;
+      if (slot.handRSlot) {
+        slot.handRSlot.rotation.x = rWepX;
+        slot.handRSlot.rotation.z = rWepZ;
+      }
+      if (slot.handLSlot) {
+        slot.handLSlot.rotation.x = lWepX;
+      }
+      if (slot.faceSlot) {
+        slot.faceSlot.rotation.y = headYaw;
+        slot.faceSlot.rotation.z = headTilt;
+      }
+
       if (!isSelected) {
         slot.userSpin = THREE.MathUtils.lerp(slot.userSpin, 0, Math.min(1, dt * 4));
       }
-      const idleSway = isSelected && !this._dragging ? Math.sin(now * 0.0011) * 0.12 : 0;
+      const idleSway = isSelected && !this._dragging ? Math.sin(tSec * 1.1) * 0.12 + fl * 0.22 : 0;
       slot.turntable.rotation.y = slot.baseRot + slot.userSpin + idleSway;
     }
 
+    this.selectRing.scale.setScalar(1.0 + Math.sin(tSec * 3.2) * 0.035);
     this.renderer.render(this.scene, this.camera);
   };
 }

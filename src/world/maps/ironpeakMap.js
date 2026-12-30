@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { assets } from '../../core/assets.js';
 import { WorldCollision } from '../collision.js';
 import { TerrainGrounder, createContactShadow, createQuestDiamondTexture } from '../terrainUtils.js';
+import { getBiomeTerrainTextures } from '../../rendering/stylizedTextures.js';
 
 function createQuestMarkerTexture(symbol) {
   return createQuestDiamondTexture(symbol);
@@ -188,49 +189,41 @@ export class IronpeakMap {
 
   _buildAlpineTerrain() {
     const size = 166;
-    const segs = 72;
+    const segs = 88;
     const geo = new THREE.PlaneGeometry(size, size, segs, segs);
     geo.rotateX(-Math.PI / 2);
 
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
-      let x = pos.getX(i);
-      let z = pos.getZ(i);
-      if (Math.abs(x) < size * 0.48 && Math.abs(z) < size * 0.48) {
-        x += Math.sin(x * 1.21 + z * 0.89) * 0.42;
-        z += Math.cos(x * 0.77 - z * 1.13) * 0.42;
-      }
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
       pos.setXYZ(i, x, this.getTerrainHeight(x, z), z);
     }
+    geo.computeVertexNormals();
 
-    const flatGeo = geo.toNonIndexed();
-    geo.dispose();
-    flatGeo.computeVertexNormals();
-
-    const fPos = flatGeo.attributes.position;
-    const fNorm = flatGeo.attributes.normal;
+    const fPos = geo.attributes.position;
+    const fNorm = geo.attributes.normal;
     const colors = new Float32Array(fPos.count * 3);
 
-    const cAlpineTurf = new THREE.Color('#628C73');
-    const cGraniteLit = new THREE.Color('#B8B3A8');
-    const cGraniteSlate = new THREE.Color('#7B8996');
-    const cCobaltShade = new THREE.Color('#2B446E');
-    const cSnowLit = new THREE.Color('#F4F1E6');
-    const cSnowShade = new THREE.Color('#9BBCD1');
-    const cIronTrail = new THREE.Color('#A87B54');
-    const cOreSeam = new THREE.Color('#C96846');
+    const cAlpineTurf = new THREE.Color('#6E997B');
+    const cGraniteLit = new THREE.Color('#C0BAB0');
+    const cGraniteSlate = new THREE.Color('#7B8C9C');
+    const cCobaltShade = new THREE.Color('#324C74');
+    const cSnowLit = new THREE.Color('#F7F5EE');
+    const cSnowShade = new THREE.Color('#A8C8DC');
+    const cIronTrail = new THREE.Color('#B5875E');
+    const cOreSeam = new THREE.Color('#CF7250');
     const tmp = new THREE.Color();
 
-    for (let i = 0; i < fPos.count; i += 3) {
-      const cx = (fPos.getX(i) + fPos.getX(i + 1) + fPos.getX(i + 2)) / 3;
-      const cy = (fPos.getY(i) + fPos.getY(i + 1) + fPos.getY(i + 2)) / 3;
-      const cz = (fPos.getZ(i) + fPos.getZ(i + 1) + fPos.getZ(i + 2)) / 3;
+    for (let i = 0; i < fPos.count; i++) {
+      const cx = fPos.getX(i);
+      const cy = fPos.getY(i);
+      const cz = fPos.getZ(i);
       const ny = fNorm.getY(i);
       const nx = fNorm.getX(i);
 
-      // Switchback dirt/timber trail curving from Basecamp (-10,46) -> Foundry (-26,18) -> Larch Pass (-6,-4) -> Spire (4,-50)
       const onTrail =
-        Math.abs(cx - (-10 - Math.sin((46 - cz) * 0.065) * 14)) < 2.2 && cz < 48 && cz > -48;
+        Math.abs(cx - (-10 - Math.sin((46 - cz) * 0.065) * 14)) < 2.4 && cz < 48 && cz > -48;
 
       if (cy >= this.snowlineY + 0.8 && ny > 0.82) {
         tmp.copy(nx > -0.15 ? cSnowLit : cSnowShade);
@@ -246,21 +239,23 @@ export class IronpeakMap {
         tmp.copy(nx > 0 ? cGraniteLit : cGraniteSlate);
       }
 
-      for (let k = 0; k < 3; k++) {
-        colors[(i + k) * 3] = tmp.r;
-        colors[(i + k) * 3 + 1] = tmp.g;
-        colors[(i + k) * 3 + 2] = tmp.b;
-      }
+      colors[i * 3] = tmp.r;
+      colors[i * 3 + 1] = tmp.g;
+      colors[i * 3 + 2] = tmp.b;
     }
 
-    flatGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    const texSet = getBiomeTerrainTextures('alpine');
     const mat = new THREE.MeshStandardMaterial({
       vertexColors: true,
-      flatShading: true,
-      roughness: 0.91,
+      map: texSet.map,
+      bumpMap: texSet.bumpMap,
+      bumpScale: 0.14,
+      flatShading: false,
+      roughness: 0.9,
       metalness: 0.0,
     });
-    this.terrainMesh = new THREE.Mesh(flatGeo, mat);
+    this.terrainMesh = new THREE.Mesh(geo, mat);
     this.terrainMesh.receiveShadow = true;
     this.root.add(this.terrainMesh);
     this.grounder = new TerrainGrounder(this.terrainMesh, (x, z) => this._analyticalTerrainHeight(x, z));

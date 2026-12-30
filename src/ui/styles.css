@@ -2495,14 +2495,57 @@ body.mobile-perf .touch-stick-base {
   cursor: pointer;
 }
 
-/* --- 1. CINEMATIC TITLE SCREEN (4 Bottom Anchored Buttons) --- */
+/* --- 1. CINEMATIC TITLE SCREEN (Full-Screen Live 3D Backdrop + 4 Bottom Anchored Buttons) --- */
+.screen-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 25;
+  pointer-events: none;
+}
+
 .cine-title-screen {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 25;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
-  padding: clamp(22px, 5vh, 52px) 20px clamp(18px, 4vh, 36px);
-  background: radial-gradient(ellipse at 50% 28%, rgba(12, 24, 41, 0.22), rgba(7, 15, 30, 0.78) 85%);
+  padding: max(22px, env(safe-area-inset-top)) 20px max(22px, env(safe-area-inset-bottom));
+  background: linear-gradient(
+    180deg,
+    rgba(8, 18, 36, 0.56) 0%,
+    rgba(8, 18, 36, 0.08) 38%,
+    rgba(8, 18, 36, 0.14) 68%,
+    rgba(7, 15, 30, 0.72) 100%
+  );
+  pointer-events: none;
+}
+
+.cine-title-screen .title-hero-top,
+.cine-title-screen .title-bottom-dock,
+.cine-btn {
+  pointer-events: auto;
+}
+
+.touch-orbit-zone {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 54%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.cine-touch-stick-zone,
+.cine-touch-btn {
+  z-index: 4;
 }
 
 .title-hero-top {
@@ -3524,4 +3567,318 @@ body.mobile-perf .touch-stick-base {
   .cine-gauges-stack {
     width: min(220px, 42vw);
   }
+}
+
+/* ============================================================================
+   v2.1.0 OPENING ANIMATED GRAND COMPASS LOGO + SKIPPABLE 4-SCENE STORY CLIP
+   ============================================================================ */
+
+.cine-intro-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  background: radial-gradient(circle at 50% 44%, #13284d 0%, #071226 65%, #030812 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: auto;
+  transition: opacity 0.42s ease;
+}
+
+.cine-intro-screen.intro-fading-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cine-intro-act {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.5s ease;
+}
+
+.cine-intro-act.intro-act-exit {
+  opacity: 0;
+}
+
+.intro-dust-layer {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(2px 2px at 18% 28%, rgba(255, 232, 168, 0.72), transparent),
+    radial-gradient(2.5px 2.5px at 78% 24%, rgba(124, 213, 220, 0.65), transparent),
+    radial-gradient(2px 2px at 66% 72%, rgba(255, 215, 130, 0.65), transparent),
+    radial-gradient(2px 2px at 26% 76%, rgba(140, 225, 215, 0.55), transparent),
+    radial-gradient(3px 3px at 50% 18%, rgba(255, 240, 195, 0.7), transparent);
+  animation: introDustDrift 6s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.intro-compass-stage {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.intro-flare-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 218, 128, 0.8);
+  box-shadow: 0 0 42px rgba(243, 186, 66, 0.55), inset 0 0 26px rgba(90, 220, 210, 0.35);
+  opacity: 0;
+  transform: scale(0.45);
+}
+
+.cine-intro-logo-act.playing .intro-flare-ring {
+  animation: introFlareBurst 1.6s cubic-bezier(0.22, 1, 0.36, 1) 1.05s forwards;
+}
+
+.intro-compass-svg {
+  filter: drop-shadow(0 10px 26px rgba(243, 186, 66, 0.36));
+}
+
+.cine-intro-logo-act.playing .intro-ring-outer {
+  transform-origin: 110px 110px;
+  animation: introSpinSlow 16s linear infinite;
+}
+
+.cine-intro-logo-act.playing .intro-shard {
+  opacity: 0;
+}
+
+.cine-intro-logo-act.playing .shard-1 {
+  animation: introShardTop 1.05s cubic-bezier(0.2, 0.9, 0.25, 1) 0.15s forwards;
+}
+.cine-intro-logo-act.playing .shard-2 {
+  animation: introShardRight 1.05s cubic-bezier(0.2, 0.9, 0.25, 1) 0.28s forwards;
+}
+.cine-intro-logo-act.playing .shard-3 {
+  animation: introShardBottom 1.05s cubic-bezier(0.2, 0.9, 0.25, 1) 0.42s forwards;
+}
+.cine-intro-logo-act.playing .shard-4 {
+  animation: introShardLeft 1.05s cubic-bezier(0.2, 0.9, 0.25, 1) 0.55s forwards;
+}
+.cine-intro-logo-act.playing .shard-5 {
+  transform-origin: 110px 110px;
+  animation: introCoreIgnite 0.95s cubic-bezier(0.2, 0.9, 0.25, 1) 0.95s forwards;
+}
+
+.intro-brand-kicker {
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #a9dbe0;
+  opacity: 0;
+}
+
+.intro-brand-title {
+  font-size: clamp(1.75rem, 4.8vw, 3.2rem);
+  letter-spacing: 0.12em;
+  margin: 8px 16px 4px;
+  text-align: center;
+  opacity: 0;
+}
+
+.intro-brand-sub {
+  margin-top: 8px;
+  font-size: clamp(0.86rem, 1.8vw, 1.05rem);
+  color: #d8ccb0;
+  letter-spacing: 0.08em;
+  opacity: 0;
+}
+
+.cine-intro-logo-act.playing .intro-brand-kicker {
+  animation: introFadeRise 0.8s ease 1.15s forwards;
+}
+.cine-intro-logo-act.playing .intro-brand-title {
+  animation: introFadeRise 0.95s ease 1.35s forwards;
+}
+.cine-intro-logo-act.playing .intro-brand-sub {
+  animation: introFadeRise 0.85s ease 1.75s forwards;
+}
+
+/* Act 2: 4-Scene Story Clip */
+.cine-intro-story-act {
+  background: #040a16;
+}
+
+.intro-story-backdrop {
+  position: absolute;
+  inset: -4%;
+  background-size: cover;
+  background-position: center;
+  filter: saturate(1.08) contrast(1.04);
+  transition: background-image 0.55s ease;
+}
+
+.intro-story-backdrop.ken-burns-a {
+  animation: introKenBurnsA 4.6s ease-out forwards;
+}
+
+.intro-story-backdrop.ken-burns-b {
+  animation: introKenBurnsB 4.6s ease-out forwards;
+}
+
+.intro-story-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.intro-story-fx.fx-sunbeam {
+  background: radial-gradient(circle at 75% 20%, rgba(255, 224, 150, 0.28), transparent 55%),
+    linear-gradient(to top, rgba(4, 10, 22, 0.82) 0%, rgba(4, 10, 22, 0.14) 45%, rgba(4, 10, 22, 0.45) 100%);
+}
+.intro-story-fx.fx-mist {
+  background: radial-gradient(circle at 50% 42%, rgba(140, 108, 220, 0.26), transparent 60%),
+    linear-gradient(to top, rgba(4, 10, 22, 0.86) 0%, rgba(10, 18, 40, 0.26) 45%, rgba(4, 10, 22, 0.55) 100%);
+}
+.intro-story-fx.fx-embers {
+  background: radial-gradient(circle at 50% 55%, rgba(243, 186, 66, 0.20), transparent 58%),
+    linear-gradient(to top, rgba(4, 10, 22, 0.88) 0%, rgba(6, 15, 32, 0.18) 48%, rgba(4, 10, 22, 0.48) 100%);
+}
+.intro-story-fx.fx-aurora {
+  background: radial-gradient(circle at 50% 30%, rgba(76, 209, 200, 0.28), transparent 58%),
+    linear-gradient(to top, rgba(4, 10, 22, 0.84) 0%, rgba(4, 10, 22, 0.14) 45%, rgba(4, 10, 22, 0.48) 100%);
+}
+
+.intro-letterbox-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: clamp(24px, 6vh, 52px);
+  background: #030710;
+  z-index: 3;
+}
+.intro-lb-top { top: 0; }
+.intro-lb-bot { bottom: 0; }
+
+.intro-story-caption-wrap {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(42px, 9.5vh, 84px);
+  transform: translateX(-50%);
+  width: min(760px, 88vw);
+  text-align: center;
+  z-index: 5;
+  padding: 14px 22px;
+  border-radius: 14px;
+  background: rgba(7, 17, 36, 0.72);
+  border: 1px solid rgba(232, 201, 126, 0.42);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.intro-story-chapter {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  color: #f3ba42;
+  margin-bottom: 6px;
+}
+
+.intro-story-subtitle {
+  margin: 0;
+  font-size: clamp(0.96rem, 2.2vw, 1.24rem);
+  line-height: 1.45;
+  color: #f9f3e3;
+  font-weight: 600;
+}
+
+.intro-story-subtitle.caption-in {
+  animation: introFadeRise 0.55s ease forwards;
+}
+
+.intro-story-progress-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.intro-story-progress-dots .dot {
+  width: 24px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(232, 201, 126, 0.28);
+  transition: background 0.3s ease, width 0.3s ease;
+}
+
+.intro-story-progress-dots .dot.active {
+  width: 40px;
+  background: #f3ba42;
+  box-shadow: 0 0 10px rgba(243, 186, 66, 0.7);
+}
+
+.intro-skip-btn {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+  z-index: 70;
+  pointer-events: auto;
+}
+
+.intro-sound-btn {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  left: max(18px, env(safe-area-inset-left));
+  z-index: 70;
+  pointer-events: auto;
+}
+
+@keyframes introDustDrift {
+  0% { transform: translateY(0px) scale(1); opacity: 0.75; }
+  100% { transform: translateY(-14px) scale(1.04); opacity: 1; }
+}
+@keyframes introSpinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes introShardTop {
+  0% { opacity: 0; transform: translateY(-56px) scale(0.7); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes introShardRight {
+  0% { opacity: 0; transform: translateX(56px) scale(0.7); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes introShardBottom {
+  0% { opacity: 0; transform: translateY(56px) scale(0.7); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes introShardLeft {
+  0% { opacity: 0; transform: translateX(-56px) scale(0.7); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes introCoreIgnite {
+  0% { opacity: 0; transform: scale(0.2) rotate(-45deg); }
+  70% { opacity: 1; transform: scale(1.18) rotate(8deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@keyframes introFlareBurst {
+  0% { opacity: 0; transform: scale(0.4); }
+  45% { opacity: 0.95; transform: scale(1.16); }
+  100% { opacity: 0.25; transform: scale(1.32); }
+}
+@keyframes introFadeRise {
+  0% { opacity: 0; transform: translateY(14px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes introKenBurnsA {
+  0% { transform: scale(1.03) translate(-1.2%, -0.6%); }
+  100% { transform: scale(1.13) translate(1.2%, 0.6%); }
+}
+@keyframes introKenBurnsB {
+  0% { transform: scale(1.12) translate(1.2%, -0.8%); }
+  100% { transform: scale(1.03) translate(-1.2%, 0.8%); }
 }

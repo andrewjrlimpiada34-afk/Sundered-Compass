@@ -26,9 +26,11 @@ else:
 TEXTURES_DIR = os.path.join(PROJECT_ROOT, "public", "assets", "textures")
 MODELS_DIR = os.path.join(PROJECT_ROOT, "public", "assets", "models")
 PALETTE_ATLAS_PATH = os.path.join(TEXTURES_DIR, "palette_atlas.png")
+PALETTE_ROUGHNESS_PATH = os.path.join(TEXTURES_DIR, "palette_roughness.png")
+PALETTE_BUMP_PATH = os.path.join(TEXTURES_DIR, "palette_bump.png")
 
 GRID_SIZE = 16
-CELL_PX = 16  # 16x16 grid * 16px = 256x256 PNG (~1.8 KB, zero bleed)
+CELL_PX = 64  # 16x16 grid * 64px = 1024x1024 Stylized Hand-Painted PBR Atlas (~140 KB PNG)
 
 # Exact hex palette aligned with docs/art-bible.md & reference image
 PALETTE_SWATCHES = [
@@ -210,45 +212,175 @@ def _write_png_rgba(path: str, width: int, height: int, pixels_rgba: bytes):
         f.write(png)
 
 
-def ensure_palette_atlas() -> str:
-    """Generate the shared 16x16 swatch grid PNG (256x256px) on disk."""
+def _swatch_material_style(name: str):
+    """Classify each palette swatch into painterly brushstroke pattern + PBR roughness."""
+    n = name.lower()
+    if any(k in n for k in ("wood", "cedar", "birch", "timber", "driftwood", "bamboo", "crate", "rope")):
+        return ("wood", 0.78)
+    if any(k in n for k in ("roof",)):
+        return ("shingles", 0.72)
+    if any(k in n for k in ("stone", "granite", "basalt", "marble", "monolith", "cliff", "mtn", "silt", "ruin")):
+        return ("stone", 0.84)
+    if any(k in n for k in ("leaf", "meadow", "pine", "palm", "kelp", "lily", "seagrape", "frost_mint", "reach_")):
+        return ("foliage", 0.80)
+    if any(k in n for k in ("brass", "gold", "copper", "bronze", "iron")):
+        return ("metal", 0.34)
+    if any(k in n for k in ("water", "lagoon", "reef", "glass", "biolum", "harmonic", "caustic")):
+        return ("water", 0.18)
+    if any(k in n for k in ("cloth", "flannel", "stucco", "parchment", "snow", "cloud", "fur", "skin", "hair")):
+        return ("cloth", 0.82)
+    if any(k in n for k in ("leather", "sand", "clay", "bread")):
+        return ("leather", 0.74)
+    return ("painterly", 0.80)
+
+
+_ATLAS_GENERATED_THIS_RUN = False
+
+
+def ensure_palette_atlas(force: bool = False) -> str:
+    """
+    Generate the shared 1024x1024 Stylized Hand-Painted PBR Texture Atlas ONCE per run:
+      - palette_atlas.png     (hand-painted brushstrokes, wood grain, shingles, foliage dapple, cloth weave)
+      - palette_roughness.png (per-swatch PBR roughness + surface variation)
+      - palette_bump.png      (tactile hand-painted height/bump detail)
+    """
+    global _ATLAS_GENERATED_THIS_RUN
+    if (
+        not force
+        and _ATLAS_GENERATED_THIS_RUN
+        and os.path.isfile(PALETTE_ATLAS_PATH)
+        and os.path.isfile(PALETTE_ROUGHNESS_PATH)
+        and os.path.isfile(PALETTE_BUMP_PATH)
+    ):
+        return PALETTE_ATLAS_PATH
+
     w = GRID_SIZE * CELL_PX
     h = GRID_SIZE * CELL_PX
-    buf = bytearray(w * h * 4)
+    albedo = bytearray(w * h * 4)
+    rough = bytearray(w * h * 4)
+    bump = bytearray(w * h * 4)
 
-    # Default fill neutral dark indigo
-    for i in range(0, len(buf), 4):
-        buf[i : i + 4] = bytes((7, 33, 90, 255))
+    for i in range(0, len(albedo), 4):
+        albedo[i : i + 4] = bytes((12, 28, 56, 255))
+        rough[i : i + 4] = bytes((210, 210, 210, 255))
+        bump[i : i + 4] = bytes((128, 128, 128, 255))
 
-    for idx, (_name, hx) in enumerate(PALETTE_SWATCHES):
+    def _clamp_u8(v: float) -> int:
+        return 0 if v < 0 else (255 if v > 255 else int(v))
+
+    for idx, (sw_name, hx) in enumerate(PALETTE_SWATCHES):
         if idx >= GRID_SIZE * GRID_SIZE:
             break
         col = idx % GRID_SIZE
         row = idx // GRID_SIZE
-        r, g, b = _hex_to_rgb(hx)
-        for py in range(row * CELL_PX, (row + 1) * CELL_PX):
-            for px in range(col * CELL_PX, (col + 1) * CELL_PX):
-                off = (py * w + px) * 4
-                buf[off] = r
-                buf[off + 1] = g
-                buf[off + 2] = b
-                buf[off + 3] = 255
+        br, bg, bb = _hex_to_rgb(hx)
+        style, base_r = _swatch_material_style(sw_name)
 
-    _write_png_rgba(PALETTE_ATLAS_PATH, w, h, bytes(buf))
+        for ly in range(CELL_PX):
+            v_norm = ly / float(CELL_PX - 1)
+            for lx in range(CELL_PX):
+                u_norm = lx / float(CELL_PX - 1)
+                # Seamless periodic painterly harmonics inside each 64x64 tile
+                ang_u = u_norm * math.tau
+                ang_v = v_norm * math.tau
+                h1 = math.sin(ang_u * 2.0 + math.sin(ang_v) * 0.7) * math.cos(ang_v * 2.0)
+                h2 = math.sin(ang_u * 5.0 + ang_v * 3.0) * 0.5 + math.cos(ang_u * 3.0 - ang_v * 6.0) * 0.5
+                grain = 0.0
+                bump_v = 0.5
+                r_mod = 0.0
+
+                if style == "wood":
+                    rings = math.sin(ang_u * 4.0 + math.sin(ang_v * 2.0) * 1.1)
+                    plank_seam = -0.14 if (lx % 16 == 0) else 0.0
+                    grain = rings * 0.075 + h2 * 0.025 + plank_seam
+                    bump_v = 0.5 + rings * 0.24 + plank_seam * 1.6
+                    r_mod = -rings * 0.06
+                elif style == "shingles":
+                    row_idx = ly // 16
+                    sh_u = (lx + (row_idx % 2) * 10) % 20
+                    sh_v = ly % 16
+                    shade = (sh_v / 16.0 - 0.5) * 0.14
+                    edge = -0.16 if (sh_v < 2 or sh_u < 1) else 0.04
+                    grain = shade + edge + h1 * 0.03
+                    bump_v = 0.5 + shade * 1.8 + edge * 1.5
+                    r_mod = -edge * 0.15
+                elif style == "stone":
+                    speck = math.sin(ang_u * 7.0 + h1 * 2.1) * math.cos(ang_v * 7.0 - h2 * 1.8)
+                    grain = h1 * 0.06 + speck * 0.065
+                    bump_v = 0.5 + h1 * 0.22 + speck * 0.22
+                    r_mod = speck * 0.08
+                elif style == "foliage":
+                    dapple = math.sin(ang_u * 3.0 + ang_v * 2.0) * math.cos(ang_u * 2.0 - ang_v * 3.0)
+                    grain = dapple * 0.10 + (0.5 - v_norm) * 0.06 + h2 * 0.03
+                    bump_v = 0.5 + dapple * 0.26
+                    r_mod = -dapple * 0.06
+                elif style == "metal":
+                    brush = math.sin(ang_u * 9.0) * 0.05 + (0.5 - v_norm) * 0.12
+                    grain = brush + h1 * 0.04
+                    bump_v = 0.5 + math.sin(ang_u * 9.0) * 0.12
+                    r_mod = -0.05 * math.cos(ang_v * 2.0)
+                elif style == "water":
+                    wave = math.sin(ang_u * 3.0 + ang_v * 3.0) * 0.06 + math.cos(ang_u * 4.0 - ang_v * 2.0) * 0.04
+                    grain = wave
+                    bump_v = 0.5 + wave * 2.2
+                elif style == "cloth":
+                    weave = (math.sin(ang_u * 12.0) + math.sin(ang_v * 12.0)) * 0.018
+                    grain = weave + h1 * 0.045 + (0.5 - v_norm) * 0.05
+                    bump_v = 0.5 + weave * 2.0 + h1 * 0.1
+                elif style == "leather":
+                    grain = h1 * 0.05 + h2 * 0.04 + (0.5 - v_norm) * 0.06
+                    bump_v = 0.5 + h2 * 0.2
+                    r_mod = -0.06 * h1
+                else:
+                    grain = h1 * 0.05 + h2 * 0.025
+                    bump_v = 0.5 + h1 * 0.12
+
+                # Warm sunlit painter's tint variation (subtle warm highlights, cool shadows)
+                mult = 1.0 + grain
+                r_out = _clamp_u8(br * mult + max(0.0, grain) * 18.0)
+                g_out = _clamp_u8(bg * mult + max(0.0, grain) * 12.0)
+                b_out = _clamp_u8(bb * mult + min(0.0, grain) * -10.0)
+                r_u8 = _clamp_u8((base_r + r_mod) * 255.0)
+                b_u8 = _clamp_u8(bump_v * 255.0)
+
+                px = col * CELL_PX + lx
+                py = row * CELL_PX + ly
+                off = (py * w + px) * 4
+                albedo[off] = r_out
+                albedo[off + 1] = g_out
+                albedo[off + 2] = b_out
+                albedo[off + 3] = 255
+                rough[off] = rough[off + 1] = rough[off + 2] = r_u8
+                rough[off + 3] = 255
+                bump[off] = bump[off + 1] = bump[off + 2] = b_u8
+                bump[off + 3] = 255
+
+    _write_png_rgba(PALETTE_ATLAS_PATH, w, h, bytes(albedo))
+    _write_png_rgba(PALETTE_ROUGHNESS_PATH, w, h, bytes(rough))
+    _write_png_rgba(PALETTE_BUMP_PATH, w, h, bytes(bump))
+    _ATLAS_GENERATED_THIS_RUN = True
     return PALETTE_ATLAS_PATH
 
 
-def swatch_uv(swatch_name: str):
-    """Return exact UV center (u, v) in Blender bottom-left UV coordinates."""
+def swatch_uv_bounds(swatch_name: str):
+    """Return inset (u0, v0, u1, v1) inside a 64x64 hand-painted swatch cell (zero mipmap bleed)."""
     if swatch_name not in SWATCH_INDEX:
         raise KeyError(f"Unknown palette swatch '{swatch_name}'")
     idx = SWATCH_INDEX[swatch_name]
     col = idx % GRID_SIZE
     row = idx // GRID_SIZE
-    u = (col + 0.5) / GRID_SIZE
-    # PNG row 0 is top of image -> v near 1.0 in Blender UV space
-    v = 1.0 - (row + 0.5) / GRID_SIZE
-    return (u, v)
+    pad = 0.14 / GRID_SIZE
+    u0 = col / GRID_SIZE + pad
+    u1 = (col + 1) / GRID_SIZE - pad
+    v1 = 1.0 - row / GRID_SIZE - pad
+    v0 = 1.0 - (row + 1) / GRID_SIZE + pad
+    return (u0, v0, u1, v1)
+
+
+def swatch_uv(swatch_name: str):
+    """Return exact UV center (u, v) in Blender bottom-left UV coordinates."""
+    u0, v0, u1, v1 = swatch_uv_bounds(swatch_name)
+    return ((u0 + u1) * 0.5, (v0 + v1) * 0.5)
 
 
 def clear_scene():
@@ -291,12 +423,12 @@ def get_palette_materials():
         bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
         tex = nt.nodes.new("ShaderNodeTexImage")
         tex.image = img
-        tex.interpolation = "Closest"
+        tex.interpolation = "Linear"
 
         bsdf.inputs["Roughness"].default_value = roughness
         bsdf.inputs["Metallic"].default_value = metallic
         if "Specular IOR Level" in bsdf.inputs:
-            bsdf.inputs["Specular IOR Level"].default_value = 0.12 if alpha >= 1.0 else 0.45
+            bsdf.inputs["Specular IOR Level"].default_value = 0.28 if alpha >= 1.0 else 0.55
         if emission > 0.0:
             nt.links.new(tex.outputs["Color"], bsdf.inputs["Emission Color"])
             bsdf.inputs["Emission Strength"].default_value = emission
@@ -316,17 +448,107 @@ def get_palette_materials():
 
 
 # ---------------------------------------------------------------------------
-# BMesh Flat-Shaded Low-Poly Construction Helpers
+# BMesh Stylized Smooth-Shaded Construction Helpers (v2.1.0 Hand-Painted PBR)
 # ---------------------------------------------------------------------------
 
-def _tag_faces(bm, faces, swatch_name: str, mat_idx: int = 0):
+def _tag_faces(bm, faces, swatch_name: str, mat_idx: int = 0, smooth: bool = True):
+    """Box-project local UVs cleanly inside the swatch's 64x64 painterly tile."""
     uv_layer = bm.loops.layers.uv.verify()
-    uv = swatch_uv(swatch_name)
+    u0, v0, u1, v1 = swatch_uv_bounds(swatch_name)
+    du = u1 - u0
+    dv = v1 - v0
     for f in faces:
-        f.smooth = False
+        f.smooth = smooth
         f.material_index = mat_idx
+        n = f.normal
+        ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
         for loop in f.loops:
-            loop[uv_layer].uv = uv
+            co = loop.vert.co
+            if az >= ax and az >= ay:
+                lu, lv = co.x * 0.55, co.y * 0.55
+            elif ax >= ay:
+                lu, lv = co.y * 0.55, co.z * 0.55
+            else:
+                lu, lv = co.x * 0.55, co.z * 0.55
+            # Triangle-wave fold [0..1] so painterly tile repeats smoothly with zero hard UV seam
+            fu = abs((lu % 2.0) - 1.0)
+            fv = abs((lv % 2.0) - 1.0)
+            loop[uv_layer].uv = (u0 + fu * du, v0 + fv * dv)
+
+
+def add_uv_sphere(
+    bm,
+    u_segments=14,
+    v_rings=10,
+    radius=1.0,
+    scale=(1, 1, 1),
+    center=(0, 0, 0),
+    rot=(0, 0, 0),
+    swatch="skin_warm",
+    mat_idx=0,
+):
+    """Smooth sculpted stylized sphere/ovoid for organic heads, limbs, joints, and canopies."""
+    res = bmesh.ops.create_uvsphere(bm, u_segments=u_segments, v_segments=v_rings, radius=radius)
+    verts = res["verts"]
+    mat = (
+        Matrix.Translation(Vector(center))
+        @ Euler(rot, "XYZ").to_matrix().to_4x4()
+        @ Matrix.Diagonal((scale[0], scale[1], scale[2], 1.0))
+    )
+    bmesh.ops.transform(bm, matrix=mat, verts=verts)
+    faces = list({f for v in verts for f in v.link_faces})
+    bmesh.ops.recalc_face_normals(bm, faces=faces)
+    _tag_faces(bm, faces, swatch, mat_idx, smooth=True)
+    return verts, faces
+
+
+def add_capsule(
+    bm,
+    p0,
+    p1,
+    r0,
+    r1=None,
+    segments=10,
+    swatch="skin_warm",
+    mat_idx=0,
+):
+    """Smooth tapered stylized limb/trunk capsule with rounded end joints."""
+    if r1 is None:
+        r1 = r0
+    v0 = Vector(p0)
+    v1 = Vector(p1)
+    diff = v1 - v0
+    length = diff.length
+    if length < 1e-5:
+        return [], []
+    all_verts = []
+    all_faces = []
+    mid = (v0 + v1) * 0.5
+    quat = Vector((0, 0, 1)).rotation_difference(diff.normalized())
+    mat = Matrix.Translation(mid) @ quat.to_matrix().to_4x4()
+    res = bmesh.ops.create_cone(
+        bm,
+        cap_ends=True,
+        cap_tris=True,
+        segments=segments,
+        radius1=r0,
+        radius2=r1,
+        depth=length,
+        matrix=mat,
+    )
+    vs = res["verts"]
+    fs = list({f for v in vs for f in v.link_faces})
+    all_verts.extend(vs)
+    all_faces.extend(fs)
+    for center_pt, rad in ((v0, r0 * 0.98), (v1, r1 * 0.98)):
+        s_res = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=rad)
+        bmesh.ops.translate(bm, verts=s_res["verts"], vec=center_pt)
+        all_verts.extend(s_res["verts"])
+        all_faces.extend(list({f for v in s_res["verts"] for f in v.link_faces}))
+    all_faces = list(set(all_faces))
+    bmesh.ops.recalc_face_normals(bm, faces=all_faces)
+    _tag_faces(bm, all_faces, swatch, mat_idx, smooth=True)
+    return all_verts, all_faces
 
 
 def add_box(bm, size=(1, 1, 1), center=(0, 0, 0), rot=(0, 0, 0), swatch="wood_cedar_warm", mat_idx=0, taper_top=1.0):
@@ -407,21 +629,18 @@ def add_icosphere(
     faces = list({f for v in verts for f in v.link_faces})
     if top_swatch or bottom_swatch:
         bmesh.ops.recalc_face_normals(bm, faces=faces)
-        uv_layer = bm.loops.layers.uv.verify()
         for f in faces:
-            f.smooth = False
-            f.material_index = mat_idx
             nz = f.normal.z
             if top_swatch and nz > 0.35:
-                uv = swatch_uv(top_swatch)
+                sw = top_swatch
             elif bottom_swatch and nz < -0.25:
-                uv = swatch_uv(bottom_swatch)
+                sw = bottom_swatch
             else:
-                uv = swatch_uv(swatch)
-            for loop in f.loops:
-                loop[uv_layer].uv = uv
+                sw = swatch
+            _tag_faces(bm, [f], sw, mat_idx, smooth=True)
     else:
-        _tag_faces(bm, faces, swatch, mat_idx)
+        bmesh.ops.recalc_face_normals(bm, faces=faces)
+        _tag_faces(bm, faces, swatch, mat_idx, smooth=True)
     return verts, faces
 
 
@@ -487,12 +706,25 @@ def finalize_bmesh_to_object(
     center_xy: bool = False,
     use_emissive: bool = False,
     use_glass: bool = False,
+    crease_deg: float = 42.0,
+    smooth: bool = True,
 ):
     """
-    Triangulate bmesh, enforce strict flat shading, optionally ground bottom at Z=0,
-    attach shared palette materials, and link into the active scene.
+    Finalize sculpted stylized mesh: recalc normals, split sharp architectural creases (>42 deg)
+    so rounded surfaces stay smooth while roofs/timbers/blades stay crisp, ground at Z=0,
+    and attach shared painterly PBR materials.
     """
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+
+    # Split sharp edges above crease threshold so smooth shading looks crisp & sculpted!
+    crease_rad = math.radians(crease_deg)
+    sharp_edges = [
+        e for e in bm.edges
+        if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > crease_rad
+    ]
+    if sharp_edges:
+        bmesh.ops.split_edges(bm, edges=sharp_edges)
+
     bmesh.ops.triangulate(bm, faces=bm.faces)
 
     if len(bm.verts) > 0 and (ground_origin or center_xy):
@@ -506,15 +738,14 @@ def finalize_bmesh_to_object(
             bmesh.ops.translate(bm, verts=bm.verts, vec=Vector((dx, dy, dz)))
 
     for f in bm.faces:
-        f.smooth = False
+        f.smooth = smooth
 
     mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
     bm.free()
 
-    # Strictly disable smooth shading on every polygon
     if len(mesh.polygons) > 0:
-        mesh.polygons.foreach_set("use_smooth", [False] * len(mesh.polygons))
+        mesh.polygons.foreach_set("use_smooth", [smooth] * len(mesh.polygons))
     mesh.update()
 
     mat_matte, mat_emissive, mat_glass = get_palette_materials()
@@ -554,7 +785,7 @@ def export_objects_to_glb(objects, category: str, filename: str, has_armature: b
         export_texcoords=True,
         export_tangents=False,
         export_materials="EXPORT",
-        export_image_format="AUTO",
+        export_image_format="NONE",
         export_animations=has_armature,
         export_skins=has_armature,
         export_def_bones=False,

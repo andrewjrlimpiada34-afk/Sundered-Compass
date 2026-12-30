@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { assets } from '../../core/assets.js';
 import { WorldCollision } from '../collision.js';
 import { TerrainGrounder, createContactShadow, createQuestDiamondTexture } from '../terrainUtils.js';
+import { getBiomeTerrainTextures, getStylizedWaterTexture } from '../../rendering/stylizedTextures.js';
 
 function createQuestMarkerTexture(symbol) {
   return createQuestDiamondTexture(symbol);
@@ -279,40 +280,33 @@ export class SolisCayMap {
 
   _buildArchipelagoTerrain() {
     const size = 186;
-    const segs = 78;
+    const segs = 92;
     const geo = new THREE.PlaneGeometry(size, size, segs, segs);
     geo.rotateX(-Math.PI / 2);
 
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
-      let x = pos.getX(i);
-      let z = pos.getZ(i);
-      if (Math.abs(x) < size * 0.48 && Math.abs(z) < size * 0.48) {
-        x += Math.sin(x * 1.13 + z * 0.91) * 0.35;
-        z += Math.cos(x * 0.87 - z * 1.09) * 0.35;
-      }
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
       pos.setXYZ(i, x, this.getTerrainHeight(x, z), z);
     }
+    geo.computeVertexNormals();
 
-    const flatGeo = geo.toNonIndexed();
-    geo.dispose();
-    flatGeo.computeVertexNormals();
-
-    const fPos = flatGeo.attributes.position;
-    const fNorm = flatGeo.attributes.normal;
+    const fPos = geo.attributes.position;
+    const fNorm = geo.attributes.normal;
     const colors = new Float32Array(fPos.count * 3);
 
-    const cDeepBed = new THREE.Color('#153363');
-    const cShallowSand = new THREE.Color('#E8C99B');
-    const cBiscuitSand = new THREE.Color('#F7D7A0');
-    const cPalmGrass = new THREE.Color('#B8CF65');
-    const cSeaGrape = new THREE.Color('#4D9668');
-    const cCoralBluff = new THREE.Color('#E6996E');
-    const cCliffPlum = new THREE.Color('#8E545F');
+    const cDeepBed = new THREE.Color('#183B6E');
+    const cShallowSand = new THREE.Color('#EDD1A5');
+    const cBiscuitSand = new THREE.Color('#FBE0AC');
+    const cPalmGrass = new THREE.Color('#BED66E');
+    const cSeaGrape = new THREE.Color('#54A070');
+    const cCoralBluff = new THREE.Color('#EA9F75');
+    const cCliffPlum = new THREE.Color('#965C68');
     const tmp = new THREE.Color();
 
-    for (let i = 0; i < fPos.count; i += 3) {
-      const cy = (fPos.getY(i) + fPos.getY(i + 1) + fPos.getY(i + 2)) / 3;
+    for (let i = 0; i < fPos.count; i++) {
+      const cy = fPos.getY(i);
       const ny = fNorm.getY(i);
       const nx = fNorm.getX(i);
 
@@ -328,28 +322,30 @@ export class SolisCayMap {
         tmp.copy(cy > 4.2 ? cCoralBluff : nx > 0 ? cPalmGrass : cSeaGrape);
       }
 
-      for (let k = 0; k < 3; k++) {
-        colors[(i + k) * 3] = tmp.r;
-        colors[(i + k) * 3 + 1] = tmp.g;
-        colors[(i + k) * 3 + 2] = tmp.b;
-      }
+      colors[i * 3] = tmp.r;
+      colors[i * 3 + 1] = tmp.g;
+      colors[i * 3 + 2] = tmp.b;
     }
 
-    flatGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    const texSet = getBiomeTerrainTextures('sand');
     const mat = new THREE.MeshStandardMaterial({
       vertexColors: true,
-      flatShading: true,
-      roughness: 0.9,
+      map: texSet.map,
+      bumpMap: texSet.bumpMap,
+      bumpScale: 0.11,
+      flatShading: false,
+      roughness: 0.88,
       metalness: 0.0,
     });
-    this.terrainMesh = new THREE.Mesh(flatGeo, mat);
+    this.terrainMesh = new THREE.Mesh(geo, mat);
     this.terrainMesh.receiveShadow = true;
     this.root.add(this.terrainMesh);
     this.grounder = new TerrainGrounder(this.terrainMesh, (x, z) => this._analyticalTerrainHeight(x, z));
   }
 
   _buildOceanWater() {
-    const geo = new THREE.PlaneGeometry(240, 240, 52, 52);
+    const geo = new THREE.PlaneGeometry(240, 240, 56, 56);
     geo.rotateX(-Math.PI / 2);
 
     const pos = geo.attributes.position;
@@ -373,11 +369,17 @@ export class SolisCayMap {
     }
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
+    this._waterRippleTex = getStylizedWaterTexture().clone();
+    this._waterRippleTex.needsUpdate = true;
+    this._waterRippleTex.repeat.set(22, 22);
+
     this.waterMaterial = new THREE.MeshStandardMaterial({
       vertexColors: true,
-      flatShading: true,
-      roughness: 0.16,
-      metalness: 0.18,
+      bumpMap: this._waterRippleTex,
+      bumpScale: 0.22,
+      flatShading: false,
+      roughness: 0.14,
+      metalness: 0.20,
       transparent: true,
       opacity: 0.86,
     });
@@ -1234,6 +1236,10 @@ export class SolisCayMap {
       }
       pos.needsUpdate = true;
       if (this._qualityConfig.waterHighDetail) this.waterMesh.geometry.computeVertexNormals();
+      if (this._waterRippleTex) {
+        this._waterRippleTex.offset.x = (elapsed * 0.05) % 1;
+        this._waterRippleTex.offset.y = (elapsed * 0.08) % 1;
+      }
     }
 
     if (this.skiff.mesh && !this.skiff.occupied) {

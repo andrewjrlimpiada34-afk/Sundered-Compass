@@ -17,6 +17,7 @@ import { PlayerController } from './world/player.js';
 import { CombatSystem } from './world/combatSystem.js';
 import { AbilitySystem } from './world/abilitySystem.js';
 import { RustUIBridge } from './ui/rustUiBridge.js';
+import { IntroCinematic } from './ui/introCinematic.js';
 import { ClocktowerChimePuzzle } from './ui/chimePuzzle.js';
 import { MirrorSunPuzzle } from './ui/mirrorPuzzle.js';
 import { SundialShadowPuzzle } from './ui/sundialPuzzle.js';
@@ -46,6 +47,7 @@ async function bootstrap() {
   const abilities = new AbilitySystem(gameScene.scene, gameState, { combat, sfx, voices });
 
   let ui = null;
+  let intro = null;
   let chimePuzzle = null;
   let mirrorPuzzle = null;
   let sundialPuzzle = null;
@@ -129,6 +131,15 @@ async function bootstrap() {
       sound.unlock();
       voices.playAbilityCallout(avatarId);
     },
+    onSelectHeroVoice: (avatarId) => {
+      sound.unlock();
+      voices.playHeroGreeting(avatarId);
+    },
+    onReplayIntro: () => {
+      sound.unlock();
+      gameState.setScreen('title');
+      intro?.play();
+    },
     onOpenWaystones: () => {
       const world = getActiveWorld();
       if (typeof world?.getWaystoneTravelList === 'function') {
@@ -151,6 +162,14 @@ async function bootstrap() {
   mirrorPuzzle = new MirrorSunPuzzle(uiRoot, gameState, sfx);
   sundialPuzzle = new SundialShadowPuzzle(uiRoot, gameState, sfx);
   astrolabePuzzle = new AstrolabePuzzle(uiRoot, gameState, sfx);
+  intro = new IntroCinematic(uiRoot, {
+    sound,
+    sfx,
+    voices,
+    onComplete: () => {
+      gameState.setScreen('title');
+    },
+  });
 
   // Wire GraphicsQualityManager & milestone audio hooks
   graphics.onQualityChange((cfg) => {
@@ -401,9 +420,13 @@ async function bootstrap() {
 
   loop.start();
 
+  // Play the animated Grand Compass logo & skippable 4-scene Story Clip before Title Page!
+  intro.play();
+
   // Expose lightweight runtime handle for verification & debugging
   window.__sunderedCompass = {
     rust: rustEngine,
+    intro,
     state: gameState,
     atmosphere,
     combat,
