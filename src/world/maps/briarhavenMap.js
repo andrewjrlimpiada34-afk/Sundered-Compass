@@ -1,34 +1,10 @@
 import * as THREE from 'three';
 import { assets } from '../../core/assets.js';
 import { WorldCollision } from '../collision.js';
-import { TerrainGrounder, createContactShadow } from '../terrainUtils.js';
+import { TerrainGrounder, createContactShadow, createQuestDiamondTexture } from '../terrainUtils.js';
 
 function createQuestMarkerTexture(symbol) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 96;
-  canvas.height = 96;
-  const ctx = canvas.getContext('2d');
-
-  // Low-poly diamond emblem
-  ctx.save();
-  ctx.translate(48, 48);
-  ctx.rotate(Math.PI / 4);
-  ctx.fillStyle = symbol === '!' ? '#FFD15C' : '#66E6DB';
-  ctx.strokeStyle = '#07215A';
-  ctx.lineWidth = 7;
-  ctx.fillRect(-26, -26, 52, 52);
-  ctx.strokeRect(-26, -26, 52, 52);
-  ctx.restore();
-
-  ctx.fillStyle = '#07215A';
-  ctx.font = '900 44px Trebuchet MS, system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(symbol, 48, 51);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return createQuestDiamondTexture(symbol);
 }
 
 /**

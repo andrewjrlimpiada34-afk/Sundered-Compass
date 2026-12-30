@@ -29,7 +29,11 @@ if (!hasCmd('cargo') || !hasCmd('rustc')) {
 execSync('npx tauri build --bundles nsis,msi', { cwd: PROJECT_DIR, stdio: 'inherit' });
 
 fs.mkdirSync(OUT_PC_DIR, { recursive: true });
-const bundleRoot = path.join(PROJECT_DIR, 'src-tauri', 'target', 'release', 'bundle');
+const candidateRoots = [
+  path.join(PROJECT_DIR, 'target', 'release', 'bundle'),
+  path.join(PROJECT_DIR, 'src-tauri', 'target', 'release', 'bundle'),
+];
+const bundleRoot = candidateRoots.find((dir) => fs.existsSync(dir)) || candidateRoots[0];
 const copied = [];
 
 for (const sub of ['nsis', 'msi']) {

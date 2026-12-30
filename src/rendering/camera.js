@@ -22,6 +22,8 @@ export class ThirdPersonCamera {
     this._currentPos = new THREE.Vector3(6, 6, 22);
     this._titlePos = new THREE.Vector3();
     this._titleAngle = 0.25;
+    this._dlgCamPos = new THREE.Vector3();
+    this._dlgLookAt = new THREE.Vector3();
   }
 
   setAspect(width, height) {
@@ -51,10 +53,46 @@ export class ThirdPersonCamera {
     return (deg + 360) % 360;
   }
 
-  update(dt, { mode, targetPos, isSprinting, input, getGroundHeight, isUnderwater = false, cinematicOverride = null }) {
+  update(dt, { mode, targetPos, isSprinting, input, getGroundHeight, isUnderwater = false, cinematicOverride = null, dialogueFocus = null }) {
     if (cinematicOverride?.active) {
       this.camera.position.lerp(cinematicOverride.cameraPos, Math.min(1, dt * 4.5));
       this.camera.lookAt(cinematicOverride.cameraTarget);
+      return;
+    }
+
+    // Picture-2 Cinematic NPC Dialogue Framing: gently sweeps into an over-the-shoulder two-shot!
+    if (dialogueFocus?.active && targetPos) {
+      const fx = dialogueFocus.npcPos?.x ?? targetPos.x;
+      const fy = (dialogueFocus.npcPos?.y ?? targetPos.y) + 1.48;
+      const fz = dialogueFocus.npcPos?.z ?? targetPos.z;
+      const dx = fx - targetPos.x;
+      const dz = fz - targetPos.z;
+      const len = Math.hypot(dx, dz) || 1;
+      const nx = dx / len;
+      const nz = dz / len;
+      // Offset camera slightly over Wayfarer's right shoulder looking past them toward the NPC
+      const rx = -nz;
+      const rz = nx;
+      this._dlgCamPos.set(
+        targetPos.x - nx * 2.55 + rx * 1.45,
+        targetPos.y + 1.85,
+        targetPos.z - nz * 2.55 + rz * 1.45
+      );
+      if (getGroundHeight) {
+        const gh = getGroundHeight(this._dlgCamPos.x, this._dlgCamPos.z);
+        if (this._dlgCamPos.y < gh + 0.85) this._dlgCamPos.y = gh + 0.85;
+      }
+      this._dlgLookAt.set(
+        targetPos.x * 0.35 + fx * 0.65,
+        (targetPos.y + 1.42) * 0.35 + fy * 0.65,
+        targetPos.z * 0.35 + fz * 0.65
+      );
+      this._currentPos.lerp(this._dlgCamPos, 1 - Math.exp(-6.5 * dt));
+      this._currentPivot.lerp(this._dlgLookAt, 1 - Math.exp(-7.5 * dt));
+      this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, 48, Math.min(1, dt * 5));
+      this.camera.updateProjectionMatrix();
+      this.camera.position.copy(this._currentPos);
+      this.camera.lookAt(this._currentPivot);
       return;
     }
 

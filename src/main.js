@@ -1,6 +1,7 @@
 import './ui/styles.css';
 import { GameLoop } from './core/loop.js';
-import { gameState } from './core/state.js';
+import { gameState, detectIsMobileDevice } from './core/state.js';
+import { rustEngine } from './core/rustEngine.js';
 import { InputManager } from './core/input.js';
 import { SoundManager } from './audio/sound.js';
 import { AmbienceManager } from './audio/ambience.js';
@@ -15,7 +16,7 @@ import { WorldManager } from './world/worldManager.js';
 import { PlayerController } from './world/player.js';
 import { CombatSystem } from './world/combatSystem.js';
 import { AbilitySystem } from './world/abilitySystem.js';
-import { UIManager } from './ui/uiManager.js';
+import { RustUIBridge } from './ui/rustUiBridge.js';
 import { ClocktowerChimePuzzle } from './ui/chimePuzzle.js';
 import { MirrorSunPuzzle } from './ui/mirrorPuzzle.js';
 import { SundialShadowPuzzle } from './ui/sundialPuzzle.js';
@@ -25,6 +26,9 @@ import { PlatformBridge } from './platform/platform.js';
 async function bootstrap() {
   const canvas = document.getElementById('game-canvas');
   const uiRoot = document.getElementById('ui-root');
+
+  // Initialize compiled Rust/WASM Core & Cinematic UI Engine FIRST!
+  await rustEngine.init(detectIsMobileDevice(), gameState.data);
 
   const loop = new GameLoop();
   const input = new InputManager(canvas, gameState);
@@ -65,14 +69,17 @@ async function bootstrap() {
   const anyPuzzleOpen = () =>
     Boolean(chimePuzzle?.isOpen || mirrorPuzzle?.isOpen || sundialPuzzle?.isOpen || astrolabePuzzle?.isOpen);
 
+  let activeDialogueNpcPos = null;
   const handleInteract = () => {
     if (gameState.runtime.screen !== 'playing' || anyPuzzleOpen()) return;
     if (gameState.runtime.dialogue) {
+      activeDialogueNpcPos = null;
       gameState.setDialogue(null);
       return;
     }
     const prompt = gameState.runtime.interactionPrompt;
     if (prompt?.target) {
+      activeDialogueNpcPos = prompt.target.position || null;
       player.triggerInteractAnim();
       prompt.target.onInteract?.();
     } else {
@@ -98,8 +105,9 @@ async function bootstrap() {
     await combat.loadForMap(mapId, worldManager.currentWorld);
   };
 
-  ui = new UIManager(uiRoot, gameState, input, {
+  ui = new RustUIBridge(uiRoot, gameState, input, {
     sfx,
+    platform,
     onEmbark: () => {
       sound.unlock();
       player.applyAppearance();
@@ -110,6 +118,13 @@ async function bootstrap() {
     onInteractClick: handleInteract,
     onAttackClick: handleAttack,
     onAbilityClick: handleAbility,
+    onCompassPulse: () => {
+      if (gameState.runtime.screen === 'playing') {
+        sfx.playCompassPulse(player.position);
+        getActiveWorld()?.spawnPulseRing(player.position, '#FFD15C');
+        gameState.showToast('Compass Pulse: Follow the golden diamond on your compass ribbon.');
+      }
+    },
     onPreviewVoice: (avatarId) => {
       sound.unlock();
       voices.playAbilityCallout(avatarId);
@@ -171,7 +186,7 @@ async function bootstrap() {
       ui.touchEditor.close(false);
       return;
     }
-    const confirmQuit = uiRoot.querySelector('#modal-confirm-quit');
+    const confirmQuit = uiRoot.querySelector('#modal-quit-confirm');
     if (confirmQuit && !confirmQuit.classList.contains('hidden')) {
       confirmQuit.classList.add('hidden');
       return;
@@ -195,25 +210,26 @@ async function bootstrap() {
     const waystoneModal = uiRoot.querySelector('#modal-waystones');
     if (waystoneModal && !waystoneModal.classList.contains('hidden')) {
       waystoneModal.classList.add('hidden');
-      ui?._syncTouchOverlayVisibility();
+      ui?._syncTouchControlsVisibility();
       return;
     }
     const finaleModal = uiRoot.querySelector('#modal-finale-credits');
     if (finaleModal && !finaleModal.classList.contains('hidden')) {
       finaleModal.classList.add('hidden');
-      ui?._syncTouchOverlayVisibility();
+      ui?._syncTouchControlsVisibility();
       return;
     }
     if (s === 'playing') {
       if (gameState.runtime.dialogue) {
+        activeDialogueNpcPos = null;
         gameState.setDialogue(null);
       } else if (gameState.runtime.questLogOpen) {
         gameState.toggleQuestLog(false);
       } else {
-        gameState.setScreen('paused');
+        ui?.openSettingsFrom('playing');
       }
     } else if (s === 'paused') {
-      gameState.setScreen(ui?._pauseReturnScreen || 'playing');
+      gameState.setScreen(ui?._returnScreenAfterPause || 'playing');
     } else if (s === 'avatar' || s === 'worldmap') {
       gameState.setScreen('title');
     }
@@ -277,11 +293,10 @@ async function bootstrap() {
   window.addEventListener('resize', handleResize);
   handleResize();
 
-  // FPS telemetry callback
+  // FPS telemetry callback (read cleanly inside Rust dirty-checked update_hud_frame!)
   loop.onFpsUpdate = (fps, ms) => {
     gameState.runtime.fps = fps;
     gameState.runtime.frameTimeMs = ms;
-    ui.updateFpsReadout(fps, ms);
   };
 
   // Main fixed/clamped update & render tick (skips 3D render while full-screen modal pauses play to save mobile battery/heat!)
@@ -335,6 +350,7 @@ async function bootstrap() {
         isUnderwater: isSubmerged,
       });
       gameScene.update(dt, elapsed, player.position);
+      const dlgActive = Boolean(isPlaying && gameState.runtime.dialogue);
       cameraController.update(dt, {
         mode: isPlaying ? 'playing' : 'title',
         targetPos: player.position,
@@ -343,6 +359,7 @@ async function bootstrap() {
         getGroundHeight: (x, z) => world.getWalkableHeight(x, z),
         isUnderwater: Boolean(world.isUnderwaterMap),
         cinematicOverride: world.finale?.active ? world.finale : null,
+        dialogueFocus: dlgActive ? { active: true, npcPos: activeDialogueNpcPos } : null,
       });
 
       // Subtle camera micro-shake during Ironpeak Rockfall Tremors
@@ -352,26 +369,21 @@ async function bootstrap() {
         cameraController.camera.position.y += (Math.random() - 0.5) * s;
       }
 
-      // Compute relative bearing to active quest objective for HUD compass
+      // Feed live state directly into Rust Cinematic HUD (Picture-2 Compass Ribbon + Gauges + Prompts!)
       const objPos = world.getTrackedObjectivePosition();
-      if (objPos) {
-        const dx = objPos.x - player.position.x;
-        const dz = objPos.z - player.position.z;
-        const distMeters = Math.hypot(dx, dz);
-        const worldDeg = ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360;
-        const camDeg = cameraController.getCompassHeadingDeg();
-        let relDeg = worldDeg - camDeg;
-        while (relDeg > 180) relDeg -= 360;
-        while (relDeg < -180) relDeg += 360;
-        gameState.updateHud({ objectiveBearing: { relDeg, distMeters } });
-      } else {
-        gameState.updateHud({ objectiveBearing: null });
+      const camDeg = cameraController.getCompassHeadingDeg();
+      gameState.runtime.atmosphereHud = atmosphere.getHudTelemetry(isSubmerged);
+      if (isPlaying) {
+        ui.updateHudFrame({
+          headingDeg: camDeg,
+          playerPos: player.position,
+          objectiveTarget: objPos,
+          isUnderwater: isSubmerged,
+          isAlpine: activeMap?.id === 'map_02_ironpeak' || player.position.y >= 14.5,
+        });
       }
 
       // Spatial 3D audio listener sync, crossfading biome ambience & gentle acoustic cues
-      gameState.updateHud({
-        atmosphereHud: atmosphere.getHudTelemetry(isSubmerged),
-      });
       sound.updateListener(cameraController.camera);
       ambience.update(dt, elapsed, {
         playerPos: player.position,
@@ -391,6 +403,7 @@ async function bootstrap() {
 
   // Expose lightweight runtime handle for verification & debugging
   window.__sunderedCompass = {
+    rust: rustEngine,
     state: gameState,
     atmosphere,
     combat,

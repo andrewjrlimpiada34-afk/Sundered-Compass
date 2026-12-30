@@ -1,13 +1,11 @@
 import * as THREE from 'three';
+import { rustEngine } from '../core/rustEngine.js';
 
 /**
- * O(1) Spatial-Grid Barycentric Ground Sampler for Flat-Shaded Low-Poly Terrain Meshes.
- * Solves the root cause of floating NPCs, wildlife, and props:
- *   - Procedural maps build coarse (~2.2m), X/Z-jittered non-indexed terrain meshes.
- *   - Analytical getTerrainHeight(x, z) diverges from the rendered triangle surface by up to 0.7m+
- *     on embankments, riverbanks, cliffs, and hills.
- *   - TerrainGrounder indexes the ACTUAL rendered triangles into a 2D uniform grid once on map load
- *     (<4ms) and performs zero-allocation exact barycentric (y, normalY) sampling in O(1) time.
+ * O(1) Spatial-Grid Barycentric Ground Sampler (Accelerated by Rust `sundered-core::terrain`!).
+ * Uploads rendered low-poly terrain geometry once on map load into compiled Rust/WASM
+ * for ultra-fast, zero-GC barycentric height & slope sampling, with a seamless pure-JS
+ * fallback for headless verification scripts.
  */
 export class TerrainGrounder {
   constructor(terrainMesh, fallbackHeightFn = null, { cellSize = 4.0 } = {}) {
@@ -19,10 +17,30 @@ export class TerrainGrounder {
     this.rows = 0;
     this.triData = null; // Flat Float32Array: 10 floats per tri [ax,ay,az, bx,by,bz, cx,cy,cz, ny]
     this.cells = null;
+    this._useRust = false;
 
     if (terrainMesh?.geometry) {
       this._buildFromGeometry(terrainMesh.geometry, terrainMesh.position);
+      this._syncToRust(terrainMesh.geometry, terrainMesh.position);
     }
+  }
+
+  _syncToRust(geo, offset = null) {
+    if (!rustEngine.ready || !rustEngine.engine) return;
+    const pos = geo.attributes.position;
+    if (!pos?.array) return;
+    const positions = pos.array instanceof Float32Array ? pos.array : new Float32Array(pos.array);
+    const idxAttr = geo.index;
+    const indices = idxAttr?.array
+      ? idxAttr.array instanceof Uint32Array
+        ? idxAttr.array
+        : new Uint32Array(idxAttr.array)
+      : new Uint32Array(0);
+    const ox = offset ? offset.x : 0;
+    const oy = offset ? offset.y : 0;
+    const oz = offset ? offset.z : 0;
+    const count = rustEngine.engine.load_terrain_mesh(positions, indices, ox, oy, oz, this.cellSize);
+    this._useRust = count > 0;
   }
 
   _buildFromGeometry(geo, offset = null) {
@@ -222,8 +240,77 @@ export class TerrainGrounder {
   }
 
   sampleHeight(x, z) {
+    if (this._useRust && rustEngine.engine) {
+      const fb = this.fallbackHeightFn ? this.fallbackHeightFn(x, z) : 0;
+      return rustEngine.engine.sample_terrain_y(x, z, fb);
+    }
     return this.sampleSurface(x, z, this._scratch || (this._scratch = { y: 0, normalY: 1, hit: false })).y;
   }
+}
+
+/**
+ * Picture-2 Glowing Faceted Golden Diamond Quest Marker Texture ('!' or '?').
+ */
+export function createQuestDiamondTexture(symbol = '!', accentHex = null) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  const isExclaim = symbol === '!';
+  const fill = accentHex || (isExclaim ? '#F6C453' : '#66E6DB');
+  const hi = isExclaim ? '#FFF3C4' : '#C8FFF8';
+
+  // Soft radiant halo behind diamond
+  const grad = ctx.createRadialGradient(64, 64, 10, 64, 64, 60);
+  grad.addColorStop(0, isExclaim ? 'rgba(255, 224, 128, 0.72)' : 'rgba(102, 230, 219, 0.72)');
+  grad.addColorStop(0.55, isExclaim ? 'rgba(243, 186, 66, 0.28)' : 'rgba(76, 209, 200, 0.25)');
+  grad.addColorStop(1, 'rgba(243, 186, 66, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 128);
+
+  // Outer translucent gold diamond frame
+  ctx.beginPath();
+  ctx.moveTo(64, 12);
+  ctx.lineTo(116, 64);
+  ctx.lineTo(64, 116);
+  ctx.lineTo(12, 64);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(14, 34, 62, 0.76)';
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = hi;
+  ctx.stroke();
+
+  // Inner faceted diamond fill
+  ctx.beginPath();
+  ctx.moveTo(64, 22);
+  ctx.lineTo(106, 64);
+  ctx.lineTo(64, 106);
+  ctx.lineTo(22, 64);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+
+  // Sunlit top facet highlight
+  ctx.beginPath();
+  ctx.moveTo(64, 22);
+  ctx.lineTo(106, 64);
+  ctx.lineTo(64, 64);
+  ctx.lineTo(22, 64);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255, 252, 232, 0.34)';
+  ctx.fill();
+
+  // Crisp symbol
+  ctx.fillStyle = '#0D2240';
+  ctx.font = '900 54px Georgia, Trebuchet MS, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(symbol, 64, 67);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 // --- Shared Low-Poly Grounded Contact Shadow Disc (Zero Texture, 1 Geo + 1 Mat!) ---

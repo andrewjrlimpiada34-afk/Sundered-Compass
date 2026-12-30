@@ -1,0 +1,19 @@
+[package]
+name = "sundered-wasm"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+description = "Unified Rust/WASM engine & Cinematic UI bridge for The Sundered Compass."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+sundered-core = { path = "../sundered-core" }
+sundered-ui = { path = "../sundered-ui" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+wasm-bindgen = "0.2"
+
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = ["-Os", "--enable-bulk-memory", "--enable-nontrapping-float-to-int"]

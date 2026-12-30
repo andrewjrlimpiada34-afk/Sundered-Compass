@@ -27,9 +27,29 @@ export class PlatformBridge {
       }
     });
 
+    // 1b. Query native Rust Tauri system profile when on desktop
+    if (this.isTauri) {
+      try {
+        const { invoke } = await import('@tauri-apps/api/core');
+        this.desktopProfile = await invoke('get_system_profile');
+      } catch {
+        // ignore if command unavailable
+      }
+    }
+
     // 2. Android Capacitor native hooks
     if (this.isAndroid) {
       await this._initAndroidNative();
+    }
+  }
+
+  async backupSaveNative(saveJson) {
+    if (!this.isTauri) return null;
+    try {
+      const { invoke } = await import('@tauri-apps/api/core');
+      return await invoke('validate_and_backup_save', { saveJson });
+    } catch {
+      return null;
     }
   }
 

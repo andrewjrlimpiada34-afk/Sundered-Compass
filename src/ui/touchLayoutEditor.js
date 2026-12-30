@@ -1,14 +1,14 @@
 import { cloneTouchLayout, TOUCH_LAYOUT_PRESETS } from '../core/state.js';
-import { renderIcon } from './icons.js';
+import { rustEngine } from '../core/rustEngine.js';
 
 const CONTROL_META = [
   { id: 'stick', label: 'MOVE', shape: 'stick', hint: 'Virtual Thumbstick' },
-  { id: 'attack', label: 'ATK', icon: 'weapon_daggers', shape: 'primary', hint: 'Hero Basic Weapon Attack' },
+  { id: 'attack', label: 'ATK', icon: 'atk_swords', shape: 'primary', hint: 'Hero Basic Weapon Attack' },
   { id: 'ability', label: 'SKILL', icon: 'ability_tempest', shape: 'btn', hint: 'Hero Active Ability (Cooldown)' },
   { id: 'interact', label: 'USE', icon: 'talk', shape: 'btn', hint: 'Contextual Talk / Pick Button' },
   { id: 'jump', label: 'JUMP', icon: 'jump', shape: 'btn', hint: 'Jump / Climb / Swim Up' },
-  { id: 'sprint', label: 'SPRINT', icon: 'sprint', shape: 'btn', hint: 'Sprint Toggle' },
-  { id: 'quest', label: 'QUEST', icon: 'quest', shape: 'btn', hint: 'Wayfarer Journal' },
+  { id: 'sprint', label: 'RUN', icon: 'sprint', shape: 'btn', hint: 'Sprint Toggle' },
+  { id: 'quest', label: 'LOG', icon: 'quest', shape: 'btn', hint: 'Wayfarer Journal' },
   { id: 'dive', label: 'DIVE', icon: 'dive', shape: 'btn', hint: 'Underwater Dive Down' },
   { id: 'lamp', label: 'LAMP', icon: 'lamp_bright', shape: 'btn', hint: 'Underwater Headlamp' },
 ];
@@ -93,7 +93,7 @@ export class TouchLayoutEditor {
       node.innerHTML =
         meta.shape === 'stick'
           ? `<div class="te-stick-ring"><div class="te-stick-dot"></div><span>MOVE</span></div>`
-          : `${renderIcon(meta.icon || 'use', { size: 22 })}<span>${meta.label}</span>`;
+          : `${rustEngine.renderIcon(meta.icon || 'use', 22, false)}<span>${meta.label}</span>`;
       this._bindHandleDrag(node, meta);
       this.canvas.appendChild(node);
       this._nodeMap.set(meta.id, node);

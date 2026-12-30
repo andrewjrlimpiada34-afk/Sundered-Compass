@@ -1,12 +1,14 @@
 {
   "name": "the-sundered-compass",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "The Sundered Compass — 3D Flat-Shaded Low-Poly Adventure & Quest Game",
+  "description": "The Sundered Compass v2.0 — Rust/WASM + Three.js Cinematic 3D Low-Poly Adventure",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build:wasm": "node scripts/build-wasm.mjs",
+    "build": "npm run build:wasm && vite build",
+    "test:rust": "cargo test -p sundered-core -p sundered-ui -p sundered-wasm",
     "preview": "vite preview",
     "icons": "python scripts/generate_icons.py",
     "tauri": "tauri",

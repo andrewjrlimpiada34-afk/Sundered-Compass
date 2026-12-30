@@ -17,8 +17,11 @@ website/public/downloads/android/*.aab
 __pycache__/
 *.pyc
 
-# Tauri v2 Rust build artifacts
+# Rust / WASM & Tauri v2 build artifacts
+target/
+src/wasm/
 src-tauri/target/
+src-tauri/gen/
 
 # Capacitor Android build artifacts & release signing secrets
 android/app/build/

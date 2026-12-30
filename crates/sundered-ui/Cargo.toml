@@ -1,0 +1,24 @@
+[package]
+name = "sundered-ui"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+description = "Rust Cinematic UI engine, 52+ faceted SVG icons, Picture-1 4-Hero Selector, and Picture-2 RPG HUD for The Sundered Compass."
+
+[dependencies]
+sundered-core = { path = "../sundered-core" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"
+web-sys = { version = "0.3", features = [
+    "Window",
+    "Document",
+    "Element",
+    "HtmlElement",
+    "CssStyleDeclaration",
+    "DomTokenList",
+    "NodeList",
+    "Node",
+] }

@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/sundered-core",
+    "crates/sundered-ui",
+    "crates/sundered-wasm",
+    "src-tauri",
+]
+
+[workspace.package]
+version = "2.0.0"
+edition = "2021"
+authors = ["Wayfarer Studio"]
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+panic = "abort"

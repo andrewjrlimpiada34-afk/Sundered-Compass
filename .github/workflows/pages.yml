@@ -31,11 +31,23 @@ jobs:
           node-version: 24
           cache: npm
 
+      - name: Setup Rust stable + wasm32 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+
+      - name: Install wasm-pack
+        uses: jetli/wasm-pack-action@v0.4.0
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Build game bundle & website with embedded browser demo
+      - name: Run Rust tests & build WASM game + website demo
         run: |
+          cargo test -p sundered-core -p sundered-ui -p sundered-wasm
           npm ci
           npm run build
           npm run checksums

@@ -2348,3 +2348,1180 @@ body.mobile-perf .touch-stick-base {
     bottom: 10px;
   }
 }
+
+
+/* ============================================================================
+   v2.0.0 CINEMATIC RUST/WASM RPG UI THEME (Matches Picture 1 & Picture 2!)
+   ============================================================================ */
+
+/* Zero-cost filmic edge vignette & dialogue cinema letterbox bars */
+.cine-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(ellipse at center, transparent 62%, rgba(7, 16, 32, 0.34) 100%);
+}
+
+.cine-letterbox {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 0;
+  background: linear-gradient(180deg, rgba(6, 13, 26, 0.96), rgba(9, 19, 36, 0.92));
+  border-color: rgba(216, 184, 114, 0.45);
+  z-index: 16;
+  pointer-events: none;
+  transition: height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cine-letterbox-top {
+  top: 0;
+  border-bottom: 1px solid transparent;
+}
+
+.cine-letterbox-bot {
+  bottom: 0;
+  border-top: 1px solid transparent;
+}
+
+.cine-letterbox.active {
+  height: 5.5vh;
+  border-color: rgba(216, 184, 114, 0.42);
+}
+
+/* Shared Cinematic Gold-Beveled Buttons & Panels */
+.cine-gold-divider {
+  display: block;
+  margin: 4px auto 8px;
+  max-width: 82vw;
+  filter: drop-shadow(0 2px 6px rgba(243, 186, 66, 0.32));
+}
+
+.cine-gold-title,
+.cine-gold-heading {
+  font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #FFF7DF 0%, #F2D79B 56%, #D2A85A 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 12px rgba(5, 12, 26, 0.85));
+}
+
+.cine-gold-heading {
+  margin: 0;
+  font-size: clamp(1.35rem, 3.1vw, 2.25rem);
+  font-weight: 800;
+}
+
+.cine-panel {
+  background: linear-gradient(165deg, rgba(16, 33, 58, 0.96), rgba(10, 22, 42, 0.97));
+  border: 1.5px solid rgba(224, 194, 126, 0.65);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 244, 212, 0.12),
+    0 20px 54px rgba(3, 9, 22, 0.72);
+  border-radius: 12px;
+}
+
+.cine-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.92rem;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  border: 1.5px solid rgba(224, 194, 126, 0.65);
+  color: #FAF0CE;
+  transition: transform 0.12s ease, box-shadow 0.18s ease, filter 0.15s ease;
+}
+
+.cine-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.cine-btn:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.cine-btn-sm {
+  padding: 7px 13px;
+  font-size: 0.82rem;
+  border-radius: 8px;
+}
+
+.cine-btn-gold {
+  background: linear-gradient(180deg, #F5CA63 0%, #D99B30 100%);
+  color: #102038;
+  border-color: #FFF0BE;
+  box-shadow: 0 4px 16px rgba(243, 186, 66, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.cine-btn-navy {
+  background: linear-gradient(180deg, rgba(25, 50, 84, 0.94), rgba(14, 30, 54, 0.96));
+  color: #FAF0CE;
+  border-color: rgba(224, 194, 126, 0.58);
+  box-shadow: 0 4px 14px rgba(4, 10, 24, 0.45);
+}
+
+.cine-btn-ghost {
+  background: rgba(14, 30, 54, 0.72);
+  color: #E8DFBE;
+  border-color: rgba(224, 194, 126, 0.38);
+}
+
+.cine-btn-danger {
+  background: linear-gradient(180deg, #DC515E 0%, #A9303E 100%);
+  color: #FFF7EB;
+  border-color: rgba(255, 196, 200, 0.7);
+}
+
+.cine-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(15, 32, 58, 0.86);
+  border: 1px solid rgba(224, 194, 126, 0.5);
+  color: #FAF0CE;
+  cursor: pointer;
+}
+
+/* --- 1. CINEMATIC TITLE SCREEN (4 Bottom Anchored Buttons) --- */
+.cine-title-screen {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: clamp(22px, 5vh, 52px) 20px clamp(18px, 4vh, 36px);
+  background: radial-gradient(ellipse at 50% 28%, rgba(12, 24, 41, 0.22), rgba(7, 15, 30, 0.78) 85%);
+}
+
+.title-hero-top {
+  text-align: center;
+  max-width: 720px;
+}
+
+.title-bottom-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 780px;
+}
+
+.title-selected-pill {
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(12, 26, 48, 0.82);
+  border: 1px solid rgba(224, 194, 126, 0.45);
+  color: #F2D79B;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.title-actions-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(128px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+/* --- 2. PICTURE-1 FULL-SCREEN "CHOOSE YOUR WAYFARER" 4-HERO STAGE --- */
+.cine-wayfarer-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: radial-gradient(ellipse at 50% 42%, #132846 0%, #0C1829 60%, #07101E 100%);
+  overflow: hidden;
+  padding: 16px 22px 14px;
+}
+
+.cine-wayfarer-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  touch-action: none;
+  cursor: grab;
+}
+
+.cine-wayfarer-canvas:active {
+  cursor: grabbing;
+}
+
+.cine-wayfarer-header {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.cine-wayfarer-header button {
+  pointer-events: auto;
+}
+
+.cine-wayfarer-title-wrap {
+  text-align: center;
+  flex: 1;
+}
+
+.cine-hero-stage-grid {
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  max-width: 1220px;
+  width: 100%;
+  margin: 0 auto;
+  pointer-events: none;
+}
+
+.cine-hero-column {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  background: transparent;
+  border: none;
+  padding: 0 6px 10px;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.2s ease;
+}
+
+.cine-hero-spotlight {
+  position: absolute;
+  inset: 14% 8% 12%;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--hero-accent) 24%, transparent), transparent 68%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+
+.cine-hero-column:hover .cine-hero-spotlight,
+.cine-hero-column.selected .cine-hero-spotlight {
+  opacity: 1;
+}
+
+.cine-hero-plate {
+  text-align: center;
+  padding: 8px 16px 6px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.cine-hero-column.selected .cine-hero-plate {
+  background: rgba(12, 26, 48, 0.78);
+  border-color: rgba(243, 186, 66, 0.75);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45), 0 0 18px rgba(243, 186, 66, 0.22);
+}
+
+.cine-hero-name {
+  font-size: clamp(1.05rem, 2vw, 1.55rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #F2D79B;
+  text-shadow: 0 2px 8px rgba(4, 10, 22, 0.9);
+}
+
+.cine-hero-column.selected .cine-hero-name {
+  color: #FFF4CC;
+}
+
+.cine-hero-role {
+  font-size: clamp(0.76rem, 1.25vw, 0.96rem);
+  color: rgba(232, 223, 190, 0.85);
+  font-weight: 500;
+  margin-top: 2px;
+}
+
+.cine-wayfarer-bottom-bar {
+  position: relative;
+  z-index: 4;
+  max-width: 1220px;
+  width: 100%;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(190px, 0.95fr) minmax(300px, 1.65fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(16, 33, 58, 0.92), rgba(10, 21, 40, 0.95));
+  border: 1.5px solid rgba(224, 194, 126, 0.56);
+  box-shadow: 0 12px 32px rgba(3, 8, 20, 0.6);
+}
+
+.cine-bar-kicker {
+  font-weight: 800;
+  font-size: 0.92rem;
+  letter-spacing: 0.04em;
+}
+
+.cine-bar-perk {
+  font-size: 0.76rem;
+  color: rgba(232, 223, 190, 0.86);
+  line-height: 1.3;
+  margin-top: 2px;
+}
+
+.cine-bar-kit {
+  display: grid;
+  grid-template-columns: 0.85fr 1.35fr;
+  gap: 10px;
+}
+
+.cine-kit-chip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: rgba(9, 20, 38, 0.72);
+  border: 1px solid rgba(224, 194, 126, 0.28);
+}
+
+.cine-kit-chip strong {
+  display: block;
+  font-size: 0.79rem;
+  color: #FAF0CE;
+}
+
+.cine-kit-chip em {
+  font-style: normal;
+  font-size: 0.71rem;
+  color: #F2D79B;
+  font-weight: 600;
+}
+
+.cine-kit-chip span {
+  display: block;
+  font-size: 0.71rem;
+  color: rgba(232, 223, 190, 0.8);
+  line-height: 1.25;
+}
+
+.cine-cd-pill {
+  white-space: nowrap;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(243, 186, 66, 0.16);
+  border: 1px solid rgba(243, 186, 66, 0.45);
+  color: #FFE49E !important;
+  font-weight: 700;
+  font-size: 0.68rem !important;
+}
+
+.cine-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Slide-Out Wardrobe Cosmetics Drawer */
+.cine-customize-drawer {
+  position: fixed;
+  top: 64px;
+  right: 18px;
+  bottom: 92px;
+  width: min(350px, 88vw);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: linear-gradient(170deg, rgba(16, 33, 58, 0.96), rgba(9, 20, 38, 0.97));
+  border: 1.5px solid rgba(224, 194, 126, 0.65);
+  box-shadow: 0 18px 46px rgba(2, 7, 18, 0.78);
+}
+
+.cine-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.cine-drawer-head h3 {
+  margin: 0;
+  font-size: 0.98rem;
+  color: #F2D79B;
+}
+
+.cine-drawer-hint {
+  font-size: 0.74rem;
+  color: rgba(232, 223, 190, 0.72);
+  margin-bottom: 10px;
+}
+
+.cine-drawer-body {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-right: 4px;
+}
+
+/* --- 3. PICTURE-2 CINEMATIC IN-GAME RPG HUD --- */
+
+/* Top-Left: Chamfered Beveled Gold Active Quest Card */
+.cine-quest-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  min-width: 205px;
+  max-width: 265px;
+  padding: 10px 16px 10px 15px;
+  background: linear-gradient(160deg, rgba(20, 36, 60, 0.88), rgba(12, 24, 43, 0.92));
+  border: 1.5px solid rgba(228, 198, 134, 0.78);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 243, 206, 0.14),
+    0 6px 20px rgba(4, 10, 24, 0.45);
+  color: #FAF0CE;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.14s ease, border-color 0.15s ease;
+}
+
+.cine-quest-card:hover {
+  transform: translateY(-1px);
+  border-color: #FFF0BE;
+}
+
+.cine-quest-kicker {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #D8B872;
+  text-transform: uppercase;
+}
+
+.cine-quest-title {
+  font-size: 1.04rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  line-height: 1.2;
+  margin-top: 2px;
+}
+
+.cine-quest-divider {
+  width: 100%;
+  height: 1px;
+  margin: 6px 0 5px;
+  background: linear-gradient(90deg, rgba(228, 198, 134, 0.65), rgba(228, 198, 134, 0.12));
+}
+
+.cine-quest-meta {
+  font-size: 0.78rem;
+  color: #E8DFBE;
+  font-weight: 600;
+}
+
+/* Top-Center: Picture-2 Edge-Fading Translucent Compass Ribbon! */
+.cine-compass-ribbon-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.cine-compass-ribbon-track {
+  position: relative;
+  width: min(360px, 40vw);
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(
+    90deg,
+    rgba(14, 29, 52, 0) 0%,
+    rgba(15, 32, 56, 0.76) 22%,
+    rgba(15, 32, 56, 0.84) 50%,
+    rgba(15, 32, 56, 0.76) 78%,
+    rgba(14, 29, 52, 0) 100%
+  );
+  border-top: 1px solid rgba(228, 198, 134, 0.35);
+  border-bottom: 1px solid rgba(228, 198, 134, 0.45);
+  overflow: hidden;
+}
+
+.cine-compass-ticks {
+  position: absolute;
+  inset: 0;
+  opacity: 0.42;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(242, 215, 155, 0.75) 0px,
+    rgba(242, 215, 155, 0.75) 1.5px,
+    transparent 1.5px,
+    transparent 16px
+  );
+  background-size: 64px 12px;
+  background-repeat: repeat-x;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+}
+
+.cine-compass-center-readout {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 2px 14px;
+  background: radial-gradient(ellipse at center, rgba(13, 27, 48, 0.88) 45%, transparent 100%);
+}
+
+.cine-cardinal-side {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: rgba(232, 223, 190, 0.82);
+}
+
+.cine-cardinal-main {
+  font-size: 0.96rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #FFFFFF;
+  text-shadow: 0 1px 6px rgba(4, 10, 24, 0.9);
+}
+
+.cine-compass-center-diamond {
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  transform: translateX(-50%) rotate(45deg);
+  background: #F5CA63;
+  border: 1px solid #FFF4CC;
+  z-index: 3;
+}
+
+.cine-compass-obj-marker {
+  position: absolute;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  transform: translateX(-50%) rotate(45deg);
+  background: #FFD15C;
+  border: 1.5px solid #0E2440;
+  box-shadow: 0 0 10px rgba(255, 209, 92, 0.95);
+  z-index: 4;
+  transition: left 0.08s linear;
+}
+
+.cine-compass-sub-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cine-distance-pill {
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: rgba(16, 33, 58, 0.88);
+  border: 1.3px solid rgba(228, 198, 134, 0.72);
+  color: #FAF0CE;
+  font-size: 0.78rem;
+  font-weight: 800;
+  box-shadow: 0 3px 10px rgba(4, 10, 24, 0.45);
+}
+
+.cine-weather-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(12, 26, 48, 0.76);
+  border: 1px solid rgba(228, 198, 134, 0.36);
+  color: #E8DFBE;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+/* Top-Right: Gold-Rimmed GFX Pill & Square Icon Tiles (Picture 2!) */
+.cine-gfx-pill {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(22, 41, 68, 0.9), rgba(13, 27, 48, 0.94));
+  border: 1.5px solid rgba(228, 198, 134, 0.76);
+  color: #FAF0CE;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 4px 14px rgba(4, 10, 24, 0.45);
+}
+
+.cine-hud-square {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 48px;
+  height: 48px;
+  padding: 4px 7px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(22, 41, 68, 0.92), rgba(12, 24, 44, 0.95));
+  border: 1.5px solid rgba(228, 198, 134, 0.78);
+  color: #FAF0CE;
+  font-size: 0.67rem;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 5px 14px rgba(4, 10, 24, 0.48), inset 0 0 0 1px rgba(255, 244, 212, 0.12);
+}
+
+.cine-hud-square-compact {
+  min-width: 42px;
+}
+
+.cine-hud-square.is-muted {
+  border-color: rgba(244, 96, 108, 0.75);
+}
+
+/* Bottom-Center: Floating Prompt Pill + Ultra-Sleek Emerald HP & Amber STM Bars */
+.cine-bottom-center {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.cine-interact-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(20, 38, 64, 0.92), rgba(12, 24, 44, 0.95));
+  border: 1.5px solid rgba(228, 198, 134, 0.82);
+  box-shadow: 0 8px 24px rgba(4, 10, 24, 0.56);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 0.94rem;
+}
+
+.cine-keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: rgba(255, 244, 212, 0.12);
+  border: 1.4px solid #E8DFBE;
+  color: #FAF0CE;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.cine-gauges-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: min(290px, 56vw);
+}
+
+.cine-gauge-line {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.cine-gauge-lbl {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #FAF0CE;
+  text-align: right;
+  text-shadow: 0 1px 4px rgba(4, 10, 24, 0.95);
+}
+
+.cine-gauge-track {
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(9, 19, 36, 0.86);
+  border: 1.2px solid rgba(224, 194, 126, 0.68);
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(4, 10, 24, 0.55);
+}
+
+.cine-gauge-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.12s ease-out;
+}
+
+.cine-fill-hp {
+  background: linear-gradient(90deg, #32B86C 0%, #63E89B 100%);
+  box-shadow: 0 0 10px rgba(84, 232, 148, 0.45);
+}
+
+.cine-gauge-line.shielded .cine-track-hp {
+  border-color: #66FFF0;
+  box-shadow: 0 0 12px rgba(102, 255, 240, 0.75);
+}
+
+.cine-fill-stm {
+  background: linear-gradient(90deg, #DA962D 0%, #F8CF62 100%);
+  box-shadow: 0 0 8px rgba(248, 207, 98, 0.35);
+}
+
+.cine-fill-warmth {
+  background: linear-gradient(90deg, #E26942 0%, #FFB864 100%);
+}
+
+.cine-fill-o2 {
+  background: linear-gradient(90deg, #259BB3 0%, #66FFF0 100%);
+}
+
+.cine-shield-pip {
+  font-size: 0.64rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(76, 209, 200, 0.28);
+  border: 1px solid #66FFF0;
+  color: #C8FFF8;
+}
+
+/* Desktop Bottom-Right Jewel-Toned Combat Dock */
+.cine-desktop-combat-dock {
+  position: fixed;
+  right: 22px;
+  bottom: 20px;
+  z-index: 9;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: auto;
+}
+
+.cine-rpg-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 50%;
+  cursor: pointer;
+  color: #FFF7E4;
+  font-weight: 800;
+  border: 2px solid #F2D79B;
+  transition: transform 0.12s ease, box-shadow 0.18s ease;
+}
+
+.cine-rpg-btn:active {
+  transform: scale(0.94);
+}
+
+.cine-rpg-atk {
+  width: 68px;
+  height: 68px;
+  background: radial-gradient(circle at 35% 30%, #EE6D76 0%, #B83541 100%);
+  box-shadow: 0 6px 20px rgba(184, 53, 65, 0.45), inset 0 0 0 3px rgba(255, 240, 210, 0.22);
+}
+
+.cine-rpg-skill {
+  width: 62px;
+  height: 62px;
+  background: radial-gradient(circle at 35% 30%, #E7BA54 0%, #9E6E1E 100%);
+  box-shadow: 0 6px 18px rgba(231, 186, 84, 0.35), inset 0 0 0 3px rgba(255, 247, 212, 0.25);
+}
+
+.cine-rpg-skill.ready {
+  box-shadow: 0 0 22px rgba(255, 215, 110, 0.72), inset 0 0 0 3px rgba(255, 247, 212, 0.35);
+}
+
+.cine-rpg-skill.on-cd {
+  filter: grayscale(0.55) brightness(0.72);
+}
+
+.cine-rpg-lbl {
+  font-size: 0.65rem;
+  letter-spacing: 0.06em;
+}
+
+.cine-rpg-key {
+  position: absolute;
+  top: -5px;
+  right: -4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #0E2440;
+  border: 1.2px solid #F2D79B;
+  color: #FAF0CE;
+  font-size: 0.65rem;
+}
+
+.cine-rpg-cd,
+.cine-touch-cd {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 18, 34, 0.76);
+  color: #FFF4CC;
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+
+/* --- 4. PICTURE-2 ORNATE THUMBSTICK & JEWEL-TONED ANDROID TOUCH CLUSTER --- */
+.cine-touch-stick-zone {
+  position: absolute;
+  width: 118px;
+  height: 118px;
+  transform: translate(-50%, -50%) scale(var(--btn-scale, 1));
+  opacity: var(--touch-opacity, 0.92);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.cine-stick-outer-ring {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(16, 33, 58, 0.78) 45%, rgba(9, 19, 36, 0.9) 100%);
+  border: 2.4px solid rgba(232, 206, 146, 0.85);
+  box-shadow:
+    inset 0 0 0 5px rgba(232, 206, 146, 0.16),
+    0 8px 24px rgba(3, 9, 22, 0.58);
+}
+
+.cine-stick-tick {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: #F2D79B;
+  transform: rotate(45deg);
+}
+
+.cine-stick-tick.tick-n { top: 6px; left: calc(50% - 3px); }
+.cine-stick-tick.tick-s { bottom: 6px; left: calc(50% - 3px); }
+.cine-stick-tick.tick-w { left: 6px; top: calc(50% - 3px); }
+.cine-stick-tick.tick-e { right: 6px; top: calc(50% - 3px); }
+
+.cine-stick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin-left: -23px;
+  margin-top: -23px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #FFFDF2 0%, #F2E2BA 70%, #CDAE74 100%);
+  border: 2px solid #FFF9E4;
+  box-shadow: 0 0 18px rgba(255, 240, 196, 0.6), 0 4px 10px rgba(4, 10, 24, 0.6);
+}
+
+.cine-touch-btn {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(var(--btn-scale, 1));
+  opacity: var(--touch-opacity, 0.92);
+  border: 2px solid rgba(235, 210, 152, 0.88);
+  color: #FFF8E6;
+  font-weight: 800;
+  pointer-events: auto;
+  touch-action: none;
+  box-shadow: inset 0 0 0 3px rgba(255, 244, 212, 0.16), 0 6px 18px rgba(3, 9, 22, 0.55);
+}
+
+.cine-touch-atk {
+  width: 72px;
+  height: 72px;
+  background: radial-gradient(circle at 35% 30%, #EE6D76 0%, #BC3743 100%);
+  border-color: #FFE4BE;
+  box-shadow: inset 0 0 0 4px rgba(255, 232, 200, 0.25), 0 8px 24px rgba(188, 55, 67, 0.52);
+}
+
+.cine-touch-skill {
+  width: 64px;
+  height: 64px;
+  background: radial-gradient(circle at 35% 30%, #EBC058 0%, #9E6E1E 100%);
+  border-color: #FFF2C2;
+}
+
+.cine-touch-skill.ready {
+  box-shadow: 0 0 24px rgba(255, 216, 112, 0.82), inset 0 0 0 3px rgba(255, 248, 220, 0.36);
+}
+
+.cine-touch-skill.on-cd {
+  filter: grayscale(0.55) brightness(0.7);
+}
+
+.cine-touch-use {
+  width: 60px;
+  height: 60px;
+  background: radial-gradient(circle at 35% 30%, #3EA8AE 0%, #1C6974 100%);
+  border-color: #E8DFBE;
+}
+
+.cine-touch-use.verb-active {
+  box-shadow: 0 0 18px rgba(102, 230, 219, 0.65), inset 0 0 0 3px rgba(232, 255, 252, 0.28);
+}
+
+.cine-touch-navy {
+  width: 54px;
+  height: 54px;
+  background: radial-gradient(circle at 35% 30%, #24446D 0%, #112440 100%);
+}
+
+.cine-touch-mini {
+  width: 48px;
+  height: 48px;
+}
+
+.cine-touch-aqua {
+  width: 52px;
+  height: 52px;
+  background: radial-gradient(circle at 35% 30%, #2D92A6 0%, #124C63 100%);
+}
+
+.cine-touch-gold-sm {
+  width: 52px;
+  height: 52px;
+  background: radial-gradient(circle at 35% 30%, #D9A238 0%, #7F5614 100%);
+}
+
+.cine-touch-label {
+  font-size: 0.64rem;
+  letter-spacing: 0.05em;
+  line-height: 1;
+}
+
+/* Cinematic Dialogue Plaque above lower letterbox bar */
+.cine-dialogue-card {
+  position: fixed;
+  left: 50%;
+  bottom: calc(5.5vh + 14px);
+  transform: translateX(-50%);
+  width: min(680px, 92vw);
+  z-index: 20;
+  padding: 15px 20px;
+  border-radius: 12px;
+  background: linear-gradient(170deg, rgba(16, 33, 58, 0.96), rgba(9, 20, 38, 0.98));
+  border: 1.5px solid rgba(232, 204, 140, 0.82);
+  box-shadow: 0 18px 46px rgba(2, 8, 22, 0.72);
+  color: #FAF0CE;
+  pointer-events: auto;
+}
+
+.cine-dialogue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.cine-dialogue-speaker-wrap strong {
+  display: block;
+  font-size: 1.04rem;
+  color: #FFE49E;
+}
+
+.cine-dialogue-speaker-wrap span {
+  font-size: 0.76rem;
+  color: rgba(232, 223, 190, 0.78);
+}
+
+.cine-dialogue-card p {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.48;
+  color: #FFFFFF;
+}
+
+.cine-dialogue-hint {
+  margin-top: 9px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: rgba(243, 186, 66, 0.14);
+  border-left: 3px solid #F3BA42;
+  color: #FFE7A6;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* 5-Tab Settings & Strict Save/Quit Footer */
+.settings-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.settings-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 8px;
+  border-radius: 8px;
+  background: rgba(12, 26, 48, 0.78);
+  border: 1px solid rgba(224, 194, 126, 0.34);
+  color: #E8DFBE;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.settings-tab-btn.active {
+  background: linear-gradient(180deg, rgba(243, 186, 66, 0.28), rgba(217, 155, 48, 0.18));
+  border-color: #F5CA63;
+  color: #FFF4CC;
+}
+
+.settings-tab-viewport {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.settings-tab-panel {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-tab-panel.active {
+  display: flex;
+}
+
+.pause-footer-strict {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(224, 194, 126, 0.3);
+}
+
+.confirm-panel {
+  max-width: 380px;
+  padding: 22px 24px;
+}
+
+.confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+/* Mobile Landscape Compact Refinements (Android 844x390 & Narrow Viewports) */
+@media (max-height: 480px) {
+  .title-actions-row {
+    grid-template-columns: repeat(4, minmax(95px, 1fr));
+    gap: 8px;
+  }
+
+  .cine-wayfarer-screen {
+    padding: 8px 12px 8px;
+  }
+
+  .cine-wayfarer-bottom-bar {
+    grid-template-columns: 1fr auto;
+    padding: 7px 10px;
+    gap: 8px;
+  }
+
+  .cine-bar-identity {
+    display: none;
+  }
+
+  .cine-bar-kit {
+    grid-template-columns: 0.9fr 1.4fr;
+    gap: 6px;
+  }
+
+  .cine-quest-card {
+    min-width: 155px;
+    max-width: 210px;
+    padding: 6px 10px;
+  }
+
+  .cine-quest-title {
+    font-size: 0.86rem;
+  }
+
+  .cine-compass-ribbon-track {
+    width: min(260px, 38vw);
+    height: 30px;
+  }
+
+  .cine-hud-square {
+    min-width: 40px;
+    height: 40px;
+    font-size: 0.6rem;
+  }
+
+  .cine-bottom-center {
+    bottom: 8px;
+    gap: 6px;
+  }
+
+  .cine-gauges-stack {
+    width: min(220px, 42vw);
+  }
+}

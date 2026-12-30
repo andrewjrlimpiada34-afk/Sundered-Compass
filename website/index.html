@@ -519,7 +519,7 @@
       <div class="container footer-inner">
         <div class="footer-brand">
           <img src="./favicon.png" alt="" width="28" height="28" />
-          <span><strong>The Sundered Compass</strong> · v1.2.0 · Built with Three.js, Tauri v2 &amp; Capacitor</span>
+          <span><strong>The Sundered Compass</strong> · v2.0.0 · Powered by Rust/WASM, Three.js, Tauri v2 &amp; Capacitor</span>
         </div>
         <div class="footer-links">
           <a href="#downloads">Installers</a>
@@ -537,6 +537,15 @@
           <button id="btn-close-changelog" class="btn btn-ghost btn-sm" type="button">Close</button>
         </div>
         <div class="changelog-body">
+          <div class="cl-entry" style="margin-bottom:14px;">
+            <div class="cl-ver"><strong>v2.0.0</strong><span>Rust-Primary Engine &amp; Cinematic RPG UI Overhaul</span></div>
+            <ul>
+              <li><strong>Rust-Primary Cargo Workspace:</strong> Migrated core simulation, save &amp; cosmetic validation, 60-quest state machine, <code>O(1)</code> barycentric <code>TerrainGrounder</code>, player kinematics, 24h weather &amp; speed-of-sound thunder physics, 5-map combat AI (28 foes), 4 weapons &amp; voiced active abilities, and the entire Cinematic UI (52+ faceted SVG icons) into compiled Rust crates (<code>sundered-core</code>, <code>sundered-ui</code>, <code>sundered-wasm</code>, and native <code>src-tauri</code>).</li>
+              <li><strong>Cinematic "Choose Your Wayfarer" 4-Hero Stage:</strong> Full-screen dark sapphire stage displaying all 4 Wayfarers side-by-side on custom flat-shaded Blender 5.2 biome hexagonal diorama plinths (Meadow Rocks, Workshop Brass Gears, Beach Waves &amp; Starfish, Wildflower Meadow) with gold spotlighting, Voice Preview, and a clean slide-out Wardrobe drawer.</li>
+              <li><strong>Cinematic Open-World RPG HUD:</strong> Upgraded to a chamfered gold-beveled Active Quest card, edge-fading translucent horizontal Compass Ribbon with sliding objective diamond &amp; distance pill, gold-framed top-right utility tiles, glowing faceted golden diamond <code>!</code> NPC markers, cinematic dialogue camera + letterbox bars, sleek emerald <code>HP</code> &amp; amber <code>STM</code> bars, ornate double-ringed gold virtual thumbstick, and tiered jewel-toned Android touch controls (<code>ATK</code>, glowing <code>DASH/COIL/SURGE/SNARE</code>, teal <code>USE/TALK/PICK</code>, navy <code>RUN</code> &amp; <code>JUMP</code>).</li>
+              <li><strong>Native Rust Desktop Integration:</strong> Tauri v2 host now links <code>sundered-core</code> directly for native AppData save validation &amp; automatic backup alongside JSON export/import and F11 fullscreen.</li>
+            </ul>
+          </div>
           <div class="cl-entry" style="margin-bottom:14px;">
             <div class="cl-ver"><strong>v1.2.0</strong><span>Unique Hero Faces, Signature Weapons, Voiced Abilities &amp; 5-Map Biome Combat</span></div>
             <ul>
